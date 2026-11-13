@@ -52,6 +52,11 @@ for scheme in "$repo"/src/color-schemes/FlexokiRams*.colors; do
     echo "installed $data/color-schemes/$(basename "$scheme")"
 done
 
+# The Quick Settings "Dark mode" switch and day/night switching use this pair (default: Breeze).
+kwriteconfig6 --file kdeglobals --group KDE --key DefaultLightLookAndFeel org.pvca.flexoki-rams-light.desktop
+kwriteconfig6 --file kdeglobals --group KDE --key DefaultDarkLookAndFeel org.pvca.flexoki-rams-dark.desktop
+echo "set the light/dark switch to Flexoki-Rams Light/Dark"
+
 echo
 echo "Apply with:"
 echo "  plasma-apply-lookandfeel -a org.pvca.flexoki-rams-dark.desktop"

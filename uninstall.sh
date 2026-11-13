@@ -24,6 +24,13 @@ case $(kreadconfig6 --file kdeglobals --group General --key ColorScheme) in
     FlexokiRamsLight) apply plasma-apply-colorscheme BreezeLight ;;
 esac
 
+# Give the light/dark switch back to Breeze, unless the user has since picked another pair.
+for key in DefaultLightLookAndFeel DefaultDarkLookAndFeel; do
+    case $(kreadconfig6 --file kdeglobals --group KDE --key "$key") in
+        org.pvca.flexoki-rams-*) kwriteconfig6 --file kdeglobals --group KDE --key "$key" --delete ;;
+    esac
+done
+
 remove_package() { # type, id, installed dir
     if [ -L "$3" ]; then
         echo "skipped $3 (development link, not installed by install.sh)"
