@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Install Flexoki-Rams for the current user only (~/.local, no sudo).
+# Copies packages with kpackagetool6; run again to upgrade.
+set -euo pipefail
+
+repo=$(cd "$(dirname "$0")" && pwd)
+data=${XDG_DATA_HOME:-$HOME/.local/share}
+
+refuse_symlink() {
+    if [ -L "$1" ]; then
+        echo "error: $1 is a symlink (development link); remove it first" >&2
+        exit 1
+    fi
+}
+
+install_package() { # type, source dir, installed dir
+    refuse_symlink "$3"
+    if [ -d "$3" ]; then
+        kpackagetool6 -t "$1" -u "$2"
+    else
+        kpackagetool6 -t "$1" -i "$2"
+    fi
+}
+
+# Check every target before installing anything, so a refusal leaves no partial install.
+for scheme in "$repo"/src/color-schemes/FlexokiRams*.colors; do
+    refuse_symlink "$data/color-schemes/$(basename "$scheme")"
+done
+
+install_package Plasma/Theme "$repo/src/plasma/desktoptheme/flexoki-rams" \
+    "$data/plasma/desktoptheme/flexoki-rams"
+
+for pkg in "$repo"/src/plasma/look-and-feel/org.pvca.flexoki-rams-*.desktop; do
+    install_package Plasma/LookAndFeel "$pkg" "$data/plasma/look-and-feel/$(basename "$pkg")"
+done
+
+for scheme in "$repo"/src/color-schemes/FlexokiRams*.colors; do
+    install -Dm644 "$scheme" "$data/color-schemes/$(basename "$scheme")"
+    echo "installed $data/color-schemes/$(basename "$scheme")"
+done
+
+echo
+echo "Apply with:"
+echo "  plasma-apply-lookandfeel -a org.pvca.flexoki-rams-dark.desktop"
+echo "  plasma-apply-lookandfeel -a org.pvca.flexoki-rams-light.desktop"

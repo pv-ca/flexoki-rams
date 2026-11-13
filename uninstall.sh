@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Remove what install.sh installed for the current user.
+# Switches back to Breeze first when any Flexoki-Rams part is active.
+set -euo pipefail
+
+data=${XDG_DATA_HOME:-$HOME/.local/share}
+
+# Without a Plasma session (TTY, SSH) plasma-apply-* aborts; removal still goes ahead
+# and Plasma falls back to Breeze for the missing parts at next login.
+apply() {
+    "$@" || echo "warning: '$*' failed (no Plasma session?); continuing" >&2
+}
+
+case $(kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage) in
+    org.pvca.flexoki-rams-dark.desktop) apply plasma-apply-lookandfeel -a org.kde.breezedark.desktop ;;
+    org.pvca.flexoki-rams-light.desktop) apply plasma-apply-lookandfeel -a org.kde.breeze.desktop ;;
+esac
+# The style or a scheme can also be applied on its own, outside the Global Theme.
+if [ "$(kreadconfig6 --file plasmarc --group Theme --key name)" = flexoki-rams ]; then
+    apply plasma-apply-desktoptheme default
+fi
+case $(kreadconfig6 --file kdeglobals --group General --key ColorScheme) in
+    FlexokiRamsDark) apply plasma-apply-colorscheme BreezeDark ;;
+    FlexokiRamsLight) apply plasma-apply-colorscheme BreezeLight ;;
+esac
+
+remove_package() { # type, id, installed dir
+    if [ -L "$3" ]; then
+        echo "skipped $3 (development link, not installed by install.sh)"
+    elif [ -d "$3" ]; then
+        kpackagetool6 -t "$1" -r "$2"
+    fi
+}
+
+for id in org.pvca.flexoki-rams-dark.desktop org.pvca.flexoki-rams-light.desktop; do
+    remove_package Plasma/LookAndFeel "$id" "$data/plasma/look-and-feel/$id"
+done
+remove_package Plasma/Theme flexoki-rams "$data/plasma/desktoptheme/flexoki-rams"
+
+for scheme in FlexokiRamsDark FlexokiRamsLight; do
+    f=$data/color-schemes/$scheme.colors
+    if [ -L "$f" ]; then
+        echo "skipped $f (development link, not installed by install.sh)"
+    elif [ -f "$f" ]; then
+        rm -- "$f"
+        echo "removed $f"
+    fi
+done

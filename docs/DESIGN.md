@@ -113,6 +113,20 @@ Learned from WhiteSur-kde, Orchis-kde, Colloid-kde, Layan-kde, Sweet-kde and cat
 - **Install with KDE's tools, and ship an uninstaller.** Catppuccin installs the Global Theme with `kpackagetool6 -i` (`-u` to update). Most of the others also ship `uninstall.sh`.
 - **Not adopted:** Kvantum (Breeze stays the application style, Q3), Latte Dock layouts, and copies of Breeze's Plasma icons (WhiteSur and Orchis ship 77 of them).
 
+## Global Theme and installer (2026-11-13)
+
+- Two Global Theme packages, `org.pvca.flexoki-rams-dark.desktop` and `org.pvca.flexoki-rams-light.desktop`, like Breeze and Breeze Dark. Plasma's automatic light/dark switching pairs two separate packages. Both use the one Plasma Style `flexoki-rams`.
+- Each `defaults` sets only the color scheme, `[plasmarc][Theme] name=flexoki-rams` and the Breeze window decoration. Icons, cursor, fonts and widget style stay as the user has them.
+- No panel layout until the dock is done. No splash or lock screen: like Breeze Dark, the packages fall back to Breeze's.
+- No preview image until the on-screen check.
+- `install.sh` installs for the current user only (`~/.local/share`, no `sudo`), copying with `kpackagetool6 -i`/`-u`, and installs both variants; the variant is chosen when applying. It refuses to overwrite a development symlink.
+- `uninstall.sh` switches back to the matching Breeze (Global Theme, Plasma Style or color scheme) if a Flexoki-Rams part is active, then removes only what `install.sh` installed.
+- The Plasma Style's `metadata.json` carries `"KPackageStructure": "Plasma/Theme"`; without it `kpackagetool6` installs the package but cannot find it to upgrade or remove it.
+
+## Licensing (2026-11-13)
+
+The Plasma Style is `LGPL-2.1-or-later`, Breeze's license, because its frames are generated from Breeze's SVGs. The Global Theme packages use the same license.
+
 ## Motion (Q12)
 
 - The dock magnification follows the pointer 1:1, with no lagging animation.

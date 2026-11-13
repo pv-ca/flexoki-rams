@@ -4,4 +4,4 @@ A repository-wide license has not been selected yet. Do not treat this scaffold 
 
 Before the first release, record the origin, copyright notices and license of each reused component. KDE/Breeze code, third-party artwork, application logos and project-created assets may require different treatment.
 
-Preserve required notices and provide component-specific license files and credits. Confirm the scope of any final repository license before adding it. No third-party source or application artwork has been imported into this initial scaffold.
+Preserve required notices and provide component-specific license files and credits. Confirm the scope of any final repository license before adding it. Component licenses recorded so far: the Plasma Style (`src/plasma/desktoptheme/flexoki-rams/`) and the Global Themes (`src/plasma/look-and-feel/`) are `LGPL-2.1-or-later`, Breeze's license, because the Plasma Style's frames are generated from Breeze's SVGs.

@@ -47,7 +47,7 @@ Installation is being designed around a single script, following the simple down
 
 The planned flow is to download a release or clone this repository, run `install.sh`, and choose light, dark or both variants. Installation will default to the current user's theme directories, check required dependencies and provide an uninstall option. Applying appearance will remain separate from replacing the desktop layout.
 
-The installer is not implemented yet. Ready-to-run commands and supported distribution instructions will accompany the first installable release. See the [installation plan](docs/INSTALLATION.md).
+A first `install.sh` (and `uninstall.sh`) installs the color schemes, Plasma Style and light and dark Global Themes for the current user; the dock is not included yet. Ready-to-run commands and supported distribution instructions will accompany the first installable release. See the [installation plan](docs/INSTALLATION.md).
 
 ## Repository layout
 
@@ -57,7 +57,7 @@ src/
   color-schemes/
   plasma/
     desktoptheme/flexoki-rams/
-    look-and-feel/org.pvca.flexoki-rams.desktop/
+    look-and-feel/org.pvca.flexoki-rams-{dark,light}.desktop/
     plasmoids/org.pvca.flexokidock/
   kwin/
 docs/                  design, development and compatibility notes

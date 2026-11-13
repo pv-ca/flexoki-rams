@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add light and dark Global Themes sharing the `flexoki-rams` Plasma Style, and user-scoped `install.sh` and `uninstall.sh`.
 - Plan light and dark variants and a simple user-scoped installation workflow.
 
 - Establish the repository structure and project introduction.

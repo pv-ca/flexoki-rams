@@ -1,6 +1,6 @@
 # Roadmap
 
-Work order decided on 2026-11-13 (Q9 in `DESIGN.md`). Each visual stage is measured against the Breeze baseline before the next one starts.
+Work order decided on 2026-11-13 (Q9 in `DESIGN.md`), revised the same day: the Global Theme skeleton and installer (stage 5) come before the rest of stage 3 and the dock, so the color scheme and Plasma Style can be applied together for on-screen checks. Each visual stage is measured against the Breeze baseline before it is accepted.
 
 ## 0. Foundation
 
@@ -36,9 +36,10 @@ Work order decided on 2026-11-13 (Q9 in `DESIGN.md`). Each visual stage is measu
 
 ## 5. Global Theme and installer
 
-- [ ] Assemble the Global Theme from tested components.
-- [ ] Package light and dark appearance selections while sharing common resources.
-- [ ] Implement the simple installer, variant selection and scoped uninstall workflow.
+- [x] Package light and dark Global Themes (`org.pvca.flexoki-rams-dark.desktop`, `-light.desktop`) sharing one Plasma Style.
+- [x] User-scoped `install.sh` and `uninstall.sh` with `kpackagetool6`.
+- [ ] Add a preview image to each package (taken during the on-screen check).
+- [ ] Add the dock layout once stage 4 is done.
 
 ## 6. Final measurement
 

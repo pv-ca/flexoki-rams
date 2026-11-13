@@ -1,6 +1,6 @@
 # Installation plan
 
-Status: planned. This repository does not contain an installable theme or an implemented installer yet.
+Status: a first `install.sh` and `uninstall.sh` exist at the repository root (2026-11-13). They install the Plasma Style, both Global Themes and both color schemes for the current user with `kpackagetool6`, and take no options; the variant is chosen when applying (`plasma-apply-lookandfeel -a org.pvca.flexoki-rams-dark.desktop` or `-light.desktop`). The dock is not installed yet. The rest of this document is the original plan; options below remain unimplemented.
 
 ## User flow
 

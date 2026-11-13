@@ -1,0 +1,9 @@
+[kdeglobals][General]
+ColorScheme=FlexokiRamsDark
+
+[plasmarc][Theme]
+name=flexoki-rams
+
+[kwinrc][org.kde.kdecoration2]
+library=org.kde.breeze
+theme=Breeze
