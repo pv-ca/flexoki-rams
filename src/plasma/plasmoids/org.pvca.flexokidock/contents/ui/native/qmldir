@@ -1,0 +1,3 @@
+module org.pvca.TaskBridge
+plugin pvcabridge
+classname PVCATaskBridge

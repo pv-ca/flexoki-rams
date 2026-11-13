@@ -1,0 +1,34 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Email": "tyler.wagler@elytrondefense.com",
+        "Name": "Tyler Wagler"
+      },
+      {
+        "Email": "victor.calles@gmail.com",
+        "Name": "Victor Calles"
+      },
+      {
+        "Name": "PVCA local adaptation"
+      }
+    ],
+    "Category": "Windows and Tasks",
+    "Description": "Approved Flexoki glass dock with restrained macOS hover magnification.",
+    "EnabledByDefault": true,
+    "Icon": "preferences-system-windows",
+    "Id": "org.pvca.flexokidock",
+    "License": "GPL-2.0-or-later",
+    "Name": "PVCA Flexoki Dock",
+    "Website": "https://github.com/tylerwagler/PlasmaDock",
+    "Version": "8.0"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0",
+  "X-Plasma-Provides": [
+    "org.kde.plasma.multitasking"
+  ],
+  "MainScript": {
+    "Default": "ui/main.qml"
+  }
+}

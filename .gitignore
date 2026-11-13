@@ -28,3 +28,6 @@ __pycache__/
 /local-state/
 /backups/
 /material-existente-*/
+
+# Compiled native modules (build from source instead)
+*.so
