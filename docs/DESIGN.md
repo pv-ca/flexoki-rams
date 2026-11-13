@@ -99,6 +99,20 @@ Performance is measured on the dark scheme only; color does not change the cost.
 
 Where Breeze already uses a close value, the Breeze value stays.
 
+Breeze draws panels, popups and tooltips with 6 px corners. The Plasma Style regenerates those three frames with 12 px corners and gives popups and tooltips 6 px of padding, so content corners are concentric (12 − 6 = 6, the button radius).
+
+## Repository structure
+
+Learned from WhiteSur-kde, Orchis-kde, Colloid-kde, Layan-kde, Sweet-kde and catppuccin/kde (read on 2026-11-13):
+
+- **Mirror the install folders.** Every reference repository keeps one folder per KDE component (`color-schemes/`, `plasma/desktoptheme/`, `plasma/look-and-feel/`, and so on), copied as-is by the installer. `src/` follows the same layout.
+- **Ship only the difference.** Layan keeps a shared folder plus a small per-variant delta. Colloid's light style overrides only the 16 frame files that carry the corner radius. Catppuccin keeps Breeze's Plasma Style (`[plasmarc][Theme] name=default`) and patches three SVGs. Flexoki-Rams ships one Plasma Style without a `colors` file, which follows the active color scheme and so needs no per-variant copy.
+- **Override a frame in every variant.** Colloid overrides the base, `translucent/` and `solid/` copies of each frame together; otherwise the corners change when the blur effect or compositing does.
+- **Generate repeated assets, and test them.** Catppuccin builds its files from templates and tests that every variant has the same set of files. Here the frames come from a script and a test checks their IDs against Breeze.
+- **The Global Theme's `defaults` sets only what the theme owns.** `plasma-apply-lookandfeel` applies every key as written, so a key for something the theme does not ship (a cursor, Kvantum) overwrites the user's own setting. Catppuccin removes such sections. Flexoki-Rams sets the color scheme, the Plasma Style and the Breeze decoration only.
+- **Install with KDE's tools, and ship an uninstaller.** Catppuccin installs the Global Theme with `kpackagetool6 -i` (`-u` to update). Most of the others also ship `uninstall.sh`.
+- **Not adopted:** Kvantum (Breeze stays the application style, Q3), Latte Dock layouts, and copies of Breeze's Plasma icons (WhiteSur and Orchis ship 77 of them).
+
 ## Motion (Q12)
 
 - The dock magnification follows the pointer 1:1, with no lagging animation.

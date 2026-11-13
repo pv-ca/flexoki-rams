@@ -1,0 +1,18 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Paulo V."
+            }
+        ],
+        "Category": "",
+        "Description": "Flexoki-Rams: Breeze with Flexoki colors and calmer geometry",
+        "EnabledByDefault": true,
+        "Id": "flexoki-rams",
+        "License": "LGPL-2.1-or-later",
+        "Name": "Flexoki-Rams",
+        "Version": "0.1.0",
+        "Website": "https://github.com/pv-ca/flexoki-rams"
+    },
+    "X-Plasma-API": "5.0"
+}
