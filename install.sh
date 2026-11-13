@@ -13,8 +13,17 @@ refuse_symlink() {
     fi
 }
 
+refuse_unregistered() { # installed dir
+    refuse_symlink "$1"
+    # kpackagetool6 -u fails on a copy whose metadata lacks KPackageStructure (pre-installer copies).
+    if [ -d "$1" ] && ! grep -q '"KPackageStructure"' "$1/metadata.json" 2>/dev/null; then
+        echo "error: $1 is an old copy kpackagetool6 cannot upgrade; move it to the trash and run again:" >&2
+        echo "  gio trash '$1'" >&2
+        exit 1
+    fi
+}
+
 install_package() { # type, source dir, installed dir
-    refuse_symlink "$3"
     if [ -d "$3" ]; then
         kpackagetool6 -t "$1" -u "$2"
     else
@@ -25,6 +34,10 @@ install_package() { # type, source dir, installed dir
 # Check every target before installing anything, so a refusal leaves no partial install.
 for scheme in "$repo"/src/color-schemes/FlexokiRams*.colors; do
     refuse_symlink "$data/color-schemes/$(basename "$scheme")"
+done
+refuse_unregistered "$data/plasma/desktoptheme/flexoki-rams"
+for pkg in "$repo"/src/plasma/look-and-feel/org.pvca.flexoki-rams-*.desktop; do
+    refuse_unregistered "$data/plasma/look-and-feel/$(basename "$pkg")"
 done
 
 install_package Plasma/Theme "$repo/src/plasma/desktoptheme/flexoki-rams" \
