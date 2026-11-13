@@ -32,18 +32,24 @@ Measurement runs on the `flexoki-test` account as a clean machine, with a script
 
 ### Dark scheme (Q15)
 
-The dark scheme is **Flexoki Coeso** (`FlexokiCoeso.colors`, the scheme already in use), unchanged except for two Breeze leftovers in the Complementary group, which take Flexoki dark values. Any color the theme needs beyond these (Plasma Style, dock, states) comes from the Flexoki dark scale.
+The dark scheme (`src/color-schemes/FlexokiRamsDark.colors`) is **Flexoki Coeso** (`FlexokiCoeso.colors`, the scheme already in use), with these changes only:
+
+- Two Breeze leftovers in the Complementary group take Flexoki dark values.
+- Inactive text on buttons and tooltips is raised to reach 3:1 (contrast review, 2026-11-13).
+- The `[WM] activeFont=SF Pro Display` line is removed, so window titles use the system font (Q13).
+
+Any color the theme needs beyond these (Plasma Style, dock, states) comes from the Flexoki dark scale.
 
 | Role (KDE color group) | Background | Alternate | Text | Inactive text |
 |---|---|---|---|---|
 | Window, View | `#100F0F` | `#1C1B1A` | `#CECDC3` | `#6F6E69` |
 | Header | `#100F0F` | `#1C1B1A` | `#CECDC3` | `#878580` |
-| Button | `#363430` | `#42413C` | `#CECDC3` | `#6F6E69` |
-| Tooltip | `#1C1B1A` | `#282726` | `#CECDC3` | `#6F6E69` |
+| Button | `#363430` | `#42413C` | `#CECDC3` | `#9F9D96` (was `#6F6E69`) |
+| Tooltip | `#1C1B1A` | `#282726` | `#CECDC3` | `#878580` (was `#6F6E69`) |
 | Complementary | `#1C1B1A` | `#282726` | `#CECDC3` (was `#FCFCFC`) | `#878580` (was `#A1A9B1`) |
 | Selection | `#4385BE` | `#4385BE` | `#100F0F` | `#100F0F` |
 
-Focus and hover decoration: `#4385BE`. Window manager: active title `#100F0F`, inactive `#1C1B1A`.
+Focus and hover decoration: `#4385BE`. Accent text: link and active cyan `#3AA99F`, visited purple `#C4B9E0`, positive green `#BEC97E`, neutral yellow `#ECCB60`, negative red `#F89A8A`. Window manager: active title `#100F0F`, inactive `#1C1B1A`.
 
 Shell material tokens used by the dock and panels:
 
@@ -69,9 +75,18 @@ The light scheme ships in the first release. It mirrors Coeso's roles, filled wi
 
 Border: `#CECDC3`. Focus and hover decoration: `#205EA6`. Shell surface: `#F2F0E5`; raised control: `#E6E4D9`.
 
+Accent text uses the Flexoki hues. In each group, the step is the lightest of 600, 700 and 800 that reaches 4.5:1 on both of that group's backgrounds. Flexoki's 600 accents fall just below that on paper.
+
+| Group | Link, active | Visited | Positive | Neutral | Negative |
+|---|---|---|---|---|---|
+| Window, View, Header, Tooltip, Complementary | `#1C6C66` | `#5E409D` | `#536907` | `#664D01` | `#AF3029` |
+| Button | text `#100F0F`, active `#164F4A` | `#5E409D` | `#3D4C07` | `#664D01` | `#942822` |
+
 Performance is measured on the dark scheme only; color does not change the cost.
 
-Not yet reviewed: link, visited, positive, neutral and negative text in the light scheme, and the contrast of every interaction state in both schemes.
+### Contrast check
+
+`tests/verificar-contraste.py src/color-schemes/*.colors` checks every text color of every KDE color group against that group's two backgrounds. Text must reach 4.5:1 and inactive text 3:1. Both schemes pass. For comparison, Breeze Dark and Breeze Light fail the same check 140 times, mostly on selection and accent colors.
 
 ## Geometry (Q11)
 

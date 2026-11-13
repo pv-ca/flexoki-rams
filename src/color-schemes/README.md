@@ -1,3 +1,14 @@
 # Color schemes
 
-Add complete `FlexokiRamsLight.colors` and `FlexokiRamsDark.colors` schemes after semantic colors and states have been reviewed in both variants. Starting design tokens alone are not complete KDE color schemes.
+KDE color schemes for both variants, with the same sections and keys as Breeze's `BreezeDark.colors`:
+
+- `FlexokiRamsDark.colors`: Flexoki Coeso with the changes listed in `docs/DESIGN.md`.
+- `FlexokiRamsLight.colors`: the same roles filled with the official Flexoki light scale.
+
+Check contrast after any change:
+
+```bash
+tests/verificar-contraste.py src/color-schemes/*.colors
+```
+
+To try one on the current desktop, copy it to `~/.local/share/color-schemes/` and run `plasma-apply-colorscheme FlexokiRamsDark`. Go back with `plasma-apply-colorscheme BreezeDark`.

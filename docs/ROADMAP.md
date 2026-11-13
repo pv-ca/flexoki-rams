@@ -11,14 +11,15 @@ Work order decided on 2026-11-13 (Q9 in `DESIGN.md`). Each visual stage is measu
 
 ## 1. Measurement
 
-- [ ] Write the measurement script in `scripts/` (memory, CPU, hover, KWin FPS).
-- [ ] Record the Breeze baseline on the `flexoki-test` account.
+- [x] Write the measurement script (`scripts/medir-desempenho.py`, guide in `MEDICAO.md`).
+- [ ] Record the Breeze baseline on the `flexoki-test` account. Deferred on 2026-11-13: colors do not change the cost, so the baseline is taken before the Plasma Style and dock are accepted.
 
 ## 2. Color schemes
 
-- [ ] Ship the dark scheme from Flexoki Coeso, with the Complementary fixes.
-- [ ] Build the light scheme from the official Flexoki light scale.
-- [ ] Review contrast and interaction states in both variants.
+- [x] Ship the dark scheme from Flexoki Coeso, with the Complementary fixes.
+- [x] Build the light scheme from the official Flexoki light scale.
+- [x] Check text contrast in both variants (`tests/verificar-contraste.py`).
+- [ ] Review hover, focus and disabled states on screen in both variants.
 
 ## 3. Plasma Style
 
