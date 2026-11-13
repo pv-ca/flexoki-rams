@@ -38,7 +38,8 @@ Work order decided on 2026-11-13 (Q9 in `DESIGN.md`), revised the same day: the 
 
 - [x] Package light and dark Global Themes (`org.pvca.flexoki-rams-dark.desktop`, `-light.desktop`) sharing one Plasma Style.
 - [x] User-scoped `install.sh` and `uninstall.sh` with `kpackagetool6`.
-- [ ] Add a preview image to each package (taken during the on-screen check).
+- [x] Add a preview image to each package (`preview.png` 600×337 and `fullscreenpreview.jpg` 1920×1080, as Breeze ships).
+- [ ] On-screen check of hover, focus, disabled states and tooltips (needs someone at the mouse).
 - [ ] Add the dock layout once stage 4 is done.
 
 ## 6. Final measurement
