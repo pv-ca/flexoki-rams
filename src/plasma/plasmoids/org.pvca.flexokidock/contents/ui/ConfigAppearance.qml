@@ -6,7 +6,6 @@ import org.kde.kcmutils as KCMUtils
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.plasmoid
 import org.kde.plasma.components as PC
-import "preview-native" as Preview
 
 KCMUtils.SimpleKCM {
     id: root
@@ -20,23 +19,7 @@ KCMUtils.SimpleKCM {
     property alias cfg_interactiveMute: mute.checked
     property alias cfg_tooltipControls: media.checked
     property int cfg_iconSpacing: 0
-
-    property bool previewReady: false
-    Preview.ConfigurationPreview { id: preview; applet: Plasmoid }
-    function publishPreview() {
-        if (!previewReady) return;
-        preview.update({iconSize: iconSize.value, dockHeight: dockHeight.value,
-                        magnification: zoom.value, iconSpacing: cfg_iconSpacing});
-    }
-    function queuePreview() {
-        if (previewReady) Qt.callLater(publishPreview);
-    }
-    onCfg_iconSizeChanged: queuePreview()
-    onCfg_dockHeightChanged: queuePreview()
-    onCfg_magnificationChanged: queuePreview()
-    onCfg_iconSpacingChanged: queuePreview()
-    Component.onCompleted: { previewReady = true; Qt.callLater(publishPreview); }
-    Component.onDestruction: { previewReady = false; preview.clear(); }
+    // Live preview (ConfigurationPreview) waits until after the first release (DESIGN.md Q7).
 
     Kirigami.FormLayout {
         RowLayout {
@@ -75,7 +58,7 @@ KCMUtils.SimpleKCM {
         QQC2.Label {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: "A barra permanece visível durante a configuração e mostra os ajustes em tempo real. Aplicar ou OK salva; Cancelar desfaz a prévia. Em telas menores, tamanho e ampliação se ajustam para evitar cortes."
+            text: "Os ajustes valem ao clicar em Aplicar ou OK. Em telas menores, tamanho e ampliação se ajustam para evitar cortes."
         }
         QQC2.Button {
             text: "Restaurar tamanho padrão"

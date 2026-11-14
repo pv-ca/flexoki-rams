@@ -19,8 +19,6 @@ import org.kde.kirigami as Kirigami
 import org.kde.plasma.workspace.trianglemousefilter
 
 import org.kde.taskmanager as TaskManager
-import "native" as Bridge
-import "preview-native" as Preview
 import plasma.applet.org.kde.plasma.taskmanager as TaskManagerApplet
 import org.kde.plasma.workspace.dbus as DBus
 
@@ -40,12 +38,9 @@ PlasmoidItem {
     readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
     readonly property bool iconsOnly: true
 
-    Preview.ConfigurationPreview { id: configurationPreview; applet: Plasmoid }
-    // Configuration preview is memory-only and expires with the editor.
+    // Single read point, so the live preview can return after the first release (DESIGN.md Q7).
     function appearanceValue(key) {
-        const value = configurationPreview.values[key];
-        return Plasmoid.userConfiguring && value !== undefined
-            ? value : Plasmoid.configuration[key];
+        return Plasmoid.configuration[key];
     }
 
     // Magic number constants for spacing and layout
@@ -238,8 +233,16 @@ PlasmoidItem {
         z: -1
     }
 
-    Bridge.RoundedBlur { target: glassPlate; radius: 24 }
-    Bridge.PanelSizing { target: tasks; desiredHeight: tasks.windowHeight }
+    // Replaces the lost PanelSizing module: the panel window (PanelView) exposes a writable
+    // `thickness`, so the dock height stays independent of the icon size. Changes only when the
+    // configuration or task count changes, never per frame. Blur (RoundedBlur) is off by default (Q2).
+    Binding {
+        target: tasks.Window.window
+        property: "thickness"
+        value: tasks.windowHeight
+        // On a vertical panel thickness is the width, which windowHeight does not describe.
+        when: !tasks.vertical && tasks.Window.window !== null && tasks.Window.window.thickness !== undefined
+    }
 
     property Item dragSource
 
@@ -568,8 +571,10 @@ PlasmoidItem {
             }
 
             LayoutMirroring.enabled: tasks.shouldBeMirrored(Plasmoid.configuration.reverseMode, Application.layoutDirection, tasks.vertical)
+            // Centered like glassPlate, so icons sit on the plate even when the dock fills the panel.
             anchors {
-                left: parent.left
+                left: tasks.vertical ? parent.left : undefined
+                horizontalCenter: tasks.vertical ? undefined : parent.horizontalCenter
                 top: parent.top
             }
 
