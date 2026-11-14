@@ -15,7 +15,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 THEME = os.path.join(REPO, "src/icons/flexoki-rams")
 PAPER = "#FFFCF0"
 # What the dock launchers and the file manager ask for (checked with the .desktop files on Fedora 44).
-NEEDED_APPS = ["org.kde.dolphin", "plasmadiscover", "utilities-terminal", "kwrite"]
+NEEDED_APPS = ["flexoki-rams-preferences-system", "org.kde.dolphin", "plasmadiscover", "utilities-terminal", "kwrite"]
 # Tile names that are the prefix of many Breeze names (KIconLoader shortens unknown names to a prefix inside one theme).
 FORBIDDEN_APPS = ["preferences-system", "systemsettings", "kontact"]
 NEEDED_TWINS = ["utilities-terminal-symbolic", "kate-symbolic", "folder-music-symbolic", "folder-documents-symbolic"]

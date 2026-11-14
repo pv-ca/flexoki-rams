@@ -60,6 +60,14 @@ PlasmaCore.ToolTipArea {
     readonly property int pid: model.AppPid
     readonly property string appName: model.AppName
     readonly property string appId: model.AppId.replace(/\.desktop/, '')
+    // The icon theme cannot ship a System Settings tile under its own name (it would answer about 28 Breeze
+    // preferences-system-* names), so the dock swaps in a uniquely named tile for that app only. If the theme is not the
+    // active icon theme the tile is missing and Kirigami.Icon falls back to the original name.
+    readonly property var dockTiles: ({
+        "systemsettings": "preferences-system",
+        "org.kde.systemsettings": "preferences-system"
+    })
+    readonly property string dockTileOriginal: dockTiles[appId] ?? ""
     readonly property bool isIcon: tasksRoot.iconsOnly || model.IsLauncher
     property bool toolTipOpen: false
     property bool inPopup: false
@@ -587,7 +595,8 @@ PlasmaCore.ToolTipArea {
 
             smooth: true
             antialiasing: true
-            source: model.decoration
+            source: task.dockTileOriginal !== "" ? "flexoki-rams-" + task.dockTileOriginal : model.decoration
+            fallback: task.dockTileOriginal !== "" ? task.dockTileOriginal : "application-default-icon"
 
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom

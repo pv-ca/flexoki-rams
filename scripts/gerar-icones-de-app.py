@@ -56,6 +56,8 @@ APPS = {
     "org.kde.dolphin": ("blue", "folder"), "org.kde.kate": ("green", "code"), "gwenview": ("magenta", "camera"),
     "okular": ("yellow", "book"), "utilities-system-monitor": ("cyan", "activity"),
     "accessories-calculator": ("orange", "calculator"),
+    # Not named preferences-system (see above): the dock swaps this one in for System Settings (Task.qml, dockTiles).
+    "flexoki-rams-preferences-system": ("gray", "cog"),
     "plasmadiscover": ("cyan", "shopping-bag"), "system-file-manager": ("blue", "folder"),
     "utilities-terminal": ("ink", "terminal"), "konsole": ("ink", "terminal"),
     "kwrite": ("orange", "file-text"), "kate": ("green", "code"),
