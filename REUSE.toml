@@ -62,14 +62,14 @@ SPDX-License-Identifier = "GPL-2.0-or-later"
 [[annotations]]
 path = "src/icons/flexoki-rams/**"
 precedence = "closest"
-SPDX-FileCopyrightText = ["2021 Luca Burgio (Iconoir)", "2026 Paulo V."]
-SPDX-License-Identifier = "MIT"
+SPDX-FileCopyrightText = ["2026 Lucide Icons and Contributors", "2026 Paulo V."]
+SPDX-License-Identifier = "ISC"
 
 [[annotations]]
 path = "src/plasma/desktoptheme/flexoki-rams/icons/*.svgz"
 precedence = "override"
-SPDX-FileCopyrightText = ["Breeze authors (KDE)", "2021 Luca Burgio (Iconoir)", "2026 Paulo V."]
-SPDX-License-Identifier = "LGPL-2.1-or-later AND MIT"
+SPDX-FileCopyrightText = ["Breeze authors (KDE)", "2026 Lucide Icons and Contributors", "2026 Paulo V."]
+SPDX-License-Identifier = "LGPL-2.1-or-later AND ISC"
 
 [[annotations]]
 path = "src/sddm/**"
@@ -80,5 +80,11 @@ SPDX-License-Identifier = "LGPL-2.1-or-later"
 [[annotations]]
 path = "src/sddm/flexoki-rams/icones/*.svg"
 precedence = "override"
-SPDX-FileCopyrightText = "2021 Luca Burgio (Iconoir)"
-SPDX-License-Identifier = "MIT"
+SPDX-FileCopyrightText = "2026 Lucide Icons and Contributors"
+SPDX-License-Identifier = "ISC"
+
+[[annotations]]
+path = "src/cursores/WhiteSur-cursors/**"
+precedence = "override"
+SPDX-FileCopyrightText = "Vince Liuice (WhiteSur cursors)"
+SPDX-License-Identifier = "GPL-3.0-only"

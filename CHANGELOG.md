@@ -3,7 +3,8 @@
 ## Unreleased
 
 - Add the Flexoki-Rams login screen, an SDDM theme in plain QtQuick (clock, date, user, password; no blur or video), and `scripts/instalar-tela-de-login.sh` to switch Fedora from Plasma Login to SDDM with it, or back with `--remover`.
-- Add Flexoki-Rams symbolic icons from Iconoir (tray, status and system actions), installed over the user's icon theme and selected by both Global Themes.
+- Add Flexoki-Rams symbolic icons (Paulo's Lucide set adapted to Flexoki) for apps and the tray, installed over the user's icon theme, and the WhiteSur cursor; both Global Themes select them.
+- Draw the window buttons as thin monochrome glyphs (dash, square, cross) with the title at the left, as in Darkly Rounded; hover shows a soft circle, red for close.
 - Add the Flexoki-Rams window decoration and application style, a modified Breeze 6.8.2 built by `install.sh` into `~/.local`: 12 px window corners, Flexoki-colored close, minimize and maximize circles, 6 px controls. Both Global Themes select them.
 - Add light and dark Global Themes sharing the `flexoki-rams` Plasma Style, and user-scoped `install.sh` and `uninstall.sh`.
 - Add preview images to both Global Themes.

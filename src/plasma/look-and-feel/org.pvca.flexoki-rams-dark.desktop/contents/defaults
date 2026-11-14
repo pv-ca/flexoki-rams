@@ -7,6 +7,10 @@ ColorScheme=FlexokiRamsDark
 [kdeglobals][Icons]
 Theme=flexoki-rams
 
+[kcminputrc][Mouse]
+cursorTheme=WhiteSur-cursors
+cursorSize=24
+
 [plasmarc][Theme]
 name=flexoki-rams
 

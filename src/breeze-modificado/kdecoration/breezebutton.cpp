@@ -158,7 +158,7 @@ void Button::drawIcon(QPainter *painter) const
     if (backgroundColor.isValid()) {
         painter->setPen(Qt::NoPen);
         painter->setBrush(backgroundColor);
-        painter->drawEllipse(isTrafficLight() ? QRectF(2, 2, 14, 14) : QRectF(0, 0, 18, 18));
+        painter->drawEllipse(isTrafficLight() ? QRectF(1, 1, 16, 16) : QRectF(0, 0, 18, 18));
     }
 
     // render mark
@@ -174,27 +174,32 @@ void Button::drawIcon(QPainter *painter) const
         painter->setBrush(Qt::NoBrush);
 
         switch (type()) {
+        // Flexoki-Rams: cross, rounded square (two when maximized) and dash, about 12 px wide,
+        // drawn a little heavier than Breeze, matching Darkly Rounded.
         case DecorationButtonType::Close: {
-            painter->drawLine(QPointF(5, 5), QPointF(13, 13));
-            painter->drawLine(13, 5, 5, 13);
+            pen.setWidthF(pen.widthF() * 1.25);
+            painter->setPen(pen);
+            painter->drawLine(QPointF(4.5, 4.5), QPointF(13.5, 13.5));
+            painter->drawLine(QPointF(13.5, 4.5), QPointF(4.5, 13.5));
             break;
         }
 
         case DecorationButtonType::Maximize: {
+            pen.setWidthF(pen.widthF() * 1.25);
+            painter->setPen(pen);
             if (isChecked()) {
-                pen.setJoinStyle(Qt::RoundJoin);
-                painter->setPen(pen);
-
-                painter->drawPolygon(QVector<QPointF>{QPointF(4, 9), QPointF(9, 4), QPointF(14, 9), QPointF(9, 14)});
-
+                painter->drawRoundedRect(QRectF(3.5, 6, 8.5, 8.5), 2, 2);
+                painter->drawPolyline(QVector<QPointF>{QPointF(6, 3.5), QPointF(12.5, 3.5), QPointF(14.5, 5.5), QPointF(14.5, 12)});
             } else {
-                painter->drawPolyline(QVector<QPointF>{QPointF(4, 11), QPointF(9, 6), QPointF(14, 11)});
+                painter->drawRoundedRect(QRectF(3.5, 3.5, 11, 11), 2, 2);
             }
             break;
         }
 
         case DecorationButtonType::Minimize: {
-            painter->drawPolyline(QVector<QPointF>{QPointF(4, 7), QPointF(9, 12), QPointF(14, 7)});
+            pen.setWidthF(pen.widthF() * 1.25);
+            painter->setPen(pen);
+            painter->drawLine(QPointF(3, 9.5), QPointF(15, 9.5));
             break;
         }
 
@@ -303,8 +308,8 @@ void Button::drawIcon(QPainter *painter) const
 }
 
 //__________________________________________________________________
-// Flexoki-Rams: close, minimize and maximize are filled circles in Flexoki red, yellow and green
-// (400 on dark title bars, 600 on light), grey on inactive windows; the glyph shows only on hover.
+// Flexoki-Rams: close, minimize and maximize are thin monochrome glyphs (dash, square, cross), as in
+// Paulo's Darkly Rounded setup. Hover lays a soft circle under them; close turns Flexoki red.
 bool Button::isTrafficLight() const
 {
     return type() == DecorationButtonType::Close || type() == DecorationButtonType::Minimize || type() == DecorationButtonType::Maximize;
@@ -313,18 +318,12 @@ bool Button::isTrafficLight() const
 QColor Button::trafficLightColor() const
 {
     auto d = qobject_cast<Decoration *>(decoration());
-    if (!d->window()->isActive()) {
-        return KColorUtils::mix(d->titleBarColor(), d->fontColor(), 0.25);
+    if (type() == DecorationButtonType::Close) {
+        return qGray(d->titleBarColor().rgb()) < 128 ? QColor(0xD1, 0x4D, 0x41) : QColor(0xAF, 0x30, 0x29);
     }
-    const bool dark = qGray(d->titleBarColor().rgb()) < 128;
-    switch (type()) {
-    case DecorationButtonType::Close:
-        return dark ? QColor(0xD1, 0x4D, 0x41) : QColor(0xAF, 0x30, 0x29);
-    case DecorationButtonType::Minimize:
-        return dark ? QColor(0xD0, 0xA2, 0x15) : QColor(0xAD, 0x83, 0x01);
-    default:
-        return dark ? QColor(0x87, 0x9A, 0x39) : QColor(0x66, 0x80, 0x0B);
-    }
+    QColor color(d->fontColor());
+    color.setAlphaF(0.14);
+    return color;
 }
 
 //__________________________________________________________________
@@ -335,16 +334,15 @@ QColor Button::foregroundColor() const
         return QColor();
 
     } else if (isTrafficLight()) {
-        // dark glyph on the colored circles, light one on the dark grey of inactive dark title bars
-        QColor glyph = qGray(trafficLightColor().rgb()) < 100 ? d->fontColor() : QColor(0x10, 0x0F, 0x0F);
-        glyph.setAlpha(180);
-        if (isPressed() || isHovered()) {
-            return glyph;
-        } else if (m_animation->state() == QAbstractAnimation::Running) {
-            glyph.setAlphaF(glyph.alphaF() * m_opacity);
-            return glyph;
+        const bool lit = isPressed() || isHovered();
+        if (lit && type() == DecorationButtonType::Close) {
+            return QColor(0xFF, 0xFC, 0xF0);  // on the red circle
         }
-        return QColor();
+        QColor glyph(d->fontColor());
+        // close stays a touch brighter than minimize and maximize; inactive windows recede
+        const qreal rest = d->window()->isActive() ? (type() == DecorationButtonType::Close ? 0.9 : 0.7) : 0.4;
+        glyph.setAlphaF(lit ? 1.0 : rest + (1.0 - rest) * (m_animation->state() == QAbstractAnimation::Running ? m_opacity : 0.0));
+        return glyph;
 
     } else if (isPressed()) {
         return d->titleBarColor();
@@ -377,7 +375,14 @@ QColor Button::backgroundColor() const
     }
 
     if (isTrafficLight()) {
-        return isPressed() ? trafficLightColor().darker(120) : trafficLightColor();
+        QColor circle(trafficLightColor());
+        if (isPressed()) {
+            return type() == DecorationButtonType::Close ? circle.darker(120) : (circle.setAlphaF(0.24), circle);
+        } else if (m_animation->state() == QAbstractAnimation::Running) {
+            circle.setAlphaF(circle.alphaF() * m_opacity);
+            return circle;
+        }
+        return isHovered() ? circle : QColor();
     }
 
     auto c = d->window();

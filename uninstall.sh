@@ -39,6 +39,13 @@ if [ "$(kreadconfig6 --file kdeglobals --group Icons --key Theme)" = flexoki-ram
     kwriteconfig6 --file kdeglobals --group Icons --key Theme "${before:-breeze}"
 fi
 kwriteconfig6 --file kdeglobals --group Icons --key FlexokiRamsInherits --delete
+if [ "$(kreadconfig6 --file kcminputrc --group Mouse --key cursorTheme)" = WhiteSur-cursors ] && [ -f "$data/icons/WhiteSur-cursors/.flexoki-rams" ]; then
+    kwriteconfig6 --file kcminputrc --group Mouse --key cursorTheme breeze_cursors
+fi
+if [ ! -L "$data/icons/WhiteSur-cursors" ] && [ -f "$data/icons/WhiteSur-cursors/.flexoki-rams" ]; then
+    rm -r -- "$data/icons/WhiteSur-cursors"
+    echo "removed $data/icons/WhiteSur-cursors"
+fi
 if [ -d "$data/icons/flexoki-rams" ] && [ ! -L "$data/icons/flexoki-rams" ]; then
     rm -r -- "$data/icons/flexoki-rams"
     echo "removed $data/icons/flexoki-rams"

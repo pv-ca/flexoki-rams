@@ -21,7 +21,7 @@ app and translations are dropped.
 ## Visual changes
 
 1. Window corners 12 px (`kdecoration/breeze.h`, `Frame_FrameRadius` 2.5 → 6 small-spacing units), matching panels and popups (DESIGN.md, Q11).
-2. Close, minimize and maximize are filled 14/20 circles in Flexoki red, yellow and green (400 on dark title bars, 600 on light), grey on inactive windows; the glyph shows on hover (`kdecoration/breezebutton.cpp`, `isTrafficLight`).
+2. Close, minimize and maximize are thin monochrome glyphs (cross, rounded square, dash) at Darkly Rounded's size and weight; hover lays a soft circle under them, Flexoki red for close; inactive windows dim them (`kdecoration/breezebutton.cpp`, `isTrafficLight`). The title is left-aligned by default (`breezesettingsdata.kcfg`).
 3. Controls 6 px (`kstyle/breezemetrics.h`, `Frame_FrameRadius` 5 → 6).
 
 Build: `scripts/compilar-breeze.sh <install prefix>`. Upgrading Breeze: diff this folder against the new upstream tarball and reapply the list above.

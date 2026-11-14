@@ -176,7 +176,7 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 20; height: 20
                 sourceSize: Qt.size(40, 40)
-                source: "icones/arrow-right.svg"
+                source: "icones/go-next.svg"
                 opacity: password.text ? 1 : 0.35
                 MouseArea { anchors.fill: parent; anchors.margins: -8; onClicked: root.login() }
             }
@@ -220,9 +220,9 @@ Rectangle {
 
         Repeater {
             model: [
-                { icon: "half-moon", enabled: sddm.canSuspend, action: function () { sddm.suspend() } },
-                { icon: "refresh", enabled: sddm.canReboot, action: function () { sddm.reboot() } },
-                { icon: "system-shut", enabled: sddm.canPowerOff, action: function () { sddm.powerOff() } }
+                { icon: "system-suspend", enabled: sddm.canSuspend, action: function () { sddm.suspend() } },
+                { icon: "system-reboot", enabled: sddm.canReboot, action: function () { sddm.reboot() } },
+                { icon: "system-shutdown", enabled: sddm.canPowerOff, action: function () { sddm.powerOff() } }
             ]
             delegate: Image {
                 required property var modelData

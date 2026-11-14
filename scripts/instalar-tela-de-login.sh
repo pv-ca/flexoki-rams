@@ -8,6 +8,7 @@ set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "error: run with sudo" >&2; exit 1; }
 repo=$(cd "$(dirname "$0")/.." && pwd)
 theme=/usr/share/sddm/themes/flexoki-rams
+cursor=/usr/share/icons/WhiteSur-cursors
 conf=/etc/sddm.conf.d/zz-flexoki-rams.conf  # read last, so it wins over other drop-ins
 
 if [ "${1:-}" = --remover ]; then
@@ -15,6 +16,7 @@ if [ "${1:-}" = --remover ]; then
     systemctl enable --force plasmalogin.service
     systemctl disable sddm.service || true
     rm -rf -- "$theme" "$conf"
+    if [ ! -L "$cursor" ] && [ -f "$cursor/.flexoki-rams" ]; then rm -rf -- "$cursor"; fi
     echo "Plasma Login is back from the next boot; the sddm packages stay installed (dnf remove sddm sddm-wayland-plasma to drop them)."
     exit 0
 fi
@@ -25,10 +27,19 @@ rm -rf -- "$theme"
 install -d "$theme"
 cp -r "$repo/src/sddm/flexoki-rams/." "$theme/"
 chmod -R u=rwX,go=rX "$theme"  # the sddm user must read it, whatever the clone's umask
+# The same cursor as the desktop; a copy installed by someone else is left alone.
+if { [ ! -e "$cursor" ] && [ ! -L "$cursor" ]; } || { [ ! -L "$cursor" ] && [ -f "$cursor/.flexoki-rams" ]; }; then
+    rm -rf -- "$cursor"
+    cp -a "$repo/src/cursores/WhiteSur-cursors" "$cursor"  # -a keeps the cursor aliases as links
+    chmod -R u=rwX,go=rX "$cursor"
+    touch "$cursor/.flexoki-rams"
+fi
 install -Dm644 /dev/stdin "$conf" <<'EOF'
 # Installed by Flexoki-Rams scripts/instalar-tela-de-login.sh
 [Theme]
 Current=flexoki-rams
+CursorTheme=WhiteSur-cursors
+CursorSize=24
 EOF
 # --force re-points display-manager.service in one step; then Plasma Login is only switched off.
 systemctl enable --force sddm.service

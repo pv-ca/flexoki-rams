@@ -74,7 +74,7 @@
           <choice name="AlignCenterFullWidth" />
           <choice name="AlignRight" />
       </choices>
-      <default>AlignCenterFullWidth</default>
+      <default>AlignLeft</default> <!-- Flexoki-Rams: title at the left, as in Darkly Rounded -->
     </entry>
 
     <!-- button size -->

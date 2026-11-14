@@ -1,27 +1,41 @@
 [Icon Theme]
 Name=Flexoki-Rams
-Comment=Flexoki-Rams symbolic icons (Iconoir), over Breeze
+Comment=Flexoki-Rams symbolic icons (Lucide, adapted to Flexoki), over the user's icon theme
 Inherits=breeze,hicolor
-Directories=status/symbolic,devices/symbolic,actions/symbolic
+Directories=actions/scalable,categories/scalable,devices/scalable,places/scalable,status/scalable
 FollowsColorScheme=true
 
-[status/symbolic]
+[actions/scalable]
 Size=22
-MinSize=8
-MaxSize=512
-Context=Status
+MinSize=16
+MaxSize=64
+Context=Actions
 Type=Scalable
 
-[devices/symbolic]
+[categories/scalable]
 Size=22
-MinSize=8
-MaxSize=512
+MinSize=16
+MaxSize=64
+Context=Categories
+Type=Scalable
+
+[devices/scalable]
+Size=22
+MinSize=16
+MaxSize=64
 Context=Devices
 Type=Scalable
 
-[actions/symbolic]
+[places/scalable]
 Size=22
-MinSize=8
-MaxSize=512
-Context=Actions
+MinSize=16
+MaxSize=64
+Context=Places
+Type=Scalable
+
+[status/scalable]
+Size=22
+MinSize=16
+MaxSize=64
+Context=Status
 Type=Scalable
