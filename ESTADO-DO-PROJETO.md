@@ -58,6 +58,7 @@ Depois da primeira versão: variante translúcida do Plasma Style, prévia ao vi
 
 ## Riscos e avisos
 
+- Aplicar o Global Theme antes de sair e entrar de novo grava `widgetStyle=Breeze` em `~/.config/kdedefaults/kdeglobals`, porque o plugin do estilo ainda não está no `QT_PLUGIN_PATH` da sessão (visto em 2026-11-14). Depois do primeiro login, aplique de novo; ou aplique já com `QT_PLUGIN_PATH=$HOME/.local/lib64/plugins plasma-apply-lookandfeel -a ...`.
 - O script do SDDM troca o gerenciador de login do sistema. Use `--remover` para voltar.
 - Instalar na sessão real altera `kdeglobals`, `kwinrc`, `kcminputrc` e os `gtk.css`, e põe plugins em `~/.local`. O instalador faz backup antes.
 - Nada foi instalado na sessão real (`pvca` ou `flexoki-test`) nem no SDDM até agora; tudo foi verificado em sessões virtuais e em `HOME` isolado.
