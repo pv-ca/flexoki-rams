@@ -1,6 +1,6 @@
 [Icon Theme]
 Name=Flexoki-Rams
-Comment=Flexoki-Rams symbolic icons (Phosphor), over Breeze
+Comment=Flexoki-Rams symbolic icons (Iconoir), over Breeze
 Inherits=breeze,hicolor
 Directories=status/symbolic,devices/symbolic,actions/symbolic
 FollowsColorScheme=true

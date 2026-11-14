@@ -26,7 +26,7 @@ Measurement runs on the `flexoki-test` account as a clean machine, with a script
 - **Windows and apps (Q3, revised 2026-11-14 by Paulo):** the window decoration and the application style are Flexoki-Rams's own, built as a modified Breeze 6.8.2 (`src/breeze-modificado/`), installed beside Breeze under their own names (`org.pvca.flexokirams` decoration, `FlexokiRams` widget style). Changes stay small and listed in that folder's README, so each Breeze upgrade can be merged.
 - **Dock (Q4):** the magnifying dock ships if it meets the performance budget; otherwise the native task manager is used.
 - **Typography (Q13):** no bundled font. The system font (Noto Sans on Fedora) is used, and hierarchy comes from weight and size.
-- **Icons (Q5):** symbolic icons (tray, panel, status) are Phosphor, regular weight (MIT), chosen on 2026-11-14 after Paulo asked for something less generic than Lucide; `scripts/gerar-icones.py` maps Breeze names to Phosphor and also redraws the Plasma Style tray icons. App icons: the scope of the app icons (Eden-format app icons and folders only, or a full family) is decided in that phase.
+- **Icons (Q5):** symbolic icons (tray, panel, status) are Iconoir regular (MIT): one rounded 1.5 px line, the closest open set to Apple's SF Symbols. Chosen on 2026-11-14 after Paulo found Lucide too generic and Phosphor not Apple-like; off states are dimmed and Wi-Fi levels dim the unused arcs, as macOS does. `scripts/gerar-icones.py` maps Breeze names and also redraws the Plasma Style tray icons. App icons: the scope of the app icons (Eden-format app icons and folders only, or a full family) is decided in that phase.
 
 ## Color
 

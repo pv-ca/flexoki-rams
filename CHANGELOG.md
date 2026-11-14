@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Add Flexoki-Rams symbolic icons from Phosphor (tray, status and system actions), installed over the user's icon theme and selected by both Global Themes.
+- Add Flexoki-Rams symbolic icons from Iconoir (tray, status and system actions), installed over the user's icon theme and selected by both Global Themes.
 - Add the Flexoki-Rams window decoration and application style, a modified Breeze 6.8.2 built by `install.sh` into `~/.local`: 12 px window corners, Flexoki-colored close, minimize and maximize circles, 6 px controls. Both Global Themes select them.
 - Add light and dark Global Themes sharing the `flexoki-rams` Plasma Style, and user-scoped `install.sh` and `uninstall.sh`.
 - Add preview images to both Global Themes.

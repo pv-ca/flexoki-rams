@@ -81,7 +81,7 @@ for scheme in "$repo"/src/color-schemes/FlexokiRams*.colors; do
     install -Dm644 "$scheme" "$data/color-schemes/$(basename "$scheme")"
     echo "installed $data/color-schemes/$(basename "$scheme")"
 done
-# Symbolic icons (Phosphor). The theme falls back to the icon theme the user had, so their app
+# Symbolic icons (Iconoir). The theme falls back to the icon theme the user had, so their app
 # icons stay; Breeze covers the rest.
 icons=$data/icons/flexoki-rams
 current=$(kreadconfig6 --file kdeglobals --group Icons --key Theme)
