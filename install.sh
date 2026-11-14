@@ -39,6 +39,7 @@ refuse_unregistered "$data/plasma/desktoptheme/flexoki-rams"
 for pkg in "$repo"/src/plasma/look-and-feel/org.pvca.flexoki-rams-*.desktop; do
     refuse_unregistered "$data/plasma/look-and-feel/$(basename "$pkg")"
 done
+refuse_unregistered "$data/plasma/plasmoids/org.pvca.flexokidock"
 
 install_package Plasma/Theme "$repo/src/plasma/desktoptheme/flexoki-rams" \
     "$data/plasma/desktoptheme/flexoki-rams"
@@ -51,6 +52,30 @@ for scheme in "$repo"/src/color-schemes/FlexokiRams*.colors; do
     install -Dm644 "$scheme" "$data/color-schemes/$(basename "$scheme")"
     echo "installed $data/color-schemes/$(basename "$scheme")"
 done
+
+# The dock needs its compiled backend; without build tools the theme still installs.
+stage=$repo/build/dock-package
+rm -rf "${stage:?}"
+mkdir -p "$repo/build"
+cp -r "$repo/src/plasma/plasmoids/org.pvca.flexokidock" "$stage"
+rm -rf "${stage:?}/native"
+if "$repo/scripts/compilar-dock.sh" "$stage/contents/ui/backend"; then
+    install_package Plasma/Applet "$stage" "$data/plasma/plasmoids/org.pvca.flexokidock"
+    # Plasma upgrades can break the compiled backend; warn at login when the version changed.
+    # The check is a script so the .desktop Exec line needs no shell quoting.
+    check=$data/flexoki-rams/verificar-dock.sh
+    install -Dm755 "$repo/scripts/verificar-dock-no-login.sh" "$check"
+    install -Dm644 /dev/stdin "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/flexoki-rams-dock-check.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Flexoki-Rams dock check
+Exec="$check"
+X-KDE-autostart-phase=2
+NoDisplay=true
+EOF
+else
+    echo "warning: dock skipped: building its backend failed (see src/plasma/plasmoids/org.pvca.flexokidock/README.md for build dependencies)" >&2
+fi
 
 # The Quick Settings "Dark mode" switch and day/night switching use this pair (default: Breeze).
 kwriteconfig6 --file kdeglobals --group KDE --key DefaultLightLookAndFeel org.pvca.flexoki-rams-light.desktop

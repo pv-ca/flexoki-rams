@@ -34,7 +34,8 @@ Work order decided on 2026-11-13 (Q9 in `DESIGN.md`), revised the same day: the 
 
 - [x] Replace the lost native modules: `PanelSizing` became a QML binding, `RoundedBlur` and the live preview were dropped (2026-11-13). Icons now center on the plate when the dock fills the panel.
 - [x] Ship the task manager `Backend` as a QML module inside the dock package (`native/`), so the dock loads without a stock task manager (2026-11-13, headless check).
-- [ ] Build `native/` from `install.sh` and check context menus, jump lists and badges on screen.
+- [x] Build `native/` from `install.sh`, test it (`tests/verificar-backend-dock.sh`) and warn at login after a Plasma upgrade (2026-11-13).
+- [ ] Check context menus, jump lists, badges and hover magnification on screen (needs someone at the mouse).
 - [ ] Verify independent sizing and hover magnification against the budget.
 - [ ] Integrate focused KWin behavior only where needed.
 

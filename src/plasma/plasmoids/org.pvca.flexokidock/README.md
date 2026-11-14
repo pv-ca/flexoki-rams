@@ -22,11 +22,8 @@ The dock needs Plasma's task manager `Backend` (jump lists, places, recent docum
 
 Build (the build dependencies are `plasma-workspace-devel`, `plasma-activities-devel`, `plasma-activities-stats-devel`, `libksysguard-devel`, `kf6-kitemmodels-devel` plus the KF6 and Qt development packages):
 
-```bash
-cmake -B build/dock -S src/plasma/plasmoids/org.pvca.flexokidock/native -DCMAKE_BUILD_TYPE=Release
-cmake --build build/dock
-mkdir -p src/plasma/plasmoids/org.pvca.flexokidock/contents/ui/backend
-cp build/dock/org/pvca/flexokidock/backend/{qmldir,libflexokidockbackend.so,flexokidockbackend.qmltypes} src/plasma/plasmoids/org.pvca.flexokidock/contents/ui/backend/
-```
+`install.sh` builds it with `scripts/compilar-dock.sh` and installs the dock; without the build dependencies it warns and installs the rest of the theme. `tests/verificar-backend-dock.sh` builds the module and checks that every library resolves. Devel files unpacked at user level (no `sudo`) work through `CMAKE_PREFIX_PATH`.
+
+The module links Plasma's versioned libraries, so a Plasma upgrade can break it. The build writes a `plasma-version` stamp; an autostart entry (`~/.config/autostart/flexoki-rams-dock-check.desktop`) compares it at login and shows a notification asking to run `install.sh` again.
 
 Verified on 2026-11-13 in a headless Plasma 6.8.2 with the dock as the only panel and no stock task manager: the dock loads and sizes its panel. Context menus, jump lists and badges were not exercised (no pointer in the headless session).

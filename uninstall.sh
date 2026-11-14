@@ -43,6 +43,14 @@ for id in org.pvca.flexoki-rams-dark.desktop org.pvca.flexoki-rams-light.desktop
     remove_package Plasma/LookAndFeel "$id" "$data/plasma/look-and-feel/$id"
 done
 remove_package Plasma/Theme flexoki-rams "$data/plasma/desktoptheme/flexoki-rams"
+remove_package Plasma/Applet org.pvca.flexokidock "$data/plasma/plasmoids/org.pvca.flexokidock"
+for f in "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/flexoki-rams-dock-check.desktop" "$data/flexoki-rams/verificar-dock.sh"; do
+    if [ -f "$f" ]; then
+        rm -- "$f"
+        echo "removed $f"
+    fi
+done
+rmdir --ignore-fail-on-non-empty "$data/flexoki-rams" 2>/dev/null || true
 
 for scheme in FlexokiRamsDark FlexokiRamsLight; do
     f=$data/color-schemes/$scheme.colors

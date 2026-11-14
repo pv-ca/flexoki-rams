@@ -241,8 +241,11 @@ PlasmoidItem {
         property: "thickness"
         value: tasks.windowHeight
         // On a vertical panel thickness is the width, which windowHeight does not describe.
-        when: !tasks.vertical && tasks.Window.window !== null && tasks.Window.window.thickness !== undefined
+        when: tasks.sizingPanel && !tasks.vertical && tasks.Window.window !== null && tasks.Window.window.thickness !== undefined
+        // Turning `when` off (on removal) restores the panel's own thickness.
+        restoreMode: Binding.RestoreValue
     }
+    property bool sizingPanel: true
 
     property Item dragSource
 
@@ -810,6 +813,7 @@ PlasmoidItem {
         if (tasks.containmentItem && previousBackgroundHint >= 0) tasks.containmentItem.Plasmoid.backgroundHints = previousBackgroundHint;
         for (const entry of previousClips) if (entry.item) entry.item.clip = entry.clip;
         TaskTools.taskManagerInstanceCount -= 1;
+        sizingPanel = false; // restores the panel thickness
     }
 
     onParentChanged: Qt.callLater(applyBackgroundHint)
