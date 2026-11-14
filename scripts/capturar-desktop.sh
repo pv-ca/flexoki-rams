@@ -58,6 +58,20 @@ sleep 12
 # 3. Apply the Global Theme and its layout, as a user would.
 dentro plasma-apply-lookandfeel -a "org.pvca.flexoki-rams-$variant.desktop" --resetLayout > "$tmp/apply.log" 2>&1
 sleep 8
+# Headless, plasma-apply-lookandfeel puts the theme's settings only in ~/.config/kdedefaults (and clears the user's own keys);
+# apps then draw with Breeze and Breeze icons. Write the same keys into the user's own files after it, then restart KWin's
+# decoration and the shell so they read them again, as a new login would.
+kw() { kwriteconfig6 --file "$1" --group "$2" --key "$3" "$4"; }
+kw kdeglobals KDE widgetStyle FlexokiRams
+kw kdeglobals Icons Theme flexoki-rams
+kw kwinrc org.kde.kdecoration2 library org.pvca.flexokirams
+kw kwinrc org.kde.kdecoration2 theme FlexokiRams
+dentro gdbus call --session -d org.kde.KWin -o /KWin -m org.kde.KWin.reconfigure > /dev/null 2>&1
+dentro kquitapp6 plasmashell > /dev/null 2>&1
+sleep 3
+dentro plasmashell > "$tmp/plasmashell2.log" 2>&1 &
+pids+=($!)
+sleep 8
 # The theme leaves the user's wallpaper alone (DESIGN.md), so the previews set the project's own for this shot only.
 case $variant in dark) fundo=escuro ;; *) fundo=claro ;; esac
 dentro plasma-apply-wallpaperimage "$repo/src/fundos/flexoki-rams-$fundo.jpg" > "$tmp/wallpaper.log" 2>&1
