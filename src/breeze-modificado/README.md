@@ -23,5 +23,8 @@ app and translations are dropped.
 1. Window corners 12 px (`kdecoration/breeze.h`, `Frame_FrameRadius` 2.5 → 6 small-spacing units), matching panels and popups (DESIGN.md, Q11).
 2. Close, minimize and maximize are thin monochrome glyphs (cross, rounded square, dash) at Darkly Rounded's size and weight; hover lays a soft circle under them, Flexoki red for close; inactive windows dim them (`kdecoration/breezebutton.cpp`, `isTrafficLight`). The title is left-aligned by default (`breezesettingsdata.kcfg`).
 3. Controls 6 px (`kstyle/breezemetrics.h`, `Frame_FrameRadius` 5 → 6).
+4. Dolphin's breadcrumb bar (`KUrlNavigator`) has no box, as in Darkly: `drawPanelLineEditPrimitive` and an early return in `drawFrameLineEditPrimitive` (`kstyle/breezestyle.cpp`). Its edit mode keeps the field.
+
+Plugin key: `StylePlugin::create` (`kstyle/breezestyleplugin.cpp`) answers to `flexokirams`. It answered to `breeze` until 2026-11-14, so Qt got nothing for the style and every app fell back to Breeze; `tests/verificar-estilo.py <prefix>` now guards it.
 
 Build: `scripts/compilar-breeze.sh <install prefix>`. Upgrading Breeze: diff this folder against the new upstream tarball and reapply the list above.

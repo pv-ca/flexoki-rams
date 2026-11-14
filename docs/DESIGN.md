@@ -26,7 +26,7 @@ Measurement runs on the `flexoki-test` account as a clean machine, with a script
 - **Windows and apps (Q3, revised 2026-11-14 by Paulo):** the window decoration and the application style are Flexoki-Rams's own, built as a modified Breeze 6.8.2 (`src/breeze-modificado/`), installed beside Breeze under their own names (`org.pvca.flexokirams` decoration, `FlexokiRams` widget style). Changes stay small and listed in that folder's README, so each Breeze upgrade can be merged.
 - **Dock (Q4):** the magnifying dock ships if it meets the performance budget; otherwise the native task manager is used.
 - **Typography (Q13):** no bundled font. The system font (Noto Sans on Fedora) is used, and hierarchy comes from weight and size.
-- **Icons (Q5, revised 2026-11-14):** symbolic icons are Paulo's own PVCA-Flexoki set: Lucide (ISC) adapted to Flexoki on a 22 px grid with 1.5 px rounded strokes, Wi-Fi levels shown by dimmed arcs. `scripts/gerar-icones.py` copies its symbolic contexts and redraws the Plasma Style tray icons from it; Iconoir and Phosphor were tried before and dropped. The theme inherits the user's icon theme, so application icons and folders stay theirs. **Cursor:** WhiteSur, 24 px, as on Paulo's desktop (shipped in `src/cursores/`). App icons: the scope of the app icons (Eden-format app icons and folders only, or a full family) is decided in that phase.
+- **Icons (Q5, revised 2026-11-14):** symbolic icons are Paulo's own PVCA-Flexoki set: Lucide (ISC) adapted to Flexoki on a 22 px grid with 1.5 px rounded strokes, Wi-Fi levels shown by dimmed arcs. `scripts/gerar-icones.py` copies its symbolic contexts, adds fifteen everyday Lucide icons the set lacked (copy, trash, information, computer and the like, so they stop falling through to another theme's style), and redraws the Plasma Style tray icons from it. The 2026-11-14 review of the existing glyphs (stroke, caps, optical size, one light direction) found nothing that needed redrawing; Iconoir and Phosphor were tried before and dropped. The theme inherits the user's icon theme, so application icons and folders stay theirs. **Cursor:** WhiteSur, 24 px, as on Paulo's desktop (shipped in `src/cursores/`). App icons: the scope of the app icons (Eden-format app icons and folders only, or a full family) is decided in that phase.
 
 ## Color
 
@@ -127,10 +127,23 @@ Learned from WhiteSur-kde, Orchis-kde, Colloid-kde, Layan-kde, Sweet-kde and cat
 
 Fedora 44 ships Plasma Login, whose greeter is compiled in and takes no theme, so only its wallpaper and colors could change. Paulo chose SDDM with an own theme, "priorizando leveza, elegância e velocidade":
 
-- Plain QtQuick and `SddmComponents` only: no blur, shaders, video or Plasma components, and no background image by default (`theme.conf` `background=` is optional).
+- Plain QtQuick and `SddmComponents` only: no blur, shaders, video or Plasma components. The background is the project's own soft-light image (`fundo.jpg`, 59 KB, from `scripts/gerar-fundo.py`); emptying `theme.conf` `background=` falls back to the plain Flexoki ground, the fastest option.
 - One centered column: a 96 px light clock, the date, the user's name, a 280 × 40 password field with 8 px corners and an accent border on focus, the error line. Session name at the bottom left, suspend, restart and power at the bottom right, dimmed until hovered.
 - Flexoki dark colors; text comes from SDDM's own translations (`TextConstants`).
 - `scripts/instalar-tela-de-login.sh` (sudo) installs `sddm` and `sddm-wayland-plasma`, copies the theme to `/usr/share/sddm/themes/`, and switches the enabled display manager; `--remover` switches back.
+
+## Decisions of 2026-11-14 (after comparing with Paulo's own desktop)
+
+Paulo's desktop uses SF Pro Text, the "Shell Glass" Plasma theme (translucent, event-driven blur), Darkly with Darkly Rounded, Magic Lamp, a notification-placement KWin script and GTK settings. What Flexoki-Rams takes from it, and what it leaves:
+
+- **Fonts:** the repository never bundles SF Pro (Apple's license forbids redistribution) and the Global Themes leave fonts as the user has them. A script outside the repository installs it on Paulo's own accounts.
+- **Surfaces:** solid by default. A translucent variant is considered only after the measurement against Breeze, and Shell Glass's SVGs (GPLv2, third party) are not copied.
+- **KWin extras:** Magic Lamp and the notification script stay out of the Global Themes (KWin effects are a per-machine choice). The script comes back only if notifications collide with the top bar or the dock on a real screen.
+- **GTK:** not themed in the first release beyond KDE's own color sync; on the roadmap for later.
+- **Installer safety:** `install.sh` copies `kdeglobals`, `kwinrc`, `kcminputrc`, `plasmarc` and the panel layout to `~/tema-backup-<date>` first and remembers the path for `uninstall.sh`.
+- **Wallpaper:** the project's own, generated, two variants lit from the upper left (`src/fundos/`); also behind the login. Paulo's wallpaper stays on his machine.
+- **Login screen:** an opt-in extra with its own script, not part of the default `install.sh`.
+- **Address bar:** Dolphin's breadcrumb bar has no box, as in Darkly; its edit mode keeps the field. Radii and colors stay Flexoki-Rams's.
 
 ## Licensing (2026-11-13)
 

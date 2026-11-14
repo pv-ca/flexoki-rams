@@ -1273,6 +1273,9 @@ void Style::drawPrimitive(PrimitiveElement element, const QStyleOption *option, 
     case PE_FrameLineEdit:
         fcn = &Style::drawFrameLineEditPrimitive;
         break;
+    case PE_PanelLineEdit:
+        fcn = &Style::drawPanelLineEditPrimitive;
+        break;
     case PE_FrameMenu:
         fcn = &Style::drawFrameMenuPrimitive;
         break;
@@ -3974,8 +3977,25 @@ bool Style::drawFramePrimitive(const QStyleOption *option, QPainter *painter, co
 }
 
 //______________________________________________________________
+// Flexoki-Rams: Dolphin's breadcrumb bar has no box, like Darkly's: the path sits on the toolbar. Its edit mode
+// (a combo box) still draws its own field. Returning false lets Qt fill and frame every other line edit.
+static bool isUrlNavigator(const QWidget *widget)
+{
+    return widget && widget->inherits("KUrlNavigator");
+}
+
+bool Style::drawPanelLineEditPrimitive(const QStyleOption *, QPainter *, const QWidget *widget) const
+{
+    return isUrlNavigator(widget);
+}
+
+//______________________________________________________________
 bool Style::drawFrameLineEditPrimitive(const QStyleOption *option, QPainter *painter, const QWidget *widget) const
 {
+    if (isUrlNavigator(widget)) {
+        return true;
+    }
+
     // copy palette and rect
     const auto &palette(option->palette);
     const auto &rect(option->rect);

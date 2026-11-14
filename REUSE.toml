@@ -72,6 +72,12 @@ SPDX-FileCopyrightText = ["Breeze authors (KDE)", "2026 Lucide Icons and Contrib
 SPDX-License-Identifier = "LGPL-2.1-or-later AND ISC"
 
 [[annotations]]
+path = "src/fundos/**"
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Paulo V."
+SPDX-License-Identifier = "LGPL-2.1-or-later"
+
+[[annotations]]
 path = "src/sddm/**"
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 Paulo V."

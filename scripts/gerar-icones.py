@@ -10,8 +10,9 @@ Writes, from that one source, so the tray, panel and apps agree:
      element whose name the source has is redrawn with that icon; the others keep Breeze's
      artwork, copied from the installed default style, so no tray icon goes missing.
 
-Usage: scripts/gerar-icones.py <PVCA-Flexoki-v8 icon theme dir>
-(the generated files are committed; the source theme is not).
+Usage: scripts/gerar-icones.py <PVCA-Flexoki-v8 icon theme dir> [--lucide <dir of lucide-vue-next dist/esm/icons>]
+(the generated files are committed; the source theme is not). With --lucide, the everyday icons in EXTRA
+that the source lacks are added from Lucide, drawn the same way.
 """
 import gzip
 import os
@@ -53,6 +54,53 @@ def write_theme(src):
                  "Inherits=breeze,hicolor\nDirectories=" + ",".join(f"{c}/scalable" for c in CONTEXTS)
                  + "\nFollowsColorScheme=true\n" + sections)
     return count
+
+
+# Everyday icons the PVCA source lacks, so they stop falling through to another icon theme's style:
+# theme name -> (context, Lucide icon). Written under both the plain and the -symbolic name, and only
+# when the source has neither, so the source always wins.
+EXTRA = {
+    "edit-copy": ("actions", "copy"), "edit-cut": ("actions", "scissors"),
+    "edit-undo": ("actions", "undo-2"), "edit-redo": ("actions", "redo-2"),
+    "document-save": ("actions", "save"), "document-open": ("actions", "folder-open"),
+    "document-new": ("actions", "file-plus"),
+    "dialog-information": ("status", "info"), "dialog-error": ("status", "circle-x"),
+    "user-trash": ("places", "trash-2"),
+    "computer": ("devices", "monitor"), "input-keyboard": ("devices", "keyboard"),
+    "input-mouse": ("devices", "mouse"), "printer": ("devices", "printer"),
+    "camera-photo": ("devices", "camera"),
+}
+# The wrapper of every source icon: 22 px cell, Lucide's 24 px drawing scaled to it, 1.5 px strokes.
+WRAPPER = ('<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22"><defs>'
+           '<style id="current-color-scheme">.ColorScheme-Text{color:#CECDC3;} .ColorScheme-Highlight{color:#4385BE;}'
+           '</style></defs><g id="glyph" class="ColorScheme-Text" fill="none" stroke="currentColor" stroke-width="1.5" '
+           'stroke-linecap="round" stroke-linejoin="round"><g transform="scale(.916666667)" stroke-width="1.636363636">'
+           '{body}\n</g></g></svg>')
+
+
+def lucide_elements(path):
+    """The SVG elements of a Lucide icon from its lucide-vue-next module (ISC), without the React-style keys."""
+    out = []
+    for tag, attrs in re.findall(r'\[\s*"(\w+)",\s*\{(.*?)\}\s*\]', open(path).read(), re.S):
+        pairs = re.findall(r'(?:"([\w-]+)"|(\w+)):\s*"([^"]*)"', attrs)
+        # A numeric or single-quoted value would not match above and vanish from the SVG; refuse instead.
+        assert len(pairs) == len(re.findall(r'(?:"[\w-]+"|\w+):', attrs)), f"{path}: attribute not read: {attrs[:80]}"
+        out.append(f'<{tag} ' + " ".join(f'{a or b}="{v}"' for a, b, v in pairs if (a or b) != "key") + " />")
+    return "\n  ".join(out)
+
+
+def add_extra(lucide_dir):
+    added = 0
+    for name, (ctx, lucide) in EXTRA.items():
+        folder = os.path.join(THEME, ctx, "scalable")
+        if os.path.exists(os.path.join(folder, name + ".svg")) or os.path.exists(os.path.join(folder, name + "-symbolic.svg")):
+            continue
+        svg = WRAPPER.replace("{body}", lucide_elements(os.path.join(lucide_dir, lucide + ".js")))  # not format(): CSS braces
+        for suffix in ("", "-symbolic"):
+            with open(os.path.join(folder, name + suffix + ".svg"), "w") as fh:
+                fh.write(svg)
+        added += 1
+    return added
 
 
 def source_icon(name):
@@ -114,4 +162,6 @@ def write_style_icons():
 
 
 if __name__ == "__main__":
-    print(f"icon theme: {write_theme(sys.argv[1])} icons; Plasma Style: {write_style_icons()} elements")
+    count = write_theme(sys.argv[1])
+    extra = add_extra(sys.argv[sys.argv.index("--lucide") + 1]) if "--lucide" in sys.argv else 0
+    print(f"icon theme: {count} icons + {extra} extra; Plasma Style: {write_style_icons()} elements")

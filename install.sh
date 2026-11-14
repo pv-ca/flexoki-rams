@@ -44,6 +44,17 @@ for pkg in "$repo"/src/plasma/look-and-feel/org.pvca.flexoki-rams-*.desktop; do
 done
 refuse_unregistered "$data/plasma/plasmoids/org.pvca.flexokidock"
 
+# Keep the settings this installer, and the Global Themes applied afterwards, rewrite. Only after the checks
+# above, so a refusal leaves nothing behind. Restore by copying the files back into ~/.config.
+config=${XDG_CONFIG_HOME:-$HOME/.config}
+backup=$(mktemp -d "$HOME/tema-backup-$(date +%Y%m%d-%H%M%S)-XXXX") # a second run in the same second gets its own folder
+mkdir -p "$data/flexoki-rams"
+for f in kdeglobals kwinrc kcminputrc plasmarc plasma-org.kde.plasma.desktop-appletsrc; do
+    [ -f "$config/$f" ] && cp -p "$config/$f" "$backup/"
+done
+echo "$backup" > "$data/flexoki-rams/ultimo-backup"
+echo "backed up your current settings to $backup"
+
 mkdir -p "$repo/build"
 # Window decoration and application style (modified Breeze), built for this user into ~/.local.
 # KWin and apps find plugins there only through QT_PLUGIN_PATH, set from the next login.

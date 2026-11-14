@@ -86,6 +86,10 @@ if [ -f "$manifest" ]; then
     done < "$manifest"
 fi
 config=${XDG_CONFIG_HOME:-$HOME/.config}
+if [ -f "$data/flexoki-rams/ultimo-backup" ]; then
+    echo "your settings from before install.sh are in $(cat "$data/flexoki-rams/ultimo-backup") (copy files back into $config to restore)"
+    rm -- "$data/flexoki-rams/ultimo-backup"
+fi
 for f in "$config/autostart/flexoki-rams-dock-check.desktop" "$config/plasma-workspace/env/flexoki-rams.sh" \
     "$data/flexoki-rams/verificar-dock.sh" "$manifest" "$data/flexoki-rams/breeze-plasma-version"; do
     if [ -f "$f" ]; then

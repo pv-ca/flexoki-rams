@@ -9,6 +9,11 @@ Work order decided on 2026-11-13 (Q9 in `DESIGN.md`), revised the same day: the 
 - [x] Record the design decisions and performance budget (`DESIGN.md`).
 - [x] Per-file licensing records: KDE Licensing Policy with REUSE (`REUSE.toml`, `LICENSES/`), `reuse lint` passes (2026-11-13).
 - [ ] Select publishable sources and editable artwork (icons, previews over a project-owned wallpaper).
+- [x] Project-owned wallpapers (`scripts/gerar-fundo.py`, `src/fundos/`), used behind the login screen (2026-11-14).
+- [ ] Retake the preview images over the project wallpaper, then drop the Fedora wallpaper credit from `LICENSING.md`.
+- [x] `install.sh` backs up the settings it touches, `uninstall.sh` says where (2026-11-14).
+- [x] Cursor license checked against upstream and its `LICENSE` copied into the folder (2026-11-14).
+- [ ] Login screen as an opt-in extra in the first release, with its own script.
 
 ## 1. Measurement
 
@@ -63,4 +68,6 @@ Work order decided on 2026-11-13 (Q9 in `DESIGN.md`), revised the same day: the 
 
 - [ ] Live configuration preview for the dock (`ConfigurationPreview`).
 - [ ] Optional blur (`RoundedBlur`).
+- [ ] A translucent Plasma Style variant, only if the measurement against Breeze allows it.
+- [ ] GTK theming (GTK 3 and 4 settings), beyond KDE's color sync.
 - [x] Own window decoration and application style, as a modified Breeze (2026-11-14, Paulo's decision; headless check).
