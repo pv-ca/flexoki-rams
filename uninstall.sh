@@ -31,6 +31,13 @@ for key in DefaultLightLookAndFeel DefaultDarkLookAndFeel; do
     esac
 done
 
+# A panel holding the dock would show a broken widget once the dock is gone: swap in
+# Breeze's icon task manager at Breeze's panel height. shortcut: it lands at the panel's end and
+# pinned launchers are lost; fine for the shipped layout, where the dock is alone in its panel.
+apply gdbus call --session -d org.kde.plasmashell -o /PlasmaShell -m org.kde.PlasmaShell.evaluateScript \
+    "panels().forEach(function (p) { p.widgets('org.pvca.flexokidock').forEach(function (w) {
+        w.remove(); p.addWidget('org.kde.plasma.icontasks'); p.height = 2 * Math.ceil(gridUnit * 2.5 / 2) }) })" >/dev/null
+
 remove_package() { # type, id, installed dir
     if [ -L "$3" ]; then
         echo "skipped $3 (development link, not installed by install.sh)"
