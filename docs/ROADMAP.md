@@ -7,7 +7,8 @@ Work order decided on 2026-11-13 (Q9 in `DESIGN.md`), revised the same day: the 
 - [x] Establish the design direction and native Breeze foundation.
 - [x] Create the local repository structure and initial documentation.
 - [x] Record the design decisions and performance budget (`DESIGN.md`).
-- [ ] Select publishable sources, editable artwork and per-file licensing records.
+- [x] Per-file licensing records: KDE Licensing Policy with REUSE (`REUSE.toml`, `LICENSES/`), `reuse lint` passes (2026-11-13).
+- [ ] Select publishable sources and editable artwork (icons, previews over a project-owned wallpaper).
 
 ## 1. Measurement
 
