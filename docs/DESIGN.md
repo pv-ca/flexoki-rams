@@ -117,7 +117,7 @@ Learned from WhiteSur-kde, Orchis-kde, Colloid-kde, Layan-kde, Sweet-kde and cat
 
 - Two Global Theme packages, `org.pvca.flexoki-rams-dark.desktop` and `org.pvca.flexoki-rams-light.desktop`, like Breeze and Breeze Dark. Plasma's automatic light/dark switching pairs two separate packages. Both use the one Plasma Style `flexoki-rams`.
 - Each `defaults` sets only the color scheme, `[plasmarc][Theme] name=flexoki-rams` and the Breeze window decoration. Icons, cursor, fonts and widget style stay as the user has them.
-- No panel layout until the dock is done. No splash or lock screen: like Breeze Dark, the packages fall back to Breeze's.
+- Layout (2026-11-13): a flush top bar (launcher, global menu, tray, clock) and the floating dock centered at the bottom, like the reference. It is applied only on an explicit layout reset, so appearance switching never touches panels. No splash or lock screen: like Breeze Dark, the packages fall back to Breeze's.
 - No preview image until the on-screen check.
 - `install.sh` installs for the current user only (`~/.local/share`, no `sudo`), copying with `kpackagetool6 -i`/`-u`, and installs both variants; the variant is chosen when applying. It refuses to overwrite a development symlink.
 - `uninstall.sh` switches back to the matching Breeze (Global Theme, Plasma Style or color scheme) if a Flexoki-Rams part is active, then removes only what `install.sh` installed.

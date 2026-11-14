@@ -45,7 +45,7 @@ Work order decided on 2026-11-13 (Q9 in `DESIGN.md`), revised the same day: the 
 - [x] User-scoped `install.sh` and `uninstall.sh` with `kpackagetool6`.
 - [x] Add a preview image to each package (`preview.png` 600×337 and `fullscreenpreview.jpg` 1920×1080, as Breeze ships).
 - [ ] On-screen check of hover, focus, disabled states and tooltips (needs someone at the mouse).
-- [ ] Add the dock layout once stage 4 is done.
+- [x] Add the dock layout: top bar plus floating dock, icon task manager fallback, applied only on layout reset (2026-11-13, headless check).
 
 ## 6. Final measurement
 
