@@ -14,6 +14,19 @@ The old `.so` modules had no source. They are no longer needed:
 - `RoundedBlur` is dropped: blur is off by default (DESIGN.md Q2).
 - `ConfigurationPreview` (live preview while configuring) is dropped until after the first release (Q7); settings apply on Apply/OK.
 
-## Known blocker: task manager backend
+## Task manager backend (`native/`)
 
-`main.qml`, `Task.qml` and `ContextMenu.qml` import `plasma.applet.org.kde.plasma.taskmanager` for `Backend` (jump lists, places, recent documents, window geometry for minimize animations). That QML module lives inside Plasma's own `org.kde.plasma.taskmanager.so` and is registered only after a stock task manager has loaded in the same `plasmashell`. In a session whose only task manager is this dock, the widget fails to load with `module "plasma.applet.org.kde.plasma.taskmanager" is not installed`. Fix: build the dock as a compiled applet whose plugin carries its own copy of `Backend` (GPL-2.0-or-later, from plasma-desktop), with a documented CMake build.
+The dock needs Plasma's task manager `Backend` (jump lists, places, recent documents, window geometry for minimize animations) and `SmartLauncherItem` (badges, progress). Plasma ships them only inside its own `org.kde.plasma.taskmanager.so`, registered as `plasma.applet.org.kde.plasma.taskmanager` after a stock task manager has loaded, so a session whose only task manager is this dock could not load it.
+
+`native/` builds them as a QML module that lives in the package, `contents/ui/backend/`, imported as `import "backend"`. No `QT_PLUGIN_PATH` or `QML_IMPORT_PATH` change is needed. The C++ files are unmodified copies from plasma-desktop 6.8.2 (`applets/taskmanager`, `kcms/recentFiles`); update them together with Plasma. The built module is not committed.
+
+Build (the build dependencies are `plasma-workspace-devel`, `plasma-activities-devel`, `plasma-activities-stats-devel`, `libksysguard-devel`, `kf6-kitemmodels-devel` plus the KF6 and Qt development packages):
+
+```bash
+cmake -B build/dock -S src/plasma/plasmoids/org.pvca.flexokidock/native -DCMAKE_BUILD_TYPE=Release
+cmake --build build/dock
+mkdir -p src/plasma/plasmoids/org.pvca.flexokidock/contents/ui/backend
+cp build/dock/org/pvca/flexokidock/backend/{qmldir,libflexokidockbackend.so,flexokidockbackend.qmltypes} src/plasma/plasmoids/org.pvca.flexokidock/contents/ui/backend/
+```
+
+Verified on 2026-11-13 in a headless Plasma 6.8.2 with the dock as the only panel and no stock task manager: the dock loads and sizes its panel. Context menus, jump lists and badges were not exercised (no pointer in the headless session).

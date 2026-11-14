@@ -31,3 +31,4 @@ __pycache__/
 
 # Compiled native modules (build from source instead)
 *.so
+/src/plasma/plasmoids/org.pvca.flexokidock/contents/ui/backend/

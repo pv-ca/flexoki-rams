@@ -15,7 +15,7 @@ import org.kde.ksvg as KSvg
 import org.kde.plasma.extras as PlasmaExtras
 import org.kde.plasma.components as PlasmaComponents3
 import org.kde.kirigami as Kirigami
-import plasma.applet.org.kde.plasma.taskmanager as TaskManagerApplet
+import "backend" as TaskManagerApplet
 import org.kde.plasma.plasmoid
 import org.kde.taskmanager as TaskManager
 
@@ -225,11 +225,15 @@ PlasmaCore.ToolTipArea {
         }
     }
 
+    // Declared here because the backend module is a local directory import, not a URI.
+    Component {
+        id: smartLauncherComponent
+        TaskManagerApplet.SmartLauncherItem {}
+    }
+
     onSmartLauncherEnabledChanged: {
         if (smartLauncherEnabled && !smartLauncherItem) {
-            const component = Qt.createComponent("plasma.applet.org.kde.plasma.taskmanager", "SmartLauncherItem");
-            const smartLauncher = component.createObject(task);
-            component.destroy();
+            const smartLauncher = smartLauncherComponent.createObject(task);
 
             smartLauncher.launcherUrl = Qt.binding(() => model.LauncherUrlWithoutIcon);
 

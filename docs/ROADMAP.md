@@ -33,7 +33,8 @@ Work order decided on 2026-11-13 (Q9 in `DESIGN.md`), revised the same day: the 
 ## 4. Dock
 
 - [x] Replace the lost native modules: `PanelSizing` became a QML binding, `RoundedBlur` and the live preview were dropped (2026-11-13). Icons now center on the plate when the dock fills the panel.
-- [ ] Build the dock as a compiled applet carrying its own task manager `Backend`, so it loads without a stock task manager (see the dock README).
+- [x] Ship the task manager `Backend` as a QML module inside the dock package (`native/`), so the dock loads without a stock task manager (2026-11-13, headless check).
+- [ ] Build `native/` from `install.sh` and check context menus, jump lists and badges on screen.
 - [ ] Verify independent sizing and hover magnification against the budget.
 - [ ] Integrate focused KWin behavior only where needed.
 
