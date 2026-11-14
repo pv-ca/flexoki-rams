@@ -25,6 +25,8 @@ app and translations are dropped.
 3. Controls 6 px (`kstyle/breezemetrics.h`, `Frame_FrameRadius` 5 → 6).
 4. Dolphin's breadcrumb bar (`KUrlNavigator`) has no box, as in Darkly: `drawPanelLineEditPrimitive` and an early return in `drawFrameLineEditPrimitive` (`kstyle/breezestyle.cpp`). Its edit mode keeps the field.
 
+5. Scroll bars as in Darkly: a 4 px flat pill (`ScrollBar_SliderWidth` 8 → 4 in `kstyle/breezemetrics.h`; `Helper::renderScrollBarHandle` in `kstyle/breezehelper.cpp` fills it with the handle color, no outline) and no 1 px separator beside the bar (`drawScrollBarComplexControl` in `kstyle/breezestyle.cpp`). Handle colors come from `Helper::scrollBarHandleColor`: text color at 35% at rest, accent at 70% when the view has focus (the 0.7 factor now applies whatever the animation setting); they measure the same as Darkly's on the same palette.
+
 Plugin key: `StylePlugin::create` (`kstyle/breezestyleplugin.cpp`) answers to `flexokirams`. It answered to `breeze` until 2026-11-14, so Qt got nothing for the style and every app fell back to Breeze; `tests/verificar-estilo.py <prefix>` now guards it.
 
 Build: `scripts/compilar-breeze.sh <install prefix>`. Upgrading Breeze: diff this folder against the new upstream tarball and reapply the list above.

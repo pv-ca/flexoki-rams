@@ -6418,9 +6418,9 @@ bool Style::drawScrollBarSliderControl(const QStyleOption *option, QPainter *pai
     const auto mode(_animations->scrollBarEngine().animationMode(widget, SC_ScrollBarSlider));
     const qreal opacity(_animations->scrollBarEngine().opacity(widget, SC_ScrollBarSlider));
     auto color = _helper->scrollBarHandleColor(palette, mouseOver, hasFocus, opacity, mode);
-    if (StyleConfigData::animationsEnabled()) {
-        color.setAlphaF(color.alphaF() * (0.7 + Metrics::Blend_Value * grooveAnimationOpacity));
-    }
+    // Flexoki-Rams: always applied, so the rest and focus colors do not change with the animation setting
+    // (grooveAnimationOpacity is already 0 or 1 by hover when animations are off).
+    color.setAlphaF(color.alphaF() * (0.7 + Metrics::Blend_Value * grooveAnimationOpacity));
 
     _helper->renderScrollBarHandle(painter, handleRect, color, palette.color(QPalette::Window));
     return true;
@@ -8237,14 +8237,7 @@ bool Style::drawScrollBarComplexControl(const QStyleOptionComplex *option, QPain
         return true;
     }
 
-    QRect separatorRect;
-    if (option->state & State_Horizontal) {
-        separatorRect = QRect(0, 0, option->rect.width(), PenWidth::Frame);
-    } else {
-        separatorRect = alignedRect(option->direction, Qt::AlignLeft, QSize(PenWidth::Frame, option->rect.height()), option->rect);
-    }
-
-    _helper->renderScrollBarBorder(painter, separatorRect, _helper->alphaColor(option->palette.color(QPalette::Text), _helper->frameIntensityBias()));
+    // Flexoki-Rams: no separator line beside the scroll bar, as in Darkly (Breeze draws a 1 px border here).
 
     // call base class primitive
     ParentStyleClass::drawComplexControl(CC_ScrollBar, option, painter, widget);

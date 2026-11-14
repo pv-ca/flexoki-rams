@@ -1279,10 +1279,11 @@ void Helper::renderScrollBarHandle(QPainter *painter, const QRectF &rect, const 
     const QRectF baseRect(rect);
     const qreal radius(0.5 * std::min({baseRect.width(), baseRect.height(), (qreal)Metrics::ScrollBar_SliderWidth}));
 
+    // Flexoki-Rams: a flat pill in the handle color, no outline, like Darkly's (Breeze outlines it over a dimmer fill).
+    Q_UNUSED(bg)
     painter->setPen(Qt::NoPen);
-    painter->setPen(QPen(transparentize(fg, frameIntensityBias()), 1.001));
-    painter->setBrush(KColorUtils::overlayColors(bg, alphaColor(fg, 0.5)));
-    painter->drawRoundedRect(strokedRect(baseRect), radius, radius);
+    painter->setBrush(fg);
+    painter->drawRoundedRect(baseRect, radius, radius);
 }
 
 //______________________________________________________________________________

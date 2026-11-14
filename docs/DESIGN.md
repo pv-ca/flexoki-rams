@@ -143,7 +143,7 @@ Paulo's desktop uses SF Pro Text, the "Shell Glass" Plasma theme (translucent, e
 - **Installer safety:** `install.sh` copies `kdeglobals`, `kwinrc`, `kcminputrc`, `plasmarc` and the panel layout to `~/tema-backup-<date>` first and remembers the path for `uninstall.sh`.
 - **Wallpaper:** the project's own, generated, two variants lit from the upper left (`src/fundos/`); also behind the login. Paulo's wallpaper stays on his machine.
 - **Login screen:** an opt-in extra with its own script, not part of the default `install.sh`.
-- **Address bar:** Dolphin's breadcrumb bar has no box, as in Darkly; its edit mode keeps the field. Radii and colors stay Flexoki-Rams's.
+- **Address bar and scroll bars:** Dolphin's breadcrumb bar has no box, as in Darkly; its edit mode keeps the field. Scroll bars are Darkly's: a 4 px flat handle, no separator line. Radii and colors stay Flexoki-Rams's. Method: capture both styles in the same headless Plasma and compare pixels, not by eye.
 
 ## Licensing (2026-11-13)
 

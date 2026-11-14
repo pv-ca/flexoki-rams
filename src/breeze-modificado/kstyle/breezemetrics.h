@@ -95,7 +95,7 @@ struct Metrics {
 
     // scrollbars
     static constexpr int ScrollBar_Extend = 21;
-    static constexpr int ScrollBar_SliderWidth = 8;
+    static constexpr int ScrollBar_SliderWidth = 4; // Flexoki-Rams: Darkly's thin handle (Breeze: 8)
     static constexpr int ScrollBar_MinSliderHeight = 20;
     static constexpr int ScrollBar_NoButtonHeight = 3;
     static constexpr int ScrollBar_SingleButtonHeight = ScrollBar_Extend;
