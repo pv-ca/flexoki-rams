@@ -70,3 +70,15 @@ path = "src/plasma/desktoptheme/flexoki-rams/icons/*.svgz"
 precedence = "override"
 SPDX-FileCopyrightText = ["Breeze authors (KDE)", "2021 Luca Burgio (Iconoir)", "2026 Paulo V."]
 SPDX-License-Identifier = "LGPL-2.1-or-later AND MIT"
+
+[[annotations]]
+path = "src/sddm/**"
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Paulo V."
+SPDX-License-Identifier = "LGPL-2.1-or-later"
+
+[[annotations]]
+path = "src/sddm/flexoki-rams/icones/*.svg"
+precedence = "override"
+SPDX-FileCopyrightText = "2021 Luca Burgio (Iconoir)"
+SPDX-License-Identifier = "MIT"

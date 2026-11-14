@@ -16,6 +16,7 @@ Facts read from the files and from the installed Fedora 44 packages. "Open" mark
 - Dock `src/plasma/plasmoids/org.pvca.flexokidock/`: `GPL-2.0-or-later`, adapted from PlasmaDock (Tyler Wagler, Victor Calles), which carries KDE task manager code (`SPDX-FileCopyrightText` Eike Hein, Nate Graham). The old native `.so` files have no source and are never versioned or published.
 - Window decoration and application style `src/breeze-modificado/`: a modified copy of Breeze 6.8.2 (Fedora 44 source package), `GPL-2.0-or-later` like its source; files keep their Breeze `SPDX` headers. One snippet in `kstyle/breezestyle.cpp` comes from Qt under `LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only`; the project uses it under `GPL-2.0-only`.
 - Icon theme `src/icons/flexoki-rams/`: Iconoir 7.12.2 (`iconoir`, MIT, "Copyright (c) 2021 Luca Burgio"), redrawn on a 22 px grid. Plasma Style tray icons `src/plasma/desktoptheme/flexoki-rams/icons/`: Breeze files with mapped elements replaced by Iconoir, `LGPL-2.1-or-later AND MIT`.
+- Login screen `src/sddm/flexoki-rams/`: project QML, `LGPL-2.1-or-later`; its four icons are Iconoir, MIT.
 - Konsole color schemes `src/konsole/`: Flexoki palette values, `LGPL-2.1-or-later AND MIT` like the color schemes.
 - `scripts/`, `tests/`, `install.sh`, `uninstall.sh`: project code with no reused source. `LGPL-2.1-or-later`.
 - `docs/`, `README.md`, `CHANGELOG.md`: project text. `CC-BY-SA-4.0`.

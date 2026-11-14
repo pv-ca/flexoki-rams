@@ -123,6 +123,15 @@ Learned from WhiteSur-kde, Orchis-kde, Colloid-kde, Layan-kde, Sweet-kde and cat
 - `uninstall.sh` switches back to the matching Breeze (Global Theme, Plasma Style or color scheme) if a Flexoki-Rams part is active, then removes only what `install.sh` installed.
 - The Plasma Style's `metadata.json` carries `"KPackageStructure": "Plasma/Theme"`; without it `kpackagetool6` installs the package but cannot find it to upgrade or remove it.
 
+## Login screen (2026-11-14)
+
+Fedora 44 ships Plasma Login, whose greeter is compiled in and takes no theme, so only its wallpaper and colors could change. Paulo chose SDDM with an own theme, "priorizando leveza, elegância e velocidade":
+
+- Plain QtQuick and `SddmComponents` only: no blur, shaders, video or Plasma components, and no background image by default (`theme.conf` `background=` is optional).
+- One centered column: a 96 px light clock, the date, the user's name, a 280 × 40 password field with 8 px corners and an accent border on focus, the error line. Session name at the bottom left, suspend, restart and power at the bottom right, dimmed until hovered.
+- Flexoki dark colors; text comes from SDDM's own translations (`TextConstants`).
+- `scripts/instalar-tela-de-login.sh` (sudo) installs `sddm` and `sddm-wayland-plasma`, copies the theme to `/usr/share/sddm/themes/`, and switches the enabled display manager; `--remover` switches back.
+
 ## Licensing (2026-11-13)
 
 The Plasma Style is `LGPL-2.1-or-later`, Breeze's license, because its frames are generated from Breeze's SVGs. The Global Theme packages use the same license.
