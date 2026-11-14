@@ -1,3 +1,6 @@
+[kdeglobals][KDE]
+widgetStyle=FlexokiRams
+
 [kdeglobals][General]
 ColorScheme=FlexokiRamsLight
 
@@ -5,5 +8,5 @@ ColorScheme=FlexokiRamsLight
 name=flexoki-rams
 
 [kwinrc][org.kde.kdecoration2]
-library=org.kde.breeze
-theme=Breeze
+library=org.pvca.flexokirams
+theme=FlexokiRams

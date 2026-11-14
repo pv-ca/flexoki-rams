@@ -44,11 +44,37 @@ for pkg in "$repo"/src/plasma/look-and-feel/org.pvca.flexoki-rams-*.desktop; do
 done
 refuse_unregistered "$data/plasma/plasmoids/org.pvca.flexokidock"
 
+mkdir -p "$repo/build"
+# Window decoration and application style (modified Breeze), built for this user into ~/.local.
+# KWin and apps find plugins there only through QT_PLUGIN_PATH, set from the next login.
+prefix=$HOME/.local
+have_breeze=false
+if "$repo/scripts/compilar-breeze.sh" "$prefix"; then
+    have_breeze=true
+    install -Dm644 "$repo/build/breeze/install_manifest.txt" "$data/flexoki-rams/breeze-manifest.txt"
+    QT_QPA_PLATFORM=offscreen plasmashell --version > "$data/flexoki-rams/breeze-plasma-version" || true
+    install -Dm644 /dev/stdin "${XDG_CONFIG_HOME:-$HOME/.config}/plasma-workspace/env/flexoki-rams.sh" <<EOF
+# Installed by Flexoki-Rams install.sh: lets KWin and apps find its decoration and style.
+export QT_PLUGIN_PATH="$prefix/lib64/plugins\${QT_PLUGIN_PATH:+:\$QT_PLUGIN_PATH}"
+EOF
+    echo "installed the window decoration and application style (active after logging in again)"
+else
+    echo "warning: window decoration and application style skipped: building them failed (see src/breeze-modificado/README.md); the Global Themes keep Breeze's" >&2
+fi
+
 install_package Plasma/Theme "$repo/src/plasma/desktoptheme/flexoki-rams" \
     "$data/plasma/desktoptheme/flexoki-rams"
 
+# Without the built decoration and style, the Global Themes must not select them.
 for pkg in "$repo"/src/plasma/look-and-feel/org.pvca.flexoki-rams-*.desktop; do
-    install_package Plasma/LookAndFeel "$pkg" "$data/plasma/look-and-feel/$(basename "$pkg")"
+    src=$pkg
+    if ! $have_breeze; then
+        src=$repo/build/$(basename "$pkg")
+        rm -rf "${src:?}"
+        cp -r "$pkg" "$src"
+        sed -i 's/^widgetStyle=FlexokiRams$/widgetStyle=Breeze/; s/^library=org.pvca.flexokirams$/library=org.kde.breeze/; s/^theme=FlexokiRams$/theme=Breeze/' "$src/contents/defaults"
+    fi
+    install_package Plasma/LookAndFeel "$src" "$data/plasma/look-and-feel/$(basename "$pkg")"
 done
 
 for scheme in "$repo"/src/color-schemes/FlexokiRams*.colors; do
@@ -69,11 +95,16 @@ cp -r "$repo/src/plasma/plasmoids/org.pvca.flexokidock" "$stage"
 rm -rf "${stage:?}/native"
 if "$repo/scripts/compilar-dock.sh" "$stage/contents/ui/backend"; then
     install_package Plasma/Applet "$stage" "$data/plasma/plasmoids/org.pvca.flexokidock"
-    # Plasma upgrades can break the compiled backend; warn at login when the version changed.
-    # The check is a script so the .desktop Exec line needs no shell quoting.
-    check=$data/flexoki-rams/verificar-dock.sh
-    install -Dm755 "$repo/scripts/verificar-dock-no-login.sh" "$check"
-    install -Dm644 /dev/stdin "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/flexoki-rams-dock-check.desktop" <<EOF
+else
+    echo "warning: dock skipped: building its backend failed (see src/plasma/plasmoids/org.pvca.flexokidock/README.md for build dependencies)" >&2
+fi
+
+
+# Plasma upgrades can break the compiled dock, decoration and style; warn at login when the version changed.
+# The check is a script so the .desktop Exec line needs no shell quoting.
+check=$data/flexoki-rams/verificar-dock.sh
+install -Dm755 "$repo/scripts/verificar-dock-no-login.sh" "$check"
+install -Dm644 /dev/stdin "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/flexoki-rams-dock-check.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Flexoki-Rams dock check
@@ -81,9 +112,6 @@ Exec="$check"
 X-KDE-autostart-phase=2
 NoDisplay=true
 EOF
-else
-    echo "warning: dock skipped: building its backend failed (see src/plasma/plasmoids/org.pvca.flexokidock/README.md for build dependencies)" >&2
-fi
 
 # The Quick Settings "Dark mode" switch and day/night switching use this pair (default: Breeze).
 kwriteconfig6 --file kdeglobals --group KDE --key DefaultLightLookAndFeel org.pvca.flexoki-rams-light.desktop
@@ -91,6 +119,6 @@ kwriteconfig6 --file kdeglobals --group KDE --key DefaultDarkLookAndFeel org.pvc
 echo "set the light/dark switch to Flexoki-Rams Light/Dark"
 
 echo
-echo "Apply with:"
+echo "Log out and back in once, so the new window decoration and style can load, then apply with:"
 echo "  plasma-apply-lookandfeel -a org.pvca.flexoki-rams-dark.desktop"
 echo "  plasma-apply-lookandfeel -a org.pvca.flexoki-rams-light.desktop"

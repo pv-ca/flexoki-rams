@@ -16,4 +16,4 @@ cmake --build "$build" -j"$(nproc)" >/dev/null
 mod=$build/org/pvca/flexokidock/backend
 mkdir -p "$out"
 cp "$mod/qmldir" "$mod/libflexokidockbackend.so" "$mod/flexokidockbackend.qmltypes" "$out/"
-plasmashell --version > "$out/plasma-version"
+QT_QPA_PLATFORM=offscreen plasmashell --version > "$out/plasma-version" # offscreen: works from a TTY too

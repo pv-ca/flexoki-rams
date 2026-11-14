@@ -1,0 +1,6 @@
+[Misc]
+Name=Flexoki-Rams
+ConfigPage=kstyle_config/flexokiramsstyleconfig
+Comment=Flexoki-Rams application style, a modified Breeze
+[KDE]
+WidgetStyle=FlexokiRams

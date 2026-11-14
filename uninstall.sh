@@ -23,6 +23,15 @@ case $(kreadconfig6 --file kdeglobals --group General --key ColorScheme) in
     FlexokiRamsDark) apply plasma-apply-colorscheme BreezeDark ;;
     FlexokiRamsLight) apply plasma-apply-colorscheme BreezeLight ;;
 esac
+# The decoration and widget style can also be picked on their own in System Settings.
+if [ "$(kreadconfig6 --file kwinrc --group org.kde.kdecoration2 --key library)" = org.pvca.flexokirams ]; then
+    kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library org.kde.breeze
+    kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme Breeze
+    apply gdbus call --session -d org.kde.KWin -o /KWin -m org.kde.KWin.reconfigure >/dev/null
+fi
+if [ "$(kreadconfig6 --file kdeglobals --group KDE --key widgetStyle)" = FlexokiRams ]; then
+    kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle Breeze
+fi
 
 # Give the light/dark switch back to Breeze, unless the user has since picked another pair.
 for key in DefaultLightLookAndFeel DefaultDarkLookAndFeel; do
@@ -51,7 +60,16 @@ for id in org.pvca.flexoki-rams-dark.desktop org.pvca.flexoki-rams-light.desktop
 done
 remove_package Plasma/Theme flexoki-rams "$data/plasma/desktoptheme/flexoki-rams"
 remove_package Plasma/Applet org.pvca.flexokidock "$data/plasma/plasmoids/org.pvca.flexokidock"
-for f in "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/flexoki-rams-dock-check.desktop" "$data/flexoki-rams/verificar-dock.sh"; do
+# Decoration and style files, as CMake listed them when installing.
+manifest=$data/flexoki-rams/breeze-manifest.txt
+if [ -f "$manifest" ]; then
+    while IFS= read -r f || [ -n "$f" ]; do # the manifest has no final newline
+        case $f in "$HOME"/*) if [ -f "$f" ]; then rm -- "$f"; echo "removed $f"; fi ;; esac
+    done < "$manifest"
+fi
+config=${XDG_CONFIG_HOME:-$HOME/.config}
+for f in "$config/autostart/flexoki-rams-dock-check.desktop" "$config/plasma-workspace/env/flexoki-rams.sh" \
+    "$data/flexoki-rams/verificar-dock.sh" "$manifest" "$data/flexoki-rams/breeze-plasma-version"; do
     if [ -f "$f" ]; then
         rm -- "$f"
         echo "removed $f"

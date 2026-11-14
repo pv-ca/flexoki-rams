@@ -52,3 +52,9 @@ path = [".gitignore", ".gitattributes", "**/metadata.json", "**/plasmarc"]
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 Paulo V."
 SPDX-License-Identifier = "CC0-1.0"
+
+[[annotations]]
+path = "src/breeze-modificado/**"
+precedence = "closest"
+SPDX-FileCopyrightText = ["Breeze authors (KDE)", "2026 Paulo V."]
+SPDX-License-Identifier = "GPL-2.0-or-later"

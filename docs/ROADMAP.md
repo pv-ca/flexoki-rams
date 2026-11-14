@@ -63,4 +63,4 @@ Work order decided on 2026-11-13 (Q9 in `DESIGN.md`), revised the same day: the 
 
 - [ ] Live configuration preview for the dock (`ConfigurationPreview`).
 - [ ] Optional blur (`RoundedBlur`).
-- [ ] Custom window decoration, if needed.
+- [x] Own window decoration and application style, as a modified Breeze (2026-11-14, Paulo's decision; headless check).

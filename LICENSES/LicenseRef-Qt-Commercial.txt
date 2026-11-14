@@ -1,0 +1,4 @@
+Qt Commercial License, offered by The Qt Company as one alternative for a snippet in
+src/breeze-modificado/kstyle/breezestyle.cpp that Breeze took from Qt. Its terms are at
+https://www.qt.io/terms-conditions/. Flexoki-Rams uses that snippet under GPL-2.0-only, one of
+the other licenses offered in the same "OR" expression, and grants no commercial license.

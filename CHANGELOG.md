@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add the Flexoki-Rams window decoration and application style, a modified Breeze 6.8.2 built by `install.sh` into `~/.local`: 12 px window corners, Flexoki-colored close, minimize and maximize circles, 6 px controls. Both Global Themes select them.
 - Add light and dark Global Themes sharing the `flexoki-rams` Plasma Style, and user-scoped `install.sh` and `uninstall.sh`.
 - Add preview images to both Global Themes.
 - Ship a default layout in both Global Themes: a flush top bar and the floating dock, used only on a layout reset.

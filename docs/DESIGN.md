@@ -23,7 +23,7 @@ Measurement runs on the `flexoki-test` account as a clean machine, with a script
 
 - **Platform (Q6):** only the Plasma 6 version shipped by the current Fedora (Fedora 44, Plasma 6.8.2 on 2026-11-13).
 - **Surfaces (Q2):** solid or slightly translucent. No blur by default; blur is an option, off by default.
-- **Windows and apps (Q3):** Breeze window decoration and Breeze application style, with Flexoki colors only. A custom decoration comes later, and only if needed.
+- **Windows and apps (Q3, revised 2026-11-14 by Paulo):** the window decoration and the application style are Flexoki-Rams's own, built as a modified Breeze 6.8.2 (`src/breeze-modificado/`), installed beside Breeze under their own names (`org.pvca.flexokirams` decoration, `FlexokiRams` widget style). Changes stay small and listed in that folder's README, so each Breeze upgrade can be merged.
 - **Dock (Q4):** the magnifying dock ships if it meets the performance budget; otherwise the native task manager is used.
 - **Typography (Q13):** no bundled font. The system font (Noto Sans on Fedora) is used, and hierarchy comes from weight and size.
 - **Icons (Q5):** last. Breeze symbolic icons are kept; the scope of the app icons (Eden-format app icons and folders only, or a full family) is decided in that phase.
@@ -111,7 +111,7 @@ Learned from WhiteSur-kde, Orchis-kde, Colloid-kde, Layan-kde, Sweet-kde and cat
 - **Generate repeated assets, and test them.** Catppuccin builds its files from templates and tests that every variant has the same set of files. Here the frames come from a script and a test checks their IDs against Breeze.
 - **The Global Theme's `defaults` sets only what the theme owns.** `plasma-apply-lookandfeel` applies every key as written, so a key for something the theme does not ship (a cursor, Kvantum) overwrites the user's own setting. Catppuccin removes such sections. Flexoki-Rams sets the color scheme, the Plasma Style and the Breeze decoration only.
 - **Install with KDE's tools, and ship an uninstaller.** Catppuccin installs the Global Theme with `kpackagetool6 -i` (`-u` to update). Most of the others also ship `uninstall.sh`.
-- **Not adopted:** Kvantum (Breeze stays the application style, Q3), Latte Dock layouts, and copies of Breeze's Plasma icons (WhiteSur and Orchis ship 77 of them).
+- **Not adopted:** Kvantum (the application style is a modified Breeze, Q3), Latte Dock layouts, and copies of Breeze's Plasma icons (WhiteSur and Orchis ship 77 of them).
 
 ## Global Theme and installer (2026-11-13)
 
