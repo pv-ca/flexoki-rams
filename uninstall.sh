@@ -33,6 +33,17 @@ if [ "$(kreadconfig6 --file kdeglobals --group KDE --key widgetStyle)" = Flexoki
     kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle Breeze
 fi
 
+# Give back the icon theme the user had before Flexoki-Rams's icons.
+if [ "$(kreadconfig6 --file kdeglobals --group Icons --key Theme)" = flexoki-rams ]; then
+    before=$(kreadconfig6 --file kdeglobals --group Icons --key FlexokiRamsInherits)
+    kwriteconfig6 --file kdeglobals --group Icons --key Theme "${before:-breeze}"
+fi
+kwriteconfig6 --file kdeglobals --group Icons --key FlexokiRamsInherits --delete
+if [ -d "$data/icons/flexoki-rams" ] && [ ! -L "$data/icons/flexoki-rams" ]; then
+    rm -r -- "$data/icons/flexoki-rams"
+    echo "removed $data/icons/flexoki-rams"
+fi
+
 # Give the light/dark switch back to Breeze, unless the user has since picked another pair.
 for key in DefaultLightLookAndFeel DefaultDarkLookAndFeel; do
     case $(kreadconfig6 --file kdeglobals --group KDE --key "$key") in

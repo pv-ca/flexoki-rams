@@ -58,3 +58,15 @@ path = "src/breeze-modificado/**"
 precedence = "closest"
 SPDX-FileCopyrightText = ["Breeze authors (KDE)", "2026 Paulo V."]
 SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = "src/icons/flexoki-rams/**"
+precedence = "closest"
+SPDX-FileCopyrightText = ["2023 Phosphor Icons", "2026 Paulo V."]
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "src/plasma/desktoptheme/flexoki-rams/icons/*.svgz"
+precedence = "override"
+SPDX-FileCopyrightText = ["Breeze authors (KDE)", "2023 Phosphor Icons", "2026 Paulo V."]
+SPDX-License-Identifier = "LGPL-2.1-or-later AND MIT"

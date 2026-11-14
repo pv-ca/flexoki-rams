@@ -4,6 +4,9 @@ widgetStyle=FlexokiRams
 [kdeglobals][General]
 ColorScheme=FlexokiRamsDark
 
+[kdeglobals][Icons]
+Theme=flexoki-rams
+
 [plasmarc][Theme]
 name=flexoki-rams
 

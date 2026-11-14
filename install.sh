@@ -81,6 +81,18 @@ for scheme in "$repo"/src/color-schemes/FlexokiRams*.colors; do
     install -Dm644 "$scheme" "$data/color-schemes/$(basename "$scheme")"
     echo "installed $data/color-schemes/$(basename "$scheme")"
 done
+# Symbolic icons (Phosphor). The theme falls back to the icon theme the user had, so their app
+# icons stay; Breeze covers the rest.
+icons=$data/icons/flexoki-rams
+current=$(kreadconfig6 --file kdeglobals --group Icons --key Theme)
+case $current in "" | flexoki-rams) current=$(kreadconfig6 --file kdeglobals --group Icons --key FlexokiRamsInherits) ;; esac
+rm -rf "${icons:?}"
+mkdir -p "$data/icons"
+cp -r "$repo/src/icons/flexoki-rams" "$icons"
+sed -i "s/^Inherits=breeze,hicolor$/Inherits=${current:+$current,}breeze,hicolor/" "$icons/index.theme"
+[ -n "$current" ] && kwriteconfig6 --file kdeglobals --group Icons --key FlexokiRamsInherits "$current"
+echo "installed $icons (over ${current:-breeze})"
+
 # Konsole color schemes, picked per profile in Konsole (Edit Profile > Appearance).
 for scheme in "$repo"/src/konsole/FlexokiRams*.colorscheme; do
     install -Dm644 "$scheme" "$data/konsole/$(basename "$scheme")"
