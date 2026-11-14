@@ -62,7 +62,7 @@ KCMUtils.SimpleKCM {
         }
         QQC2.Button {
             text: "Restaurar tamanho padrão"
-            onClicked: { iconSize.value = 48; dockHeight.value = 76; zoom.value = 50; root.cfg_iconSpacing = 0; }
+            onClicked: { iconSize.value = 48; dockHeight.value = 72; zoom.value = 50; root.cfg_iconSpacing = 0; }
         }
         Item { Kirigami.FormData.isSection: true }
         QQC2.ComboBox {

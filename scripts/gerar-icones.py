@@ -19,6 +19,7 @@ import gzip
 import os
 import re
 import shutil
+import subprocess
 import sys
 import xml.etree.ElementTree as ET
 
@@ -184,4 +185,5 @@ if __name__ == "__main__":
     count = write_theme(sys.argv[1])
     extra = add_extra(sys.argv[sys.argv.index("--lucide") + 1]) if "--lucide" in sys.argv else 0
     twins = add_symbolic_twins()
+    subprocess.run([sys.executable, os.path.join(REPO, "scripts/gerar-icones-de-app.py")], check=True)  # write_theme wiped the tiles
     print(f"icon theme: {count} icons + {extra} extra + {twins} symbolic twins; Plasma Style: {write_style_icons()} elements")

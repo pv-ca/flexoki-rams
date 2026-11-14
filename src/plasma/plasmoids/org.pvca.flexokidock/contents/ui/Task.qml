@@ -527,12 +527,26 @@ PlasmaCore.ToolTipArea {
         radius: 12
         color: {
             const base = frame.basePrefix === "attention" ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor;
-            const strength = frame.basePrefix === "attention" ? 0.28
-                : frame.basePrefix === "focus" ? (frame.isHovered ? 0.2 : 0.14)
-                : frame.isHovered ? 0.1 : 0;
+            // The active window is shown by its dot below the icon, not by a tile: only attention and hover draw one.
+            const strength = frame.basePrefix === "attention" ? 0.28 : frame.isHovered ? 0.1 : 0;
             return Qt.alpha(base, strength);
         }
         Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
+    }
+
+    // Running-app dot, centered under the icon in the 14 px below it: the accent for the active window, the text color
+    // for the others, dimmer when minimized. Pinned launchers with no window show nothing.
+    Rectangle {
+        objectName: "pvcaRunningDot"
+        visible: (task.model.IsWindow || task.model.IsGroupParent) && !task.inPopup
+        width: 4
+        height: 4
+        radius: 2
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 4
+        color: task.model.IsActive ? Kirigami.Theme.highlightColor
+            : Qt.alpha(Kirigami.Theme.textColor, task.model.IsMinimized ? 0.3 : 0.6)
     }
 
     Loader {
@@ -552,7 +566,7 @@ PlasmaCore.ToolTipArea {
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.verticalCenterOffset: _iconBottomOffset
-        anchors.bottomMargin: 16
+        anchors.bottomMargin: 14 // room for the running dot (4 px, 4 px from the plate's edge)
 
         width: tasksRoot.displayIconSize
         height: tasksRoot.displayIconSize

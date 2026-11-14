@@ -8,6 +8,7 @@ Work order decided on 2026-11-13 (Q9 in `DESIGN.md`), revised the same day: the 
 - [x] Create the local repository structure and initial documentation.
 - [x] Record the design decisions and performance budget (`DESIGN.md`).
 - [x] Per-file licensing records: KDE Licensing Policy with REUSE (`REUSE.toml`, `LICENSES/`), `reuse lint` passes (2026-11-13).
+- [x] Application tiles and folders in the Flexoki style, generated and tested (`scripts/gerar-icones-de-app.py`, 2026-11-14). More apps are added by name in that script.
 - [ ] Select publishable sources and editable artwork (icons, previews over a project-owned wallpaper).
 - [x] Project-owned wallpapers (`scripts/gerar-fundo.py`, `src/fundos/`), used behind the login screen (2026-11-14).
 - [x] README with real captures of Dolphin in both variants, the palettes and the widget states (`assets/readme/`, 2026-11-14); the full-desktop capture (panel, dock, launcher, lock screen, Plasma Login greeter) runs from `scripts/capturar-desktop.sh <dark|light> <dir>` over the project wallpaper (2026-11-14); it is not yet in the README because Dolphin's Places panel lists this machine's disks and mounts, which must be hidden first.
@@ -41,6 +42,7 @@ Work order decided on 2026-11-13 (Q9 in `DESIGN.md`), revised the same day: the 
 - [x] Replace the lost native modules: `PanelSizing` became a QML binding, `RoundedBlur` and the live preview were dropped (2026-11-13). Icons now center on the plate when the dock fills the panel.
 - [x] Ship the task manager `Backend` as a QML module inside the dock package (`native/`), so the dock loads without a stock task manager (2026-11-13, headless check).
 - [x] Build `native/` from `install.sh`, test it (`tests/verificar-backend-dock.sh`) and warn at login after a Plasma upgrade (2026-11-13).
+- [x] Plate that follows the color scheme, running-app dot, 72 px dock (2026-11-14, headless captures in both variants).
 - [ ] Check context menus, jump lists, badges and hover magnification on screen (needs someone at the mouse).
 - [ ] Verify independent sizing and hover magnification against the budget.
 - [ ] Integrate focused KWin behavior only where needed.

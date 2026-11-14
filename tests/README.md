@@ -13,6 +13,7 @@ the ones that start a headless KWin or a private D-Bus session never touch the r
 | `verificar-aviso-de-versao.sh` | the login warning fires when Plasma, Qt or KDecoration changed |
 | `verificar-gtk.sh` | libadwaita takes the scheme's colors through `src/gtk/flexoki-rams.css` |
 | `verificar-instalacao.sh` | install twice, uninstall, in a throwaway HOME: files, backups, settings round trip, no leftovers |
+| `verificar-icones-de-app.py` | the app tiles and folders parse, keep the 64 px grid, give the glyph 3:1 contrast, and do not shadow the sidebar's icon names |
 | `verificar-readme.py` | every link, image, anchor, command path and Global Theme id in the README and docs exists |
 | `verificar-backend-dock.sh` | the dock's native backend loads |
 

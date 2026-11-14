@@ -164,6 +164,6 @@
       <label>Whether to show a reflection of the icon below the dock.</label>
       <default>false</default>
     </entry>
-  <entry name="dockHeight" type="Int"><label>Visible dock height in logical pixels, independent of resting icons and magnification.</label><default>76</default><min>56</min><max>160</max></entry></group>
+  <entry name="dockHeight" type="Int"><label>Visible dock height in logical pixels, independent of resting icons and magnification.</label><default>72</default><min>56</min><max>160</max></entry></group>
 
 </kcfg>
