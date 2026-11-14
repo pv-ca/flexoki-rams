@@ -86,12 +86,22 @@ if [ -f "$manifest" ]; then
     done < "$manifest"
 fi
 config=${XDG_CONFIG_HOME:-$HOME/.config}
-if [ -f "$data/flexoki-rams/ultimo-backup" ]; then
-    echo "your settings from before install.sh are in $(cat "$data/flexoki-rams/ultimo-backup") (copy files back into $config to restore)"
-    rm -- "$data/flexoki-rams/ultimo-backup"
+if [ -f "$data/flexoki-rams/backup-original" ]; then
+    echo "your settings from before the first install.sh are in $(cat "$data/flexoki-rams/backup-original") (copy files back into $config to restore)"
+    rm -- "$data/flexoki-rams/backup-original"
 fi
+for v in 3 4; do # our import line and file; kde-gtk-config's own lines stay
+    if [ -f "$config/gtk-$v.0/gtk.css" ]; then
+        sed -i --follow-symlinks "/^@import 'flexoki-rams.css';\$/d" "$config/gtk-$v.0/gtk.css"
+    fi
+    if [ -f "$config/gtk-$v.0/flexoki-rams.css" ]; then
+        rm -- "$config/gtk-$v.0/flexoki-rams.css"
+        echo "removed $config/gtk-$v.0/flexoki-rams.css"
+    fi
+done
 for f in "$config/autostart/flexoki-rams-dock-check.desktop" "$config/plasma-workspace/env/flexoki-rams.sh" \
-    "$data/flexoki-rams/verificar-dock.sh" "$manifest" "$data/flexoki-rams/breeze-plasma-version"; do
+    "$data/flexoki-rams/verificar-dock.sh" "$manifest" "$data/flexoki-rams/breeze-versoes" \
+    "$data/flexoki-rams/versao-das-dependencias.sh" "$data/flexoki-rams/breeze-plasma-version"; do
     if [ -f "$f" ]; then
         rm -- "$f"
         echo "removed $f"

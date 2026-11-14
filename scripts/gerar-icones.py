@@ -11,6 +11,7 @@ Writes, from that one source, so the tray, panel and apps agree:
      artwork, copied from the installed default style, so no tray icon goes missing.
 
 Usage: scripts/gerar-icones.py <PVCA-Flexoki-v8 icon theme dir> [--lucide <dir of lucide-vue-next dist/esm/icons>]
+       scripts/gerar-icones.py --so-gemeos     (only add the -symbolic twins to the committed icons)
 (the generated files are committed; the source theme is not). With --lucide, the everyday icons in EXTRA
 that the source lacks are added from Lucide, drawn the same way.
 """
@@ -103,6 +104,21 @@ def add_extra(lucide_dir):
     return added
 
 
+def add_symbolic_twins():
+    """Give every plain-named icon its -symbolic twin. Plasma asks for the symbolic name: Kickoff's category list
+    (Development, Graphics, ...) comes from .directory files that say Icon=applications-development-symbolic, and the
+    source only has the plain names there, so those entries fell through to Breeze's filled icons."""
+    added = 0
+    for ctx in CONTEXTS:
+        folder = os.path.join(THEME, ctx, "scalable")
+        for f in sorted(os.listdir(folder)):
+            twin = f[:-4] + "-symbolic.svg"
+            if f.endswith(".svg") and not f.endswith("-symbolic.svg") and not os.path.exists(os.path.join(folder, twin)):
+                shutil.copy(os.path.join(folder, f), os.path.join(folder, twin))
+                added += 1
+    return added
+
+
 def source_icon(name):
     """The theme file for a Plasma Style element name, or None."""
     name = re.sub(r"^\d+-\d+-", "", name)  # size variants such as 16-16-audio-volume-low
@@ -162,6 +178,10 @@ def write_style_icons():
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--so-gemeos"]:  # only the twins, on the committed icons (no source theme needed)
+        print(f"{add_symbolic_twins()} symbolic twins added")
+        sys.exit()
     count = write_theme(sys.argv[1])
     extra = add_extra(sys.argv[sys.argv.index("--lucide") + 1]) if "--lucide" in sys.argv else 0
-    print(f"icon theme: {count} icons + {extra} extra; Plasma Style: {write_style_icons()} elements")
+    twins = add_symbolic_twins()
+    print(f"icon theme: {count} icons + {extra} extra + {twins} symbolic twins; Plasma Style: {write_style_icons()} elements")

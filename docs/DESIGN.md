@@ -36,13 +36,14 @@ The dark scheme (`src/color-schemes/FlexokiRamsDark.colors`) is **Flexoki Coeso*
 
 - Two Breeze leftovers in the Complementary group take Flexoki dark values.
 - Inactive text on buttons and tooltips is raised to reach 3:1 (contrast review, 2026-11-13).
+- Inactive text in Window and View goes from Flexoki base-600 to base-500 (`#878580`), the value Header, Tooltip and Complementary already use. It passed WCAG (3.7:1) but measured APCA Lc 26, below what any text needs; base-500 gives 5.2:1 and Lc 37 (color analysis, 2026-11-14, `docs/CORES.md`).
 - The `[WM] activeFont=SF Pro Display` line is removed, so window titles use the system font (Q13).
 
 Any color the theme needs beyond these (Plasma Style, dock, states) comes from the Flexoki dark scale.
 
 | Role (KDE color group) | Background | Alternate | Text | Inactive text |
 |---|---|---|---|---|
-| Window, View | `#100F0F` | `#1C1B1A` | `#CECDC3` | `#6F6E69` |
+| Window, View | `#100F0F` | `#1C1B1A` | `#CECDC3` | `#878580` (was `#6F6E69`) |
 | Header | `#100F0F` | `#1C1B1A` | `#CECDC3` | `#878580` |
 | Button | `#363430` | `#42413C` | `#CECDC3` | `#9F9D96` (was `#6F6E69`) |
 | Tooltip | `#1C1B1A` | `#282726` | `#CECDC3` | `#878580` (was `#6F6E69`) |
@@ -139,7 +140,7 @@ Paulo's desktop uses SF Pro Text, the "Shell Glass" Plasma theme (translucent, e
 - **Fonts:** the repository never bundles SF Pro (Apple's license forbids redistribution) and the Global Themes leave fonts as the user has them. A script outside the repository installs it on Paulo's own accounts.
 - **Surfaces:** solid by default. A translucent variant is considered only after the measurement against Breeze, and Shell Glass's SVGs (GPLv2, third party) are not copied.
 - **KWin extras:** Magic Lamp and the notification script stay out of the Global Themes (KWin effects are a per-machine choice). The script comes back only if notifications collide with the top bar or the dock on a real screen.
-- **GTK:** not themed in the first release beyond KDE's own color sync; on the roadmap for later.
+- **GTK:** themed by one CSS file (`src/gtk/flexoki-rams.css`) imported from `gtk.css`, not by a full GTK theme: it points libadwaita's named colors at the colors KDE writes to `colors.css` for the active scheme, and rounds controls to 6 px and windows to 12 px. A full theme would have to be rebuilt against every GTK and libadwaita release; the named colors are a stable interface. GTK 3 relies on the Breeze GTK theme (what KDE selects), which reads the same colors.
 - **Installer safety:** `install.sh` copies `kdeglobals`, `kwinrc`, `kcminputrc`, `plasmarc` and the panel layout to `~/tema-backup-<date>` first and remembers the path for `uninstall.sh`.
 - **Wallpaper:** the project's own, generated, two variants lit from the upper left (`src/fundos/`); also behind the login. Paulo's wallpaper stays on his machine.
 - **Login screen:** an opt-in extra with its own script, not part of the default `install.sh`.

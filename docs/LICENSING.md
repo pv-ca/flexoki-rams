@@ -22,6 +22,8 @@ Facts read from the files and from the installed Fedora 44 packages. "Open" mark
 - Konsole color schemes `src/konsole/`: Flexoki palette values, `LGPL-2.1-or-later AND MIT` like the color schemes.
 - `scripts/`, `tests/`, `install.sh`, `uninstall.sh`: project code with no reused source. `LGPL-2.1-or-later`.
 - `docs/`, `README.md`, `CHANGELOG.md`: project text. `CC-BY-SA-4.0`.
-- `src/icons/`, `src/kwin/`, `assets/`: placeholders with only a README; nothing to license yet.
+- GTK style `src/gtk/flexoki-rams.css`: project CSS, `LGPL-2.1-or-later`.
+- README images `assets/readme/`: generated from the project's own schemes, wallpapers and tests, plus real captures of Dolphin (a KDE application) running with the theme; `CC-BY-SA-4.0`. `scripts/dados/flexoki-estendido.json` holds the Flexoki extended palette values read from stephango.com/flexoki (MIT), `LGPL-2.1-or-later AND MIT`.
+- `src/icons/`, `src/kwin/`, `assets/previews/`: placeholders with only a README; nothing to license yet.
 
 Exception: the preview images (`src/plasma/look-and-feel/*/contents/previews/`) are screenshots that show the Fedora 44 KDE wallpaper (package `f44-backgrounds-kde`, `CC-BY-SA-4.0`, by the Fedora Design Team). They are `CC-BY-SA-4.0` and must carry that credit. Retake them over a project-owned or permissively licensed wallpaper if that matters before release.

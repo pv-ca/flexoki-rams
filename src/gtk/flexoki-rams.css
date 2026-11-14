@@ -1,0 +1,89 @@
+/*
+ * Flexoki-Rams for GTK 3 and GTK 4 (libadwaita).
+ *
+ * The colors are not repeated here. KDE (kde-gtk-config) writes colors.css next to gtk.css with the colors of the
+ * active KDE color scheme, named "<name>_breeze". This file points the names libadwaita reads
+ * (window_bg_color ...) at those, so GTK 4 apps follow Flexoki Dark and Light and the switch between them.
+ * GTK 3 apps need the Breeze GTK theme (gtk-theme-name=Breeze) for the same: its stylesheet reads colors.css directly,
+ * while GTK 3's built-in Adwaita has its colors compiled in and ignores named colors.
+ * install.sh imports this file from gtk.css after colors.css.
+ */
+
+/* libadwaita (GTK 4) */
+@define-color window_bg_color @theme_bg_color_breeze;
+@define-color window_fg_color @theme_fg_color_breeze;
+@define-color view_bg_color @theme_base_color_breeze;
+@define-color view_fg_color @theme_text_color_breeze;
+@define-color accent_color @theme_selected_bg_color_breeze;
+@define-color accent_bg_color @theme_selected_bg_color_breeze;
+@define-color accent_fg_color @theme_selected_fg_color_breeze;
+@define-color destructive_color @error_color_breeze;
+@define-color destructive_bg_color @error_color_breeze;
+@define-color destructive_fg_color @theme_selected_fg_color_breeze;
+@define-color success_color @success_color_breeze;
+@define-color success_bg_color @success_color_breeze;
+@define-color success_fg_color @theme_selected_fg_color_breeze;
+@define-color warning_color @warning_color_breeze;
+@define-color warning_bg_color @warning_color_breeze;
+@define-color warning_fg_color @theme_selected_fg_color_breeze;
+@define-color error_color @error_color_breeze;
+@define-color error_bg_color @error_color_breeze;
+@define-color error_fg_color @theme_selected_fg_color_breeze;
+/* One flat surface for window and header bar; raised things (cards, popovers) take the button color. */
+@define-color headerbar_bg_color @theme_bg_color_breeze;
+@define-color headerbar_fg_color @theme_fg_color_breeze;
+@define-color headerbar_backdrop_color @theme_bg_color_breeze;
+@define-color headerbar_border_color @borders_breeze;
+@define-color card_bg_color @theme_button_background_normal_breeze;
+@define-color card_fg_color @theme_fg_color_breeze;
+@define-color dialog_bg_color @theme_bg_color_breeze;
+@define-color dialog_fg_color @theme_fg_color_breeze;
+@define-color popover_bg_color @theme_button_background_normal_breeze;
+@define-color popover_fg_color @theme_fg_color_breeze;
+@define-color sidebar_bg_color @theme_bg_color_breeze;
+@define-color sidebar_fg_color @theme_fg_color_breeze;
+@define-color sidebar_backdrop_color @theme_bg_color_breeze;
+@define-color secondary_sidebar_bg_color @theme_bg_color_breeze;
+@define-color secondary_sidebar_fg_color @theme_fg_color_breeze;
+@define-color secondary_sidebar_backdrop_color @theme_bg_color_breeze;
+@define-color scrollbar_outline_color transparent;
+
+/* Shape: 6 px controls, 12 px windows and popups, as the Qt style and the window decoration. */
+window.csd,
+window.csd decoration {
+    border-radius: 12px;
+}
+
+popover > contents,
+popover.background > contents {
+    border-radius: 12px;
+}
+
+/* Not the round kinds: .circular and .pill buttons keep libadwaita's full radius. */
+button:not(.circular):not(.pill),
+entry,
+spinbutton {
+    border-radius: 6px;
+}
+
+/* Keep linked groups square where they touch (an override at user priority would round every corner). */
+.linked:not(.vertical) > button:not(:first-child):not(:last-child),
+.linked.vertical > button:not(:first-child):not(:last-child) {
+    border-radius: 0;
+}
+.linked:not(.vertical) > button:first-child:not(:last-child) {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+.linked:not(.vertical) > button:last-child:not(:first-child) {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+.linked.vertical > button:first-child:not(:last-child) {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+}
+.linked.vertical > button:last-child:not(:first-child) {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+}

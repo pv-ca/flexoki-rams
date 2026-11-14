@@ -1,0 +1,137 @@
+#!/bin/bash
+# Run install.sh (twice) and uninstall.sh in a throwaway HOME and check the round trip:
+#   - the files and settings the installer promises are there, and a backup of the seeded settings exists;
+#   - after the user applies the Global Theme and uninstall.sh runs, every setting is back to what the seed had
+#     and no Flexoki-Rams file is left in the data and config folders;
+#   - the real HOME's settings were not touched.
+# Runs inside its own D-Bus session, so gdbus/kwriteconfig6 calls cannot reach the real Plasma.
+#   tests/verificar-instalacao.sh
+# Builds the decoration, style and (if its build tools are there) the dock into build/ and installs into the fake HOME.
+# shellcheck disable=SC2015 # ok/bad always succeed, so "A && ok || bad" is a plain if-else here
+set -u
+repo=$(cd "$(dirname "$0")/.." && pwd)
+
+if [ -z "${FLEXOKI_TESTE_INTERNO:-}" ]; then
+    # shellcheck source=tests/ajudantes-de-teste.sh
+    . "$repo/tests/ajudantes-de-teste.sh"
+    marcar_processos
+    export FLEXOKI_TESTE_INTERNO=1 REAL_HOME=$HOME
+    real_before=$(cd "$HOME/.config" 2>/dev/null && sha256sum kdeglobals kwinrc kcminputrc plasmarc gtk-3.0/gtk.css gtk-4.0/gtk.css 2>/dev/null)
+    dbus-run-session -- "$0" "$@"
+    status=$?
+    matar_marcados
+    real_after=$(cd "$HOME/.config" 2>/dev/null && sha256sum kdeglobals kwinrc kcminputrc plasmarc gtk-3.0/gtk.css gtk-4.0/gtk.css 2>/dev/null)
+    [ "$real_before" = "$real_after" ] || { echo "FAIL: the real ~/.config settings changed"; status=1; }
+    exit $status
+fi
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+export HOME=$tmp/home XDG_CONFIG_HOME=$tmp/home/.config XDG_DATA_HOME=$tmp/home/.local/share \
+    XDG_CACHE_HOME=$tmp/home/.cache XDG_STATE_HOME=$tmp/home/.local/state
+unset WAYLAND_DISPLAY DISPLAY
+mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME" "$XDG_STATE_HOME"
+
+fail=0
+ok() { echo "ok: $1"; }
+bad() { echo "FAIL: $1"; fail=1; }
+kr() { kreadconfig6 --file "$1" --group "$2" --key "$3"; }
+
+# The settings of a user who has not met Flexoki-Rams: Breeze everywhere, an icon theme of their own.
+kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle Breeze
+kwriteconfig6 --file kdeglobals --group General --key ColorScheme BreezeDark
+kwriteconfig6 --file kdeglobals --group Icons --key Theme Papirus
+kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library org.kde.breeze
+kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme Breeze
+kwriteconfig6 --file kcminputrc --group Mouse --key cursorTheme breeze_cursors
+kwriteconfig6 --file plasmarc --group Theme --key name default
+echo "[Containments][1]" > "$XDG_CONFIG_HOME/plasma-org.kde.plasma.desktop-appletsrc"
+# What kde-gtk-config writes: one import line, no final newline.
+for v in 3 4; do mkdir -p "$XDG_CONFIG_HOME/gtk-$v.0"; printf "@import 'colors.css';" > "$XDG_CONFIG_HOME/gtk-$v.0/gtk.css"; done
+cp -r "$XDG_CONFIG_HOME" "$tmp/seed"
+
+log=$tmp/instalacao.log
+"$repo/install.sh" > "$log" 2>&1 || { tail -15 "$log"; bad "install.sh failed"; exit 1; }
+ok "install.sh ran"
+"$repo/install.sh" >> "$log" 2>&1 || { tail -15 "$log"; bad "second install.sh (upgrade) failed"; exit 1; }
+ok "install.sh ran again (upgrade)"
+
+d=$XDG_DATA_HOME
+for f in "$HOME/.local/lib64/plugins/styles/flexokirams6.so" \
+    "$HOME/.local/lib64/plugins/org.kde.kdecoration3/org.pvca.flexokirams.so" \
+    "$d/color-schemes/FlexokiRamsDark.colors" "$d/color-schemes/FlexokiRamsLight.colors" \
+    "$d/konsole/FlexokiRamsDark.colorscheme" "$d/icons/flexoki-rams/index.theme" "$d/icons/WhiteSur-cursors/.flexoki-rams" \
+    "$d/plasma/desktoptheme/flexoki-rams/metadata.json" \
+    "$d/plasma/look-and-feel/org.pvca.flexoki-rams-dark.desktop/metadata.json" \
+    "$d/plasma/look-and-feel/org.pvca.flexoki-rams-light.desktop/metadata.json" \
+    "$XDG_CONFIG_HOME/plasma-workspace/env/flexoki-rams.sh" "$XDG_CONFIG_HOME/autostart/flexoki-rams-dock-check.desktop" \
+    "$d/flexoki-rams/breeze-versoes" "$d/flexoki-rams/versao-das-dependencias.sh" "$d/flexoki-rams/backup-original"; do
+    [ -e "$f" ] || bad "not installed: ${f#"$HOME"/}"
+done
+backup=$(cat "$d/flexoki-rams/backup-original")
+[ "$(find "$HOME" -maxdepth 1 -name "tema-backup-*" | wc -l)" = 2 ] || bad "expected one backup folder per install.sh run"
+for f in kdeglobals kwinrc kcminputrc plasmarc plasma-org.kde.plasma.desktop-appletsrc; do
+    # kwriteconfig6 does not write a value equal to the default, so a seeded file can be absent: then the backup must be too.
+    if [ -f "$tmp/seed/$f" ]; then
+        cmp -s "$tmp/seed/$f" "$backup/$f" || { bad "backup of $f differs from the settings before install.sh"; diff "$tmp/seed/$f" "$backup/$f" | head -8; }
+    else
+        [ ! -e "$backup/$f" ] || bad "backup has $f although the seed did not"
+    fi
+done
+[ "$(kr kdeglobals Icons FlexokiRamsInherits)" = Papirus ] && ok "icon theme the user had is remembered" || bad "icon theme not remembered"
+grep -q '^Inherits=Papirus,breeze,hicolor' "$d/icons/flexoki-rams/index.theme" && ok "icons inherit the user's theme" || bad "icons do not inherit Papirus"
+grep -q '^widgetStyle=FlexokiRams' "$d/plasma/look-and-feel/org.pvca.flexoki-rams-dark.desktop/contents/defaults" \
+    && ok "Global Theme selects the Flexoki-Rams style" || bad "Global Theme does not select the style (build failed?)"
+
+for v in 3 4; do
+    gtk=$XDG_CONFIG_HOME/gtk-$v.0
+    [ -f "$gtk/flexoki-rams.css" ] || bad "GTK $v: flexoki-rams.css not installed"
+    [ "$(sed -n 1p "$gtk/gtk.css")" = "@import 'colors.css';" ] || bad "GTK $v: the colors.css import is no longer first"
+    [ "$(grep -cxF "@import 'flexoki-rams.css';" "$gtk/gtk.css")" = 1 ] || bad "GTK $v: our import is missing or repeated after two installs"
+    [ "$(cat "$backup/gtk-$v.0/gtk.css")" = "@import 'colors.css';" ] || bad "GTK $v: gtk.css not backed up"
+done
+ok "GTK 3 and 4: file installed, import added once after colors.css, gtk.css backed up"
+
+# The user deletes the original backup folder: the pointer must then move to one that exists.
+rm -rf "$backup"
+"$repo/install.sh" >> "$log" 2>&1 || bad "install.sh failed after the original backup was deleted"
+backup=$(cat "$d/flexoki-rams/backup-original")
+[ -d "$backup" ] && ok "backup pointer moved to a folder that exists" || bad "backup-original points to a folder that is gone"
+[ "$(find "$HOME" -maxdepth 1 -name "tema-backup-*" | wc -l)" = 1 ] && ok "a run that changes nothing reuses the last backup instead of adding one" || bad "an identical run added another backup folder"
+# A dotfiles tool (stow, chezmoi) keeps gtk.css as a symlink: uninstall must not replace the link with a file.
+mkdir "$tmp/dotfiles"
+mv "$XDG_CONFIG_HOME/gtk-3.0/gtk.css" "$tmp/dotfiles/gtk3.css"
+ln -s "$tmp/dotfiles/gtk3.css" "$XDG_CONFIG_HOME/gtk-3.0/gtk.css"
+
+# What the user does next: apply the theme (here by hand, as plasma-apply-lookandfeel needs a Plasma session).
+kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle FlexokiRams
+kwriteconfig6 --file kdeglobals --group General --key ColorScheme FlexokiRamsDark
+kwriteconfig6 --file kdeglobals --group Icons --key Theme flexoki-rams
+kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library org.pvca.flexokirams
+kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme FlexokiRams
+kwriteconfig6 --file kcminputrc --group Mouse --key cursorTheme WhiteSur-cursors
+kwriteconfig6 --file plasmarc --group Theme --key name flexoki-rams
+
+"$repo/uninstall.sh" > "$tmp/remocao.log" 2>&1 || { tail -15 "$tmp/remocao.log"; bad "uninstall.sh failed"; }
+ok "uninstall.sh ran"
+
+want() { # file group key expected
+    [ "$(kr "$1" "$2" "$3")" = "$4" ] && ok "$3 is back to $4" || bad "$3 is '$(kr "$1" "$2" "$3")', expected '$4'"
+}
+want kdeglobals KDE widgetStyle Breeze
+want kdeglobals Icons Theme Papirus
+want kwinrc org.kde.kdecoration2 library org.kde.breeze
+want kwinrc org.kde.kdecoration2 theme Breeze
+want kcminputrc Mouse cursorTheme breeze_cursors
+[ -z "$(kr kdeglobals Icons FlexokiRamsInherits)" ] || bad "FlexokiRamsInherits left in kdeglobals"
+[ -z "$(kr kdeglobals KDE DefaultDarkLookAndFeel)" ] || bad "DefaultDarkLookAndFeel left in kdeglobals"
+
+for v in 3 4; do
+    [ "$(cat "$XDG_CONFIG_HOME/gtk-$v.0/gtk.css")" = "@import 'colors.css';" ] || bad "GTK $v: gtk.css is not back to what kde-gtk-config wrote"
+done
+[ -L "$XDG_CONFIG_HOME/gtk-3.0/gtk.css" ] && ok "a symlinked gtk.css is still a symlink" || bad "uninstall.sh replaced the symlinked gtk.css with a file"
+ok "GTK 3 and 4: gtk.css is back to kde-gtk-config's own line"
+left=$(find "$HOME" -path "$backup" -prune -o -iname '*flexoki*' -print 2>/dev/null)
+[ -z "$left" ] && ok "no Flexoki-Rams file left in the fake HOME (the backup folder stays on purpose)" || { echo "$left"; bad "files left after uninstall.sh"; }
+[ -d "$backup" ] && ok "the backup is kept for the user" || bad "the backup folder was removed"
+exit $fail

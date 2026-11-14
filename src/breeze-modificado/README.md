@@ -29,4 +29,12 @@ app and translations are dropped.
 
 Plugin key: `StylePlugin::create` (`kstyle/breezestyleplugin.cpp`) answers to `flexokirams`. It answered to `breeze` until 2026-11-14, so Qt got nothing for the style and every app fell back to Breeze; `tests/verificar-estilo.py <prefix>` now guards it.
 
+## After a Plasma, Qt or KDecoration update
+
+The two plugins are compiled against libraries whose ABI is not promised across updates: the decoration links `libkdecorations3private.so.2` and `Qt6WaylandClient`, the style links KF6 and Qt6. Colors, icons, cursors, the Plasma Style and the dock's QML are data and need nothing.
+
+- At login, `scripts/verificar-dock-no-login.sh` compares the versions of Plasma, `qt6-qtbase` and `kdecoration` (`scripts/versao-das-dependencias.sh`) with those recorded when `install.sh` built the plugins, and shows a notification when any differs. Test: `tests/verificar-aviso-de-versao.sh`.
+- Rebuild with `./install.sh` from the repository, then log in again. `scripts/compilar-breeze.sh` alone would leave the recorded versions stale and the warning would repeat at every login.
+- If a plugin is not rebuilt and no longer loads, nothing breaks: in a headless KWin, a corrupt or a missing decoration plugin leaves KWin running with Breeze's decoration, (`tests/verificar-decoracao.sh <prefix>`); when Qt could not create the style, as with the old wrong plugin key, apps fell back to Breeze. Not tested: a plugin that loads and then crashes on a changed ABI.
+
 Build: `scripts/compilar-breeze.sh <install prefix>`. Upgrading Breeze: diff this folder against the new upstream tarball and reapply the list above.

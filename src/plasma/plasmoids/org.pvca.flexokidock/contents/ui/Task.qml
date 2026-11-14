@@ -516,6 +516,23 @@ PlasmaCore.ToolTipArea {
         property bool isHovered: task.highlighted && Plasmoid.configuration.taskHoverEffect
         property string basePrefix: "normal"
         prefix: isHovered ? TaskTools.taskPrefixHovered(basePrefix, Plasmoid.location) : TaskTools.taskPrefix(basePrefix, Plasmoid.location)
+        // Only the margins and the prefix are used. The highlight is drawn below: Breeze's task frames have square
+        // corners and an accent stripe on top, which clash with the rounded dock.
+        visible: false
+    }
+
+    Rectangle {
+        // Concentric with the dock: its 24 px corners minus a 12 px inset leave 12 px here (DESIGN.md, Q11).
+        anchors.fill: frame
+        radius: 12
+        color: {
+            const base = frame.basePrefix === "attention" ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor;
+            const strength = frame.basePrefix === "attention" ? 0.28
+                : frame.basePrefix === "focus" ? (frame.isHovered ? 0.2 : 0.14)
+                : frame.isHovered ? 0.1 : 0;
+            return Qt.alpha(base, strength);
+        }
+        Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
     }
 
     Loader {

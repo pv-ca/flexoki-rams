@@ -52,8 +52,23 @@ mkdir -p "$data/flexoki-rams"
 for f in kdeglobals kwinrc kcminputrc plasmarc plasma-org.kde.plasma.desktop-appletsrc; do
     [ -f "$config/$f" ] && cp -p "$config/$f" "$backup/"
 done
-echo "$backup" > "$data/flexoki-rams/ultimo-backup"
-echo "backed up your current settings to $backup"
+for v in 3 4; do # GTK settings: only gtk.css is rewritten (one import line is added)
+    if [ -f "$config/gtk-$v.0/gtk.css" ]; then
+        mkdir -p "$backup/gtk-$v.0"
+        cp -p "$config/gtk-$v.0/gtk.css" "$backup/gtk-$v.0/"
+    fi
+done
+# A run that finds the settings as the previous run left them would only add another identical folder: reuse that one.
+prev=
+for p in "$HOME"/tema-backup-*/; do [ "${p%/}" = "$backup" ] || prev=${p%/}; done
+if [ -d "$prev" ] && diff -rq "$prev" "$backup" > /dev/null; then
+    rm -r -- "$backup"
+    backup=$prev
+fi
+# The pointer keeps the FIRST backup (later runs back up settings this installer already changed), unless the user
+# deleted that folder: then the newest one is the best that is left.
+[ -d "$(cat "$data/flexoki-rams/backup-original" 2>/dev/null)" ] || echo "$backup" > "$data/flexoki-rams/backup-original"
+echo "backed up your current settings to $backup (your original ones: $(cat "$data/flexoki-rams/backup-original"))"
 
 mkdir -p "$repo/build"
 # Window decoration and application style (modified Breeze), built for this user into ~/.local.
@@ -63,7 +78,9 @@ have_breeze=false
 if "$repo/scripts/compilar-breeze.sh" "$prefix"; then
     have_breeze=true
     install -Dm644 "$repo/build/breeze/install_manifest.txt" "$data/flexoki-rams/breeze-manifest.txt"
-    QT_QPA_PLATFORM=offscreen plasmashell --version > "$data/flexoki-rams/breeze-plasma-version" || true
+    install -Dm755 "$repo/scripts/versao-das-dependencias.sh" "$data/flexoki-rams/versao-das-dependencias.sh"
+    "$data/flexoki-rams/versao-das-dependencias.sh" > "$data/flexoki-rams/breeze-versoes"
+    rm -f -- "$data/flexoki-rams/breeze-plasma-version" # replaced by breeze-versoes
     install -Dm644 /dev/stdin "${XDG_CONFIG_HOME:-$HOME/.config}/plasma-workspace/env/flexoki-rams.sh" <<EOF
 # Installed by Flexoki-Rams install.sh: lets KWin and apps find its decoration and style.
 export QT_PLUGIN_PATH="$prefix/lib64/plugins\${QT_PLUGIN_PATH:+:\$QT_PLUGIN_PATH}"
@@ -118,6 +135,21 @@ for scheme in "$repo"/src/konsole/FlexokiRams*.colorscheme; do
     install -Dm644 "$scheme" "$data/konsole/$(basename "$scheme")"
     echo "installed $data/konsole/$(basename "$scheme")"
 done
+
+# GTK: libadwaita (GTK 4) apps take their colors from the active KDE color scheme and the shape from this file.
+# kde-gtk-config owns gtk.css (it writes the colors.css import); we only add our import after it, once.
+# shortcut: if a later KDE color change rewrites gtk.css without our line, run install.sh again.
+for v in 3 4; do
+    gtk=$config/gtk-$v.0
+    mkdir -p "$gtk"
+    install -m644 "$repo/src/gtk/flexoki-rams.css" "$gtk/flexoki-rams.css"
+    [ -f "$gtk/gtk.css" ] || echo "@import 'colors.css';" > "$gtk/gtk.css"
+    if ! grep -qxF "@import 'flexoki-rams.css';" "$gtk/gtk.css"; then
+        [ -z "$(tail -c1 "$gtk/gtk.css")" ] || echo >> "$gtk/gtk.css" # kde-gtk-config writes no final newline
+        echo "@import 'flexoki-rams.css';" >> "$gtk/gtk.css"
+    fi
+done
+echo "installed the GTK 3 and GTK 4 style in $config/gtk-{3,4}.0"
 
 # The dock needs its compiled backend; without build tools the theme still installs.
 stage=$repo/build/dock-package
