@@ -59,8 +59,7 @@ for f in "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/flexoki-rams-dock-check.de
 done
 rmdir --ignore-fail-on-non-empty "$data/flexoki-rams" 2>/dev/null || true
 
-for scheme in FlexokiRamsDark FlexokiRamsLight; do
-    f=$data/color-schemes/$scheme.colors
+for f in "$data"/color-schemes/FlexokiRams{Dark,Light}.colors "$data"/konsole/FlexokiRams{Dark,Light}.colorscheme; do
     if [ -L "$f" ]; then
         echo "skipped $f (development link, not installed by install.sh)"
     elif [ -f "$f" ]; then

@@ -5,6 +5,7 @@
 - Add light and dark Global Themes sharing the `flexoki-rams` Plasma Style, and user-scoped `install.sh` and `uninstall.sh`.
 - Add preview images to both Global Themes.
 - Ship a default layout in both Global Themes: a flush top bar and the floating dock, used only on a layout reset.
+- Add Flexoki-Rams Dark and Light Konsole color schemes, installed by `install.sh`.
 - Make `uninstall.sh` replace the dock in panels with the icon task manager before removing it.
 - Make `install.sh` refuse, before installing anything, an old package copy that `kpackagetool6` cannot upgrade.
 - Install the dock from `install.sh`, with its task manager backend built from plasma-desktop sources so it loads without Plasma's stock task manager; warn at login when a Plasma upgrade needs a rebuild. Removing the dock gives the panel its thickness back.

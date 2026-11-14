@@ -35,6 +35,9 @@ install_package() { # type, source dir, installed dir
 for scheme in "$repo"/src/color-schemes/FlexokiRams*.colors; do
     refuse_symlink "$data/color-schemes/$(basename "$scheme")"
 done
+for scheme in "$repo"/src/konsole/FlexokiRams*.colorscheme; do
+    refuse_symlink "$data/konsole/$(basename "$scheme")"
+done
 refuse_unregistered "$data/plasma/desktoptheme/flexoki-rams"
 for pkg in "$repo"/src/plasma/look-and-feel/org.pvca.flexoki-rams-*.desktop; do
     refuse_unregistered "$data/plasma/look-and-feel/$(basename "$pkg")"
@@ -51,6 +54,11 @@ done
 for scheme in "$repo"/src/color-schemes/FlexokiRams*.colors; do
     install -Dm644 "$scheme" "$data/color-schemes/$(basename "$scheme")"
     echo "installed $data/color-schemes/$(basename "$scheme")"
+done
+# Konsole color schemes, picked per profile in Konsole (Edit Profile > Appearance).
+for scheme in "$repo"/src/konsole/FlexokiRams*.colorscheme; do
+    install -Dm644 "$scheme" "$data/konsole/$(basename "$scheme")"
+    echo "installed $data/konsole/$(basename "$scheme")"
 done
 
 # The dock needs its compiled backend; without build tools the theme still installs.
