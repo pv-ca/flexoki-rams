@@ -84,12 +84,12 @@ grep -q '^Inherits=Papirus,breeze,hicolor' "$d/icons/flexoki-rams/index.theme" &
 [ -d "$d/icons/flexoki-rams/apps" ] && ok "a plain install has the app tiles" || bad "a plain install lost the app tiles"
 "$repo/install.sh" --sem-icones-de-apps >> "$log" 2>&1 || bad "install.sh --sem-icones-de-apps failed"
 i=$d/icons/flexoki-rams
-{ [ ! -e "$i/apps" ] && [ ! -e "$i/apps-symbolic" ] && ! grep -q 'apps' "$i/index.theme" && [ -d "$i/actions" ] \
-    && grep -q '^Inherits=Papirus,breeze,hicolor' "$i/index.theme"; } \
-    && ok "--sem-icones-de-apps drops the app tiles and keeps the symbols and the user's theme" || bad "--sem-icones-de-apps left app tiles or lost the symbols"
-grep -qx 'Directories=actions/scalable,categories/scalable,devices/scalable,places/scalable,status/scalable,places-color/scalable' "$i/index.theme" \
-    && grep -qx '\[places-color/scalable\]' "$i/index.theme" && grep -qx '\[places/scalable\]' "$i/index.theme" \
-    && ok "index.theme keeps every folder section but the app ones" || bad "index.theme Directories or sections are wrong after --sem-icones-de-apps"
+{ [ ! -e "$i/apps" ] && [ ! -e "$i/apps-symbolic" ] && [ ! -e "$i/places-color" ] && ! grep -q 'apps\|places-color' "$i/index.theme" \
+    && [ -d "$i/actions" ] && grep -q '^Inherits=Papirus,breeze,hicolor' "$i/index.theme"; } \
+    && ok "--sem-icones-de-apps drops the app tiles and the blue folders, keeps the symbols and the user's theme" || bad "--sem-icones-de-apps left app tiles or blue folders, or lost the symbols"
+grep -qx 'Directories=actions/scalable,categories/scalable,devices/scalable,places/scalable,status/scalable' "$i/index.theme" \
+    && grep -qx '\[places/scalable\]' "$i/index.theme" && grep -qx '\[status/scalable\]' "$i/index.theme" \
+    && ok "index.theme keeps the symbol sections only" || bad "index.theme Directories or sections are wrong after --sem-icones-de-apps"
 n=0
 for t in folder-documents folder-download folder-music folder-pictures folder-videos inode-directory; do
     [ -f "$i/places/scalable/$t-symbolic.svg" ] && n=$((n + 1))
@@ -98,7 +98,7 @@ done
 "$repo/install.sh" --opcao-invalida > "$tmp/opcao-invalida.log" 2>&1; rc=$?
 { [ "$rc" = 2 ] && grep -q '^usage:' "$tmp/opcao-invalida.log"; } && ok "an unknown option exits 2 with usage" || bad "an unknown option did not exit 2 with usage (exit $rc)"
 "$repo/install.sh" >> "$log" 2>&1 || bad "install.sh failed after --sem-icones-de-apps"
-[ -d "$i/apps" ] && ok "a plain install after the option brings the app tiles back" || bad "app tiles did not come back"
+{ [ -d "$i/apps" ] && [ -d "$i/places-color" ]; } && ok "a plain install after the option brings the app tiles and blue folders back" || bad "app tiles or blue folders did not come back"
 grep -q '^widgetStyle=FlexokiRams' "$d/plasma/look-and-feel/org.pvca.flexoki-rams-dark.desktop/contents/defaults" \
     && ok "Global Theme selects the Flexoki-Rams style" || bad "Global Theme does not select the style (build failed?)"
 

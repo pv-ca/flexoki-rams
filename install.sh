@@ -2,7 +2,7 @@
 # Install Flexoki-Rams for the current user only (~/.local, no sudo).
 # Copies packages with kpackagetool6; run again to upgrade.
 #   ./install.sh                       everything
-#   ./install.sh --sem-icones-de-apps  leave application icons (Dolphin, Konsole...) to the icon theme you already use
+#   ./install.sh --sem-icones-de-apps  leave application icons (Dolphin, Konsole...) and folders to the icon theme you already use
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")" && pwd)
@@ -129,11 +129,11 @@ mkdir -p "$data/icons"
 cp -r "$repo/src/icons/flexoki-rams" "$icons"
 sed -i "s/^Inherits=breeze,hicolor$/Inherits=${current:+$current,}breeze,hicolor/" "$icons/index.theme"
 if ! $app_icons; then
-    # Drop the app tiles and their index.theme entries: the Inherits line above then serves these names from the user's theme.
-    # The folder line twins are not app icons: keep them under places, so folder-*-symbolic never falls to the colored folders.
+    # Drop the app tiles and the blue folders, with their index.theme entries: the Inherits line above then serves these
+    # names from the user's theme. The folder line twins are not app icons: keep them under places (symbols stay ours).
     mv "$icons"/apps-symbolic/scalable/folder-*-symbolic.svg "$icons"/apps-symbolic/scalable/inode-directory-symbolic.svg "$icons/places/scalable/"
-    rm -rf "${icons:?}/apps" "${icons:?}/apps-symbolic"
-    sed -i 's|,apps/scalable||; s|,apps-symbolic/scalable||; /^\[apps\/scalable\]/,/^$/d; /^\[apps-symbolic\/scalable\]/,/^$/d' "$icons/index.theme"
+    rm -rf "${icons:?}/apps" "${icons:?}/apps-symbolic" "${icons:?}/places-color"
+    sed -i 's|,apps/scalable||; s|,apps-symbolic/scalable||; s|,places-color/scalable||; /^\[apps\/scalable\]/,/^$/d; /^\[apps-symbolic\/scalable\]/,/^$/d; /^\[places-color\/scalable\]/,/^$/d' "$icons/index.theme"
 fi
 [ -n "$current" ] && kwriteconfig6 --file kdeglobals --group Icons --key FlexokiRamsInherits "$current"
 echo "installed $icons (over ${current:-breeze})"
