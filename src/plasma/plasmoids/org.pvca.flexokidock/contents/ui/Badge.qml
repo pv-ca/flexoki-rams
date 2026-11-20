@@ -31,7 +31,7 @@ Item {
         anchors.fill: surface
         source: surface
         shadowEnabled: true
-        shadowColor: "#000000"
+        shadowColor: "#100F0F" // Flexoki black
         shadowOpacity: 0.30
         shadowBlur: 0.80
         blurMax: 8

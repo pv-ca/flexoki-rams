@@ -120,7 +120,7 @@
     </entry>
     <entry name="interactiveMute" type="Bool">
       <label>Whether to mute applications that are playing audio using audio indicators.</label>
-      <default>true</default>
+      <default>false</default>
     </entry>
     <entry name="tooltipControls" type="Bool">
       <label>Whether to show media and volume controls in the tooltip.</label>

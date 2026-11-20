@@ -152,12 +152,35 @@ def cell_of(el):
     return None
 
 
+# Breeze paints some state marks (battery levels, network warning, bell dot) with fixed hues. The theme draws them with
+# the color scheme's state colors instead, so they follow Flexoki in both schemes.
+BREEZE_STATE_CLASS = {"#da4453": "ColorScheme-NegativeText", "#2abb9b": "ColorScheme-PositiveText",
+                      "#fdbc4b": "ColorScheme-NeutralText", "#3daee9": "ColorScheme-Highlight",
+                      "#fcfcfc": "ColorScheme-HighlightedText"}
+FILL_HEX = re.compile(r"fill:\s*(#[0-9a-fA-F]{6})(?![0-9a-fA-F])")  # not the first six digits of an #rrggbbaa
+
+
+def recolor_state_marks(root):
+    for el in root.iter():
+        style, attr = el.get("style", ""), el.get("fill", "").lower()
+        m = FILL_HEX.search(style)
+        hexa = m[1].lower() if m else attr
+        if hexa not in BREEZE_STATE_CLASS:
+            continue
+        if m:
+            el.set("style", FILL_HEX.sub("fill:currentColor", style, count=1))
+        else:
+            el.set("fill", "currentColor")
+        el.set("class", (el.get("class", "") + " " + BREEZE_STATE_CLASS[hexa]).strip())
+
+
 def write_style_icons():
     ET.register_namespace("", SVG)
     os.makedirs(STYLE_ICONS, exist_ok=True)
     count = 0
     for name in STYLE_FILES:
         root = ET.fromstring(gzip.open(os.path.join(BREEZE_STYLE_ICONS, name + ".svgz")).read())
+        recolor_state_marks(root)
         for g in root.findall(f"{{{SVG}}}g"):
             path, cell = source_icon(g.get("id", "")), cell_of(g)
             if not path or cell is None:

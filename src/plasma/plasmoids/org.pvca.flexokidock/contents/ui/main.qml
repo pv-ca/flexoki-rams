@@ -221,13 +221,11 @@ PlasmoidItem {
     Rectangle {
         id: glassPlate
         objectName: "pvcaGlassPlate"
-        // The plate follows the color scheme: a dark scheme lifts it a tenth of the way toward the text color so it
-        // separates from a dark wallpaper; a light scheme uses the paper color itself, lighter than the wallpaper.
+        // The plate is the same surface as the preview popups and menus (the Plasma Style frames): the window color at
+        // ShellMaterial.barOpacity. The 1 px border separates it from the wallpaper.
         Kirigami.Theme.colorSet: Kirigami.Theme.Window
         Kirigami.Theme.inherit: false
-        readonly property bool darkScheme: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark
-        color: Qt.alpha(darkScheme ? Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.1)
-                                   : Kirigami.Theme.backgroundColor, ShellMaterial.barOpacity)
+        color: Qt.alpha(Kirigami.Theme.backgroundColor, ShellMaterial.barOpacity)
         radius: ShellMaterial.barRadius
         border.width: 1
         border.color: Qt.alpha(Kirigami.Theme.textColor, ShellMaterial.borderOpacity)

@@ -45,7 +45,7 @@ Any color the theme needs beyond these (Plasma Style, dock, states) comes from t
 |---|---|---|---|---|
 | Window, View | `#100F0F` | `#1C1B1A` | `#CECDC3` | `#878580` (was `#6F6E69`) |
 | Header | `#100F0F` | `#1C1B1A` | `#CECDC3` | `#878580` |
-| Button | `#363430` | `#42413C` | `#CECDC3` | `#9F9D96` (was `#6F6E69`) |
+| Button | `#343331` | `#403E3C` | `#CECDC3` | `#9F9D96` (was `#6F6E69`) |
 | Tooltip | `#1C1B1A` | `#282726` | `#CECDC3` | `#878580` (was `#6F6E69`) |
 | Complementary | `#1C1B1A` | `#282726` | `#CECDC3` (was `#FCFCFC`) | `#878580` (was `#A1A9B1`) |
 | Selection | `#4385BE` | `#4385BE` | `#100F0F` | `#100F0F` |
@@ -56,7 +56,7 @@ Shell material tokens used by the dock and panels:
 
 | Role | Color |
 |---|---|
-| Panel surface | `#282726` (the dock plate now follows the color scheme, see the Dock note below) |
+| Panel, popup and dock surface | the window color, `#100F0F` in the dark scheme, at 0.85 opacity: one surface for the panel, preview popups, menus, tooltips and the dock plate (Plasma Style frames and `ShellMaterial.qml`; see the Dock note below) |
 | Raised control | `#343331` |
 | Border | `#575653` |
 | Strong text | `#F2F0E5` |
@@ -74,7 +74,7 @@ The light scheme ships in the first release. It mirrors Coeso's roles, filled wi
 | Tooltip, Complementary | `#F2F0E5` | `#E6E4D9` | `#100F0F` | `#6F6E69` |
 | Selection | `#205EA6` | `#205EA6` | `#FFFCF0` | `#FFFCF0` |
 
-Border: `#CECDC3`. Focus and hover decoration: `#205EA6`. Shell surface: `#F2F0E5`; raised control: `#E6E4D9`.
+Border: `#CECDC3`. Focus and hover decoration: `#205EA6`. Shell surface: the window color `#FFFCF0` at 0.85 opacity (panels, popups, menus and the dock plate); raised control: `#E6E4D9`.
 
 Accent text uses the Flexoki hues. In each group, the step is the lightest of 600, 700 and 800 that reaches 4.5:1 on both of that group's backgrounds. Flexoki's 600 accents fall just below that on paper.
 
@@ -142,7 +142,7 @@ Paulo's desktop uses SF Pro Text, the "Shell Glass" Plasma theme (translucent, e
 - **KWin extras:** Magic Lamp and the notification script stay out of the Global Themes (KWin effects are a per-machine choice). The script comes back only if notifications collide with the top bar or the dock on a real screen.
 - **GTK:** themed by one CSS file (`src/gtk/flexoki-rams.css`) imported from `gtk.css`, not by a full GTK theme: it points libadwaita's named colors at the colors KDE writes to `colors.css` for the active scheme, and rounds controls to 6 px and windows to 12 px. A full theme would have to be rebuilt against every GTK and libadwaita release; the named colors are a stable interface. GTK 3 relies on the Breeze GTK theme (what KDE selects), which reads the same colors.
 - **Installer safety:** `install.sh` copies `kdeglobals`, `kwinrc`, `kcminputrc`, `plasmarc` and the panel layout to `~/tema-backup-<date>` first and remembers the path for `uninstall.sh`.
-- **Dock (2026-11-14):** the plate follows the color scheme instead of a fixed dark gray: a dark scheme lifts the window color a tenth toward the text color, a light scheme uses the paper color, both at 0.78 opacity with a 1 px text-color border. Running apps show a 4 px dot under the icon (accent for the active window, text color for the others, dimmer when minimized), as the macOS dock does and without its extra tile, which clashed with the icon tiles; hover keeps a faint tile and attention a red one. Icon 48 px, dock 72 px, 14 px under the icon for the dot and 10 px above it. Magnification and motion are unchanged (Q12).
+- **Dock (2026-11-14):** the plate follows the color scheme instead of a fixed dark gray: the window color (paper in a light scheme) at 0.85 opacity with a 1 px text-color border. **Revised 2026-11-19:** it first lifted the dark window color a tenth toward the text color at 0.78 opacity, which made it grayer than the preview popups and menus, whose frames (Plasma Style, `dialogs/background.svgz`) draw the plain window color at 0.85. The plate now uses the same color and opacity as those frames, from one value in `ShellMaterial.qml`. The audio indicator on a task is display-only by default (`interactiveMute` is off), so a click near the icon's corner can no longer mute the app; muting stays in the context menu. Running apps show a 4 px dot under the icon (accent for the active window, text color for the others, dimmer when minimized), as the macOS dock does and without its extra tile, which clashed with the icon tiles; hover keeps a faint tile and attention a red one. Icon 48 px, dock 72 px, 14 px under the icon for the dot and 10 px above it. Magnification and motion are unchanged (Q12).
 - **Wallpaper:** the project's own, generated, two variants lit from the upper left (`src/fundos/`); also behind the login. Paulo's wallpaper stays on his machine.
 - **Login screen:** an opt-in extra with its own script, not part of the default `install.sh`.
 - **Address bar and scroll bars:** Dolphin's breadcrumb bar has no box, as in Darkly; its edit mode keeps the field. Scroll bars are Darkly's: a 4 px flat handle, no separator line. Radii and colors stay Flexoki-Rams's. Method: capture both styles in the same headless Plasma and compare pixels, not by eye.
