@@ -27,6 +27,7 @@ Work order decided on 2026-11-13 (Q9 in `DESIGN.md`), revised the same day: the 
 - [x] Ship the dark scheme from Flexoki Coeso, with the Complementary fixes.
 - [x] Build the light scheme from the official Flexoki light scale.
 - [x] Check text contrast in both variants (`tests/verificar-contraste.py`).
+- [x] Palette test (2026-11-19): `tests/verificar-paleta.py` fails when a shipped file uses a color outside Flexoki's steps and the listed exceptions (`tests/paleta-excecoes.txt`); the color schemes were snapped to those steps (`docs/CORES.md`).
 - [ ] Review hover, focus and disabled states on screen in both variants.
 
 ## 3. Plasma Style
@@ -43,9 +44,13 @@ Work order decided on 2026-11-13 (Q9 in `DESIGN.md`), revised the same day: the 
 - [x] Ship the task manager `Backend` as a QML module inside the dock package (`native/`), so the dock loads without a stock task manager (2026-11-13, headless check).
 - [x] Build `native/` from `install.sh`, test it (`tests/verificar-backend-dock.sh`) and warn at login after a Plasma upgrade (2026-11-13).
 - [x] Plate that follows the color scheme, running-app dot, 72 px dock (2026-11-14, headless captures in both variants).
+- [x] Dock plate and popups share one material, and the tray icons follow the color scheme (2026-11-19): the dock's `barOpacity` equals the opacity of the Plasma Style popup frame (`tests/verificar-molduras.py` checks it), the audio indicator no longer mutes on a click by default, and the state marks of the tray icons use the scheme's colors (`tests/verificar-icones-estado.py`).
 - [ ] Check context menus, jump lists, badges and hover magnification on screen (needs someone at the mouse).
 - [ ] Verify independent sizing and hover magnification against the budget.
 - [ ] Integrate focused KWin behavior only where needed.
+- [ ] Keyboard use of the dock: confirm Meta+number activates the matching task and that the preview and group popups take keyboard focus and close on Escape. Read in the code on 2026-11-20: `activateTaskAtIndex` in `main.qml` is the function plasmashell calls for Meta+number, `GroupDialog.qml` handles Escape and the Up and Down keys, and the audio indicator takes focus and toggles on Enter and Space. None of it has run. Closes with a check on a real session and a note of what does not work.
+- [ ] Dock, panel and popups at scale 1.5 and on a second monitor: icons stay sharp, the plate and popups keep the same color and opacity, nothing is cut at the edges. Closes with captures in a headless KWin at those scales and a look at them; other panel edges and right-to-left layouts stay out until someone asks.
+- [ ] Light variant: measure the dock plate against a preview popup over the same backdrop, as was done for the dark variant on 2026-11-19, and look at the tray icons. Closes with both colors recorded; the opacity equality is already checked by `tests/verificar-molduras.py`.
 
 ## 5. Global Theme and installer
 
@@ -54,12 +59,20 @@ Work order decided on 2026-11-13 (Q9 in `DESIGN.md`), revised the same day: the 
 - [x] Add a preview image to each package (`preview.png` 600×337 and `fullscreenpreview.jpg` 1920×1080, as Breeze ships).
 - [ ] On-screen check of hover, focus, disabled states and tooltips (needs someone at the mouse).
 - [x] Add the dock layout: top bar plus floating dock, icon task manager fallback, applied only on layout reset (2026-11-13, headless check).
+- [ ] Applying a Global Theme right after `install.sh`, before logging out and in, wrote `widgetStyle=Breeze` into `~/.config/kdedefaults/kdeglobals` (seen 2026-11-14, see `ESTADO-DO-PROJETO.md`); `install.sh` only guards the case where the build failed. It already tells the user to log in first (as does the README, and `docs/INSTALLATION.md` since 2026-11-20); what is still open is the path nobody warns, applying from System Settings or Quick Settings right after installing. Reproduce it first: `plasma-apply-lookandfeel` hung for 120 s in an isolated HOME with only a D-Bus session on 2026-11-20, so it needs the headless Plasma session of `scripts/capturar-desktop.sh`. Then re-apply once after the first login (the login check in `install.sh` is the place). Closes with a headless test: install, apply at once, simulate the new login, and `widgetStyle=FlexokiRams`.
+- [x] Document the build dependencies (2026-11-20): no `-devel` package list existed in the README, `install.sh` or `docs/`, so a clean Fedora failed in cmake without saying what to install. The list is in `docs/INSTALLATION.md` and `install.sh` prints the `dnf install` line for what `rpm -q` does not find. Names come from `rpm -qf` on Fedora 45; not tried on a clean install, which would show whether the list is complete.
+- [x] GTK 4 on the light variant (2026-11-20): `tests/verificar-gtk.sh` now runs the pixel checks twice, with made-up dark and light scheme colors and libadwaita's light preference, and both pass in a headless KWin.
+- [ ] GTK 3 with a real GTK 3 app, and a Flatpak app. Closes with a check of each and the Flatpak limit written in the README.
+- [x] A plugin that no longer fits after a Plasma, Qt or KDecoration update (2026-11-20): the login warning on a changed version is tested by `tests/verificar-aviso-de-versao.sh`, and a corrupt or missing plugin falling back to Breeze by `tests/verificar-decoracao.sh` (passed today). A plugin that loads and then crashes cannot be provoked without building against another Qt, so it is not tested; the warning and `uninstall.sh` are the way out.
 
 ## 6. Final measurement
 
 - [ ] Measure resource use against Breeze and record results.
 - [ ] Test recovery procedures on the supported Fedora Plasma version.
 - [ ] Resolve licensing and credits, then publish the first usable release.
+- [ ] Continuous integration on GitHub that runs the checks needing no build (`verificar-paleta.py`, `verificar-icones-estado.py`, `verificar-molduras.py`, `verificar-readme.py`, `verificar-contraste.py`) and `reuse lint`. Written 2026-11-20 as `.github/workflows/ci.yml` (a Fedora image job for the frames check, which needs Plasma's default theme); it has not run on GitHub yet, so the item closes with the first green run. Locally `reuse lint` passes (reuse 6.3.0, 929 files, the new tests included), after being reproduced on 2026-11-20 for the first time since 2026-11-13. The checks that need the build (style, decoration, install, dock backend) stay a manual step before each release.
+- [x] Record the upstream of every part derived from KDE and a script that shows what changed (2026-11-20): the table is in `docs/COMPATIBILITY.md` ("Plasma updates") and `scripts/ver-mudancas-do-upstream.py` regenerates the frames and tray icons from the installed Breeze and lists what differs. It reports no change on Plasma 6.8.3 and, with one frame altered in a copy of Breeze, reports that file. The Breeze fork (6.8.2) is not regenerated, so against 6.8.3 it still needs the by-hand diff its README describes, not done yet.
+- [ ] Release on GitHub only (decided 2026-11-20; the KDE Store is after the first release). Bring the work on `docs/decisoes-de-design` to `main` (needs Paulo's go-ahead), set the version and cut `CHANGELOG.md` from "Unreleased", write a supported-versions table (the README and docs still say Fedora 44 and Plasma 6.8.2; the development machine is Fedora 45 with Plasma 6.8.3) and tag the release. Closes with an install from the release package in a throwaway `HOME`.
 
 ## 7. Icons
 
@@ -72,5 +85,7 @@ Work order decided on 2026-11-13 (Q9 in `DESIGN.md`), revised the same day: the 
 - [ ] Live configuration preview for the dock (`ConfigurationPreview`).
 - [ ] Optional blur (`RoundedBlur`).
 - [ ] A translucent Plasma Style variant, only if the measurement against Breeze allows it.
+- [ ] KDE Store listing. First read the store's current upload rules, and check what a "Get New Global Themes" install does when the compiled decoration, style and dock backend are missing (not checked; `tests/verificar-decoracao.sh` shows the decoration falls back to Breeze).
+- [ ] Style the Plasma Login greeter instead of switching Fedora to SDDM (`scripts/instalar-tela-de-login.sh`); the login screen stays an opt-in SDDM extra until then.
 - [x] GTK theming (2026-11-14): `src/gtk/flexoki-rams.css`, imported by `install.sh` from GTK 3 and 4 `gtk.css`. Maps libadwaita's named colors to the active KDE scheme (so GTK 4 follows Flexoki Dark and Light) and sets 6 px controls and 12 px windows. GTK 3 gets its colors from the Breeze GTK theme, which KDE already selects. Checked in a headless KWin (`tests/verificar-gtk.sh`); not checked: apps with their own CSS, Flatpak apps (they do not read `~/.config/gtk-4.0` unless given access).
 - [x] Own window decoration and application style, as a modified Breeze (2026-11-14, Paulo's decision; headless check).
