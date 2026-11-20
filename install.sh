@@ -81,6 +81,18 @@ fi
 echo "backed up your current settings to $backup (your original ones: $(cat "$data/flexoki-rams/backup-original"))"
 
 mkdir -p "$repo/build"
+# Build dependencies on Fedora (names from `rpm -qf` of each find_package in the two CMakeLists.txt); say what is missing
+# before cmake fails with a message that does not. Other distributions: docs/INSTALLATION.md names the CMake packages.
+deps="cmake gcc-c++ make extra-cmake-modules kdecoration-devel kf6-frameworkintegration-devel kf6-kcoreaddons-devel
+kf6-kcolorscheme-devel kf6-kconfig-devel kf6-kguiaddons-devel kf6-ki18n-devel kf6-kiconthemes-devel
+kf6-kwindowsystem-devel kf6-kcmutils-devel kf6-kglobalaccel-devel kf6-kio-devel kf6-knotifications-devel
+kf6-kservice-devel kf6-kxmlgui-devel kf6-kitemmodels-devel qt6-qtbase-devel qt6-qtsvg-devel qt6-qtdeclarative-devel
+plasma-activities-devel plasma-activities-stats-devel libksysguard-devel plasma-workspace-devel"
+if command -v rpm > /dev/null; then
+    # shellcheck disable=SC2086 # the list is words on purpose
+    missing=$(for p in $deps; do rpm -q --quiet "$p" || echo "$p"; done | tr '\n' ' ')
+    [ -z "$missing" ] || echo "warning: build packages missing, so the decoration, style and dock backend may not build: sudo dnf install $missing" >&2
+fi
 # Window decoration and application style (modified Breeze), built for this user into ~/.local.
 # KWin and apps find plugins there only through QT_PLUGIN_PATH, set from the next login.
 prefix=$HOME/.local
