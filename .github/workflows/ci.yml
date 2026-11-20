@@ -1,0 +1,37 @@
+name: ci
+
+# The checks that need no build and no screen (tests/README.md). The ones that compile the decoration, style and dock
+# or start a headless KWin (style, decoration, install, dock backend, GTK, previews) stay a manual step before a release.
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  fonte:
+    name: palette, icons, links, contrast, REUSE
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tests/verificar-paleta.py
+      - run: python3 tests/verificar-icones-estado.py
+      - run: python3 tests/verificar-readme.py
+      - run: python3 tests/verificar-contraste.py src/color-schemes/*.colors
+      - run: pipx run reuse lint
+
+  molduras:
+    # Compares the generated frames with Breeze's own, so it needs Plasma's default theme: a Fedora image.
+    name: Plasma Style frames
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - run: dnf install -y git # checkout in a bare image would otherwise download an archive
+      - uses: actions/checkout@v4
+      - name: Plasma default theme
+        run: |
+          dnf install -y --setopt=install_weak_deps=False python3 plasma-workspace
+          test -d /usr/share/plasma/desktoptheme/default/dialogs
+      - run: python3 tests/verificar-molduras.py
