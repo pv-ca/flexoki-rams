@@ -100,7 +100,7 @@ Performance is measured on the dark scheme only; color does not change the cost.
 
 Where Breeze already uses a close value, the Breeze value stays.
 
-Breeze draws panels, popups and tooltips with 6 px corners. The Plasma Style regenerates those three frames with 12 px corners and gives popups and tooltips 6 px of padding, so content corners are concentric (12 − 6 = 6, the button radius).
+Breeze draws panels, popups and tooltips with 6 px corners. The Plasma Style regenerates those three frames with 12 px corners and gives popups and tooltips 6 px of padding, so content corners are concentric (12 − 6 = 6, the button radius). List rows (Kickoff, tray lists, Bluetooth, calendar) are borderless 6 px fills in the text color at 12 % opacity, and an open panel icon sits on a 6 px pill in the selection color at 30 % (`scripts/gerar-itens.py`; Breeze uses a 5 px outlined blue row and a 2 px underline). Measured in a headless capture on 2026-11-20: Plasma draws the mouse hover, keyboard focus and the current Kickoff category with the same `hover` state, so they share one fill; the solid `#4385BE` `selected` state is written for views that select, but none of the six popups used it. Two traits of the reference concept are out of the style's reach: the popup touches the bar (0 px, the shell places the window and the frame's top edge is not drawn under a top panel) and the pill hugs the clock text (item sizes are the shell's).
 
 ## Repository structure
 

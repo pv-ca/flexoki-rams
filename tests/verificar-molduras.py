@@ -18,8 +18,14 @@ PARTS = r"(?:top|bottom)(?:left|right)?|left|right|center"
 WANTED = re.compile(rf'\bid="((?:mask-|shadow-|thick-)?(?:{PARTS})|(?:shadow-|thick-)?hint-[a-z-]+)"')
 
 
+# Row and open-icon files (scripts/gerar-itens.py) name their tiles by state or side: hover-topleft, south-active-tab-hint-top-margin.
+ITEM = re.compile(rf'\bid="((?:[a-z+]+-)+(?:{PARTS})|(?:[a-z]+-active-tab-)?hint-[a-z-]+)"')
+ITEM_FILES = {"widgets/viewitem.svgz", "widgets/tabbar.svgz"}
+
+
 def ids(path):
-    return set(WANTED.findall(gzip.decompress(path.read_bytes()).decode()))
+    pattern = ITEM if path.as_posix().endswith(tuple(ITEM_FILES)) else WANTED
+    return set(pattern.findall(gzip.decompress(path.read_bytes()).decode()))
 
 
 fail = 0

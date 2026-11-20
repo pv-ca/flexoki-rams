@@ -6,7 +6,7 @@ the ones that start a headless KWin or a private D-Bus session never touch the r
 | Test | Proves |
 |---|---|
 | `verificar-contraste.py src/color-schemes/*.colors` | text contrast of both color schemes |
-| `verificar-molduras.py` | the 12 px frames of the Plasma Style, and the dock plate's opacity equal to the frames' |
+| `verificar-molduras.py` | the 12 px frames, the row and open-icon tiles of the Plasma Style, and the dock plate's opacity equal to the frames' |
 | `verificar-estilo.py <prefix>` | Qt can create the `FlexokiRams` style (the plugin key bug) |
 | `estados-do-estilo.py <prefix> <out.png>` | normal, hover, focus and disabled draw differently; contact sheet vs Breeze |
 | `verificar-decoracao.sh <prefix>` | the decoration loads in a headless KWin; a corrupt or missing plugin falls back to Breeze |

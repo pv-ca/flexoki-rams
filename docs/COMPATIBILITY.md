@@ -23,6 +23,7 @@ What each part is built from, and what an update can change:
 |---|---|---|
 | Window decoration and application style (`src/breeze-modificado/`) | Breeze 6.8.2, forked | Diff the folder against the new Breeze tarball and reapply the list in its README. The login check (`scripts/verificar-dock-no-login.sh`) warns when Plasma, Qt or KDecoration changed. |
 | Plasma Style frames (`src/plasma/desktoptheme/flexoki-rams/**/*.svgz`) | the installed Breeze, read by `scripts/gerar-molduras.py` | `python3 scripts/ver-mudancas-do-upstream.py`, then regenerate what it lists. |
+| Plasma Style rows and open-icon mark (`.../widgets/viewitem.svgz`, `.../widgets/tabbar.svgz`) | Breeze's element IDs and tab margins, copied into `scripts/gerar-itens.py` | `python3 tests/verificar-molduras.py` lists a missing ID; compare the margins in `TAB_MARGINS` with the new `tabbar.svgz`. |
 | Plasma Style tray icons (`.../icons/*.svgz`) | the installed Breeze, read by `scripts/gerar-icones.py` | The same script. |
 | Dock task manager backend (`.../org.pvca.flexokidock/native/`) | built against the installed `plasma-workspace` libraries | Rebuilt by `install.sh`; the login check warns when it is stale. |
 
