@@ -11,8 +11,8 @@ Work order decided on 2026-11-13 (Q9 in `DESIGN.md`), revised the same day: the 
 - [x] Application tiles and folders in the Flexoki style, generated and tested (`scripts/gerar-icones-de-app.py`, 2026-11-14). More apps are added by name in that script.
 - [ ] Select publishable sources and editable artwork (icons, previews over a project-owned wallpaper).
 - [x] Project-owned wallpapers (`scripts/gerar-fundo.py`, `src/fundos/`), used behind the login screen (2026-11-14).
-- [x] README with real captures of Dolphin in both variants, the palettes and the widget states (`assets/readme/`, 2026-11-14); the full-desktop capture (panel, dock, launcher, lock screen, Plasma Login greeter) runs from `scripts/capturar-desktop.sh <dark|light> <dir>` over the project wallpaper (2026-11-14); it is not yet in the README because Dolphin's Places panel lists this machine's disks and mounts, which must be hidden first.
-- [ ] Retake the preview images over the project wallpaper (the capture script exists; blocked on hiding the Places panel), then drop the Fedora wallpaper credit from `LICENSING.md`.
+- [x] README with real captures of Dolphin in both variants, the palettes and the widget states (`assets/readme/`, 2026-11-14); the full-desktop capture (panel, dock, launcher, lock screen, Plasma Login greeter) runs from `scripts/capturar-desktop.sh <dark|light> <dir>` over the project wallpaper (2026-11-14); it is not yet in the README, and `scripts/capturar-desktop.sh` still shows this machine's disks and mounts in Dolphin's Places panel (`scripts/capturar-previas.sh`, which makes the README hero, now hides those groups).
+- [ ] Retake the preview images over the project wallpaper (the capture script exists; `scripts/capturar-desktop.sh` must hide the Places groups first, as `capturar-previas.sh` does), then drop the Fedora wallpaper credit from `LICENSING.md`.
 - [x] `install.sh` backs up the settings it touches, `uninstall.sh` says where (2026-11-14).
 - [x] Cursor license checked against upstream and its `LICENSE` copied into the folder (2026-11-14).
 - [ ] Login screen as an opt-in extra in the first release, with its own script.

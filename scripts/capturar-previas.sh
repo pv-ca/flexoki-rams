@@ -41,6 +41,15 @@ capturar() { # name (escuro|claro), color scheme, KDE icon theme
     local run=(env QT_PLUGIN_PATH="$prefix/lib64/plugins" HOME="$d/home" XDG_CONFIG_HOME="$d/config" XDG_DATA_HOME="$d/data"
         XDG_CACHE_HOME="$d/cache" XDG_STATE_HOME="$d/state" XDG_CURRENT_DESKTOP=KDE KDE_SESSION_VERSION=6 KDE_FULL_SESSION=true
         DBUS_SESSION_BUS_ADDRESS="$(cat "$d/bus")" WAYLAND_DISPLAY="$sock" QT_QPA_PLATFORM=wayland LANG=C.UTF-8 LANGUAGE=en_US)
+    # The Places panel lists this machine's disks and mounts (Solid reads the system bus). Let Dolphin write its default
+    # places, then hide the Remote and Devices groups, so a shot made here shows nothing of the machine that took it.
+    "${run[@]}" dolphin --new-window "$d/home" > "$d/dolphin-primeiro.log" 2>&1 &
+    first=$!
+    sleep 6
+    kill "$first" 2>/dev/null; wait "$first" 2>/dev/null
+    [ -f "$d/data/user-places.xbel" ] || { echo "Dolphin wrote no user-places.xbel"; return 1; }
+    sed -i -E 's#<GroupState-(Remote|Devices|RemovableDevices)-IsHidden>false#<GroupState-\1-IsHidden>true#' "$d/data/user-places.xbel"
+    grep -q 'GroupState-Devices-IsHidden>true' "$d/data/user-places.xbel" || { echo "could not hide the Devices group"; return 1; }
     "${run[@]}" dolphin --new-window "$d/home" > "$d/dolphin.log" 2>&1 &
     pids+=($!)
     sleep 8
