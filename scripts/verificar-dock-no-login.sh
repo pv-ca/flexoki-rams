@@ -29,3 +29,14 @@ for v in 3 4; do
         aviso "O tema GTK $v foi desfeito" "O KDE reescreveu gtk.css. Rode install.sh do Flexoki-Rams para religar."
     fi
 done
+
+# A Global Theme applied before the first login after install.sh: Plasma did not find the style plugin then and left
+# widgetStyle out (reproduced 2026-11-20). Only warns, the user decides when to apply again.
+case $(kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage 2>/dev/null) in
+    org.pvca.flexoki-rams-*)
+        if [ -f "$data/flexoki-rams/breeze-versoes" ] &&
+            [ "$(kreadconfig6 --file "$config/kdedefaults/kdeglobals" --group KDE --key widgetStyle 2>/dev/null)" != FlexokiRams ] &&
+            [ "$(kreadconfig6 --file kdeglobals --group KDE --key widgetStyle 2>/dev/null)" != FlexokiRams ]; then
+            aviso "O estilo do Flexoki-Rams não foi aplicado" "O tema foi aplicado antes do primeiro login após a instalação. Aplique o tema de novo nas Configurações do Sistema."
+        fi ;;
+esac
