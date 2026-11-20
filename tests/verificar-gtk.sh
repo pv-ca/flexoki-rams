@@ -27,8 +27,24 @@ pids+=("$KWIN_PID")
 [ -S "$XDG_RUNTIME_DIR/$sock" ] || { echo "FAIL: the headless KWin did not start"; exit 1; }
 
 # The colors the test paints with (KDE writes the same names, with the real scheme's values).
-colors() {
-    cat <<'EOF'
+# The light set is as unmistakable as the dark one: none of its values is libadwaita's own light gray or white.
+colors() { # escuro|claro
+    if [ "$1" = claro ]; then
+        cat <<'EOF'
+@define-color theme_bg_color_breeze #d0e0f0;
+@define-color theme_fg_color_breeze #101010;
+@define-color theme_base_color_breeze #c0d0e0;
+@define-color theme_text_color_breeze #101010;
+@define-color theme_selected_bg_color_breeze #20a0c0;
+@define-color theme_selected_fg_color_breeze #000000;
+@define-color theme_button_background_normal_breeze #b0c0d0;
+@define-color borders_breeze #a0b0c0;
+@define-color error_color_breeze #a02020;
+@define-color success_color_breeze #20a020;
+@define-color warning_color_breeze #a0a020;
+EOF
+    else
+        cat <<'EOF'
 @define-color theme_bg_color_breeze #102030;
 @define-color theme_fg_color_breeze #f0f0f0;
 @define-color theme_base_color_breeze #203040;
@@ -41,16 +57,18 @@ colors() {
 @define-color success_color_breeze #30d030;
 @define-color warning_color_breeze #d0d030;
 EOF
+    fi
 }
 
+variante=escuro # escuro|claro: the made-up colors and libadwaita's own light or dark preference
 renderiza() { # name, import our file?, [gallery argument] -> prints the path of the capture
     local cfg=$tmp/$1/config png=$tmp/$1.png
     mkdir -p "$cfg/gtk-4.0"
-    colors > "$cfg/gtk-4.0/colors.css"
+    colors "$variante" > "$cfg/gtk-4.0/colors.css"
     cp "$repo/src/gtk/flexoki-rams.css" "$cfg/gtk-4.0/"
     printf "@import 'colors.css';\n" > "$cfg/gtk-4.0/gtk.css"
     [ "$2" = sim ] && printf "@import 'flexoki-rams.css';\n" >> "$cfg/gtk-4.0/gtk.css"
-    printf '[Settings]\ngtk-application-prefer-dark-theme=true\n' > "$cfg/gtk-4.0/settings.ini"
+    printf '[Settings]\ngtk-application-prefer-dark-theme=%s\n' "$([ "$variante" = claro ] && echo false || echo true)" > "$cfg/gtk-4.0/settings.ini"
     local run=(env XDG_CONFIG_HOME="$cfg" XDG_DATA_HOME="$tmp/$1/data" XDG_CACHE_HOME="$tmp/$1/cache"
         DBUS_SESSION_BUS_ADDRESS="$(cat "$d/bus")" WAYLAND_DISPLAY="$sock" GDK_BACKEND=wayland)
     "${run[@]}" python3 -I "$repo/tests/galeria-gtk4.py" ${3:+"$3"} > "$tmp/$1.log" 2>&1 &
@@ -109,21 +127,28 @@ EOF
 }
 
 fail=0
-sem=$(renderiza sem nao)
-com=$(renderiza com sim)
-read -r bg_sem accent_sem base_sem btn_sem <<< "$(contar "$sem" '#102030' '#c04020' '#203040' '#304050')"
-read -r bg_com accent_com base_com btn_com <<< "$(contar "$com" '#102030' '#c04020' '#203040' '#304050')"
-[ -n "$bg_sem" ] && [ -n "$bg_com" ] || { echo "FAIL: no capture to count pixels in (spectacle or the gallery failed, see $tmp)"; exit 1; }
-echo "pixels (window bg, accent, text view bg, card/button bg): without our file $bg_sem $accent_sem $base_sem $btn_sem; with it $bg_com $accent_com $base_com $btn_com"
-[ "$bg_sem" -lt 50 ] && [ "$accent_sem" -lt 50 ] || { echo "FAIL: the made-up colors showed up without our file (the check proves nothing)"; fail=1; }
-[ "$bg_com" -gt 5000 ] || { echo "FAIL: window background is not the scheme's window color"; fail=1; }
-[ "$accent_com" -gt 300 ] || { echo "FAIL: the suggested button, switch and progress bar are not the scheme's accent"; fail=1; }
-[ "$base_com" -gt 500 ] || { echo "FAIL: text views are not the scheme's view color"; fail=1; }
-[ "$btn_com" -gt 500 ] || { echo "FAIL: cards and popovers are not the scheme's button color"; fail=1; }
+confere() { # variant, then the made-up window bg, accent, view bg and button bg
+    variante=$1
+    local bgc=$2 acc=$3 basec=$4 btnc=$5
+    sem=$(renderiza "sem-$1" nao)
+    com=$(renderiza "com-$1" sim)
+    read -r bg_sem accent_sem base_sem btn_sem <<< "$(contar "$sem" "$bgc" "$acc" "$basec" "$btnc")"
+    read -r bg_com accent_com base_com btn_com <<< "$(contar "$com" "$bgc" "$acc" "$basec" "$btnc")"
+    [ -n "$bg_sem" ] && [ -n "$bg_com" ] || { echo "FAIL: no capture to count pixels in (spectacle or the gallery failed, see $tmp)"; exit 1; }
+    echo "$1 pixels (window bg, accent, text view bg, card/button bg): without our file $bg_sem $accent_sem $base_sem $btn_sem; with it $bg_com $accent_com $base_com $btn_com"
+    [ "$bg_sem" -lt 50 ] && [ "$accent_sem" -lt 50 ] || { echo "FAIL ($1): the made-up colors showed up without our file (the check proves nothing)"; fail=1; }
+    [ "$bg_com" -gt 5000 ] || { echo "FAIL ($1): window background is not the scheme's window color"; fail=1; }
+    [ "$accent_com" -gt 300 ] || { echo "FAIL ($1): the suggested button, switch and progress bar are not the scheme's accent"; fail=1; }
+    [ "$base_com" -gt 500 ] || { echo "FAIL ($1): text views are not the scheme's view color"; fail=1; }
+    [ "$btn_com" -gt 500 ] || { echo "FAIL ($1): cards and popovers are not the scheme's button color"; fail=1; }
+}
+confere escuro '#102030' '#c04020' '#203040' '#304050'
+confere claro '#d0e0f0' '#20a0c0' '#c0d0e0' '#b0c0d0'
+variante=escuro
 forma=$(renderiza formas sim shapes)
 read -r normal pill circular extra <<< "$(cantos "$forma" '#c04020')"
 echo "corner filled (normal, pill, circular): $normal $pill $circular"
 [ "$normal" = 1 ] && [ "$pill" = 0 ] && [ "$circular" = 0 ] && [ -z "$extra" ] \
     || { echo "FAIL: buttons must have 6 px corners, except .pill and .circular, which stay fully round"; fail=1; }
-[ "$fail" = 0 ] && echo "ok: libadwaita follows the scheme's colors and keeps its round buttons round"
+[ "$fail" = 0 ] && echo "ok: libadwaita follows the dark and the light scheme's colors and keeps its round buttons round"
 exit $fail

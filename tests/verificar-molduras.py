@@ -35,5 +35,20 @@ for f in files:
     if missing:
         print(f"{rel}: missing {' '.join(sorted(missing))}")
         fail = 1
+# The dock plate and the popup frames are one surface: ShellMaterial.barOpacity must be the opacity of the frame's
+# center fill (the 1 px edge lines carry their own, lower one).
+qml = ROOT / "src/plasma/plasmoids/org.pvca.flexokidock/contents/ui/ShellMaterial.qml"
+frame = THEME / "dialogs/background.svgz"
+if not qml.exists() or not frame.exists():
+    print(f"cannot compare the dock opacity: {qml if not qml.exists() else frame} is missing")
+    fail = 1
+else:
+    bar = re.search(r"barOpacity:\s*([0-9.]+)", qml.read_text())
+    center = re.search(r'id="center"[^>]*>\s*<rect\b([^>]*)>', gzip.decompress(frame.read_bytes()).decode())
+    op = re.search(r'\bopacity="([0-9.]+)"', center[1]) if center else None
+    fill = float(op[1]) if op else 1.0  # no opacity attribute: a solid frame
+    if not bar or not center or abs(float(bar[1]) - fill) > 1e-6:
+        print(f"dock barOpacity {bar and bar[1]} differs from the center fill of {frame.relative_to(THEME)} ({fill if center else 'not found'})")
+        fail = 1
 print(f"{len(files)} files checked, {'FAIL' if fail else 'ok'}")
 sys.exit(fail)
