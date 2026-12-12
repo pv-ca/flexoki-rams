@@ -1,0 +1,114 @@
+version = 1
+SPDX-PackageName = "Flexoki-Rams"
+SPDX-PackageDownloadLocation = "https://github.com/pv-ca/flexoki-rams"
+
+# Follows the KDE Licensing Policy: code and artwork LGPL-2.1-or-later,
+# documentation CC-BY-SA-4.0, trivial config CC0-1.0. File headers win over this table.
+
+[[annotations]]
+path = ["install.sh", "uninstall.sh", "scripts/**", "tests/**"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Paulo V."
+SPDX-License-Identifier = "LGPL-2.1-or-later"
+
+[[annotations]]
+path = ["src/plasma/desktoptheme/**", "src/plasma/look-and-feel/**"]
+precedence = "closest"
+SPDX-FileCopyrightText = ["2026 Paulo V.", "Breeze authors (KDE)"]
+SPDX-License-Identifier = "LGPL-2.1-or-later"
+
+[[annotations]]
+path = "assets/readme/**"
+precedence = "closest"
+SPDX-FileCopyrightText = ["2026 Paulo V.", "Flexoki palette: Steph Ango"]
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+[[annotations]]
+path = "scripts/dados/**"
+precedence = "closest"
+SPDX-FileCopyrightText = ["2026 Paulo V.", "Flexoki palette: Steph Ango"]
+SPDX-License-Identifier = "LGPL-2.1-or-later AND MIT"
+
+[[annotations]]
+path = "src/gtk/**"
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Paulo V."
+SPDX-License-Identifier = "LGPL-2.1-or-later"
+
+[[annotations]]
+path = "src/color-schemes/*.colors"
+precedence = "closest"
+SPDX-FileCopyrightText = ["2026 Paulo V.", "Breeze color scheme authors (KDE)", "Flexoki palette: Steph Ango"]
+SPDX-License-Identifier = "LGPL-2.1-or-later AND MIT"
+
+[[annotations]]
+path = "src/konsole/*.colorscheme"
+precedence = "closest"
+SPDX-FileCopyrightText = ["2026 Paulo V.", "Flexoki palette: Steph Ango"]
+SPDX-License-Identifier = "LGPL-2.1-or-later AND MIT"
+
+[[annotations]]
+path = "src/plasma/look-and-feel/*/contents/previews/**"
+precedence = "override"
+SPDX-FileCopyrightText = ["2026 Paulo V.", "Fedora 44 KDE wallpaper: Fedora Design Team"]
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+[[annotations]]
+path = "src/plasma/plasmoids/org.pvca.flexokidock/**"
+precedence = "closest"
+SPDX-FileCopyrightText = ["Tyler Wagler", "Victor Calles", "KDE task manager authors", "2026 Paulo V."]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = ["**.md", ".github/**"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Paulo V."
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+[[annotations]]
+path = [".gitignore", ".gitattributes", "**/metadata.json", "**/plasmarc"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Paulo V."
+SPDX-License-Identifier = "CC0-1.0"
+
+[[annotations]]
+path = "src/breeze-modificado/**"
+precedence = "closest"
+SPDX-FileCopyrightText = ["Breeze authors (KDE)", "2026 Paulo V."]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = "src/icons/flexoki-rams/**"
+precedence = "closest"
+SPDX-FileCopyrightText = ["2026 Lucide Icons and Contributors", "2026 Paulo V."]
+SPDX-License-Identifier = "ISC"
+
+[[annotations]]
+path = "src/plasma/desktoptheme/flexoki-rams/icons/*.svgz"
+precedence = "override"
+SPDX-FileCopyrightText = ["Breeze authors (KDE)", "2026 Lucide Icons and Contributors", "2026 Paulo V."]
+SPDX-License-Identifier = "LGPL-2.1-or-later AND ISC"
+
+[[annotations]]
+path = "src/fundos/**"
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Paulo V."
+SPDX-License-Identifier = "LGPL-2.1-or-later"
+
+[[annotations]]
+path = "src/sddm/**"
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Paulo V."
+SPDX-License-Identifier = "LGPL-2.1-or-later"
+
+[[annotations]]
+path = "src/sddm/flexoki-rams/icones/*.svg"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Lucide Icons and Contributors"
+SPDX-License-Identifier = "ISC"
+
+[[annotations]]
+path = "src/cursores/WhiteSur-cursors/**"
+precedence = "override"
+SPDX-FileCopyrightText = "Vince Liuice (WhiteSur cursors)"
+SPDX-License-Identifier = "GPL-3.0-only"

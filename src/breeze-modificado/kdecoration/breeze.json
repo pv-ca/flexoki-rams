@@ -1,0 +1,16 @@
+{
+    "KPlugin": {
+        "Description": "Window decoration for Flexoki-Rams, a modified Breeze",
+        "EnabledByDefault": true,
+        "Name": "Flexoki-Rams"
+    },
+    "X-KDE-ConfigModule": "kcm_flexokiramsdecoration",
+    "org.kde.kdecoration3": {
+        "blur": false,
+        "recommendedBorderSize": "None",
+        "styles": [
+            "shadow",
+            "titled"
+        ]
+    }
+}

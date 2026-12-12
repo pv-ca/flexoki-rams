@@ -1,0 +1,205 @@
+#!/usr/bin/env bash
+# Install Flexoki-Rams for the current user only (~/.local, no sudo).
+# Copies packages with kpackagetool6; run again to upgrade.
+#   ./install.sh                       everything
+#   ./install.sh --sem-icones-de-apps  leave application icons (Dolphin, Konsole...) and folders to the icon theme you already use
+set -euo pipefail
+
+repo=$(cd "$(dirname "$0")" && pwd)
+data=${XDG_DATA_HOME:-$HOME/.local/share}
+
+app_icons=true
+for arg in "$@"; do
+    case $arg in
+        --sem-icones-de-apps) app_icons=false ;;
+        *) echo "usage: $0 [--sem-icones-de-apps]" >&2; exit 2 ;;
+    esac
+done
+
+refuse_symlink() {
+    if [ -L "$1" ]; then
+        echo "error: $1 is a symlink (development link); remove it first" >&2
+        exit 1
+    fi
+}
+
+refuse_unregistered() { # installed dir
+    refuse_symlink "$1"
+    # kpackagetool6 -u fails on a copy whose metadata lacks KPackageStructure (pre-installer copies).
+    if [ -d "$1" ] && ! grep -q '"KPackageStructure"' "$1/metadata.json" 2>/dev/null; then
+        echo "error: $1 is an old copy kpackagetool6 cannot upgrade; move it to the trash and run again:" >&2
+        echo "  gio trash '$1'" >&2
+        exit 1
+    fi
+}
+
+install_package() { # type, source dir, installed dir
+    if [ -d "$3" ]; then
+        kpackagetool6 -t "$1" -u "$2"
+    else
+        kpackagetool6 -t "$1" -i "$2"
+    fi
+}
+
+# Check every target before installing anything, so a refusal leaves no partial install.
+for scheme in "$repo"/src/color-schemes/FlexokiRams*.colors; do
+    refuse_symlink "$data/color-schemes/$(basename "$scheme")"
+done
+for scheme in "$repo"/src/konsole/FlexokiRams*.colorscheme; do
+    refuse_symlink "$data/konsole/$(basename "$scheme")"
+done
+refuse_unregistered "$data/plasma/desktoptheme/flexoki-rams"
+for pkg in "$repo"/src/plasma/look-and-feel/org.pvca.flexoki-rams-*.desktop; do
+    refuse_unregistered "$data/plasma/look-and-feel/$(basename "$pkg")"
+done
+refuse_unregistered "$data/plasma/plasmoids/org.pvca.flexokidock"
+
+# Keep the settings this installer, and the Global Themes applied afterwards, rewrite. Only after the checks
+# above, so a refusal leaves nothing behind. Restore by copying the files back into ~/.config.
+config=${XDG_CONFIG_HOME:-$HOME/.config}
+backup=$(mktemp -d "$HOME/tema-backup-$(date +%Y%m%d-%H%M%S)-XXXX") # a second run in the same second gets its own folder
+mkdir -p "$data/flexoki-rams"
+for f in kdeglobals kwinrc kcminputrc plasmarc plasma-org.kde.plasma.desktop-appletsrc; do
+    [ -f "$config/$f" ] && cp -p "$config/$f" "$backup/"
+done
+for v in 3 4; do # GTK settings: only gtk.css is rewritten (one import line is added)
+    if [ -f "$config/gtk-$v.0/gtk.css" ]; then
+        mkdir -p "$backup/gtk-$v.0"
+        cp -p "$config/gtk-$v.0/gtk.css" "$backup/gtk-$v.0/"
+    fi
+done
+# A run that finds the settings as the previous run left them would only add another identical folder: reuse that one.
+prev=
+for p in "$HOME"/tema-backup-*/; do [ "${p%/}" = "$backup" ] || prev=${p%/}; done
+if [ -d "$prev" ] && diff -rq "$prev" "$backup" > /dev/null; then
+    rm -r -- "$backup"
+    backup=$prev
+fi
+# The pointer keeps the FIRST backup (later runs back up settings this installer already changed), unless the user
+# deleted that folder: then the newest one is the best that is left.
+[ -d "$(cat "$data/flexoki-rams/backup-original" 2>/dev/null)" ] || echo "$backup" > "$data/flexoki-rams/backup-original"
+echo "backed up your current settings to $backup (your original ones: $(cat "$data/flexoki-rams/backup-original"))"
+
+mkdir -p "$repo/build"
+# Window decoration and application style (modified Breeze), built for this user into ~/.local.
+# KWin and apps find plugins there only through QT_PLUGIN_PATH, set from the next login.
+prefix=$HOME/.local
+have_breeze=false
+if "$repo/scripts/compilar-breeze.sh" "$prefix"; then
+    have_breeze=true
+    install -Dm644 "$repo/build/breeze/install_manifest.txt" "$data/flexoki-rams/breeze-manifest.txt"
+    install -Dm755 "$repo/scripts/versao-das-dependencias.sh" "$data/flexoki-rams/versao-das-dependencias.sh"
+    "$data/flexoki-rams/versao-das-dependencias.sh" > "$data/flexoki-rams/breeze-versoes"
+    rm -f -- "$data/flexoki-rams/breeze-plasma-version" # replaced by breeze-versoes
+    install -Dm644 /dev/stdin "${XDG_CONFIG_HOME:-$HOME/.config}/plasma-workspace/env/flexoki-rams.sh" <<EOF
+# Installed by Flexoki-Rams install.sh: lets KWin and apps find its decoration and style.
+export QT_PLUGIN_PATH="$prefix/lib64/plugins\${QT_PLUGIN_PATH:+:\$QT_PLUGIN_PATH}"
+EOF
+    echo "installed the window decoration and application style (active after logging in again)"
+else
+    echo "warning: window decoration and application style skipped: building them failed (see src/breeze-modificado/README.md); the Global Themes keep Breeze's" >&2
+fi
+
+install_package Plasma/Theme "$repo/src/plasma/desktoptheme/flexoki-rams" \
+    "$data/plasma/desktoptheme/flexoki-rams"
+
+# Without the built decoration and style, the Global Themes must not select them.
+for pkg in "$repo"/src/plasma/look-and-feel/org.pvca.flexoki-rams-*.desktop; do
+    src=$pkg
+    if ! $have_breeze; then
+        src=$repo/build/$(basename "$pkg")
+        rm -rf "${src:?}"
+        cp -r "$pkg" "$src"
+        sed -i 's/^widgetStyle=FlexokiRams$/widgetStyle=Breeze/; s/^library=org.pvca.flexokirams$/library=org.kde.breeze/; s/^theme=FlexokiRams$/theme=Breeze/' "$src/contents/defaults"
+    fi
+    install_package Plasma/LookAndFeel "$src" "$data/plasma/look-and-feel/$(basename "$pkg")"
+done
+
+for scheme in "$repo"/src/color-schemes/FlexokiRams*.colors; do
+    install -Dm644 "$scheme" "$data/color-schemes/$(basename "$scheme")"
+    echo "installed $data/color-schemes/$(basename "$scheme")"
+done
+# Symbolic icons (Lucide, adapted to Flexoki). The theme falls back to the icon theme the user had, so their app
+# icons stay; Breeze covers the rest.
+icons=$data/icons/flexoki-rams
+current=$(kreadconfig6 --file kdeglobals --group Icons --key Theme)
+case $current in "" | flexoki-rams) current=$(kreadconfig6 --file kdeglobals --group Icons --key FlexokiRamsInherits) ;; esac
+rm -rf "${icons:?}"
+mkdir -p "$data/icons"
+cp -r "$repo/src/icons/flexoki-rams" "$icons"
+sed -i "s/^Inherits=breeze,hicolor$/Inherits=${current:+$current,}breeze,hicolor/" "$icons/index.theme"
+if ! $app_icons; then
+    # Drop the app tiles and the blue folders, with their index.theme entries: the Inherits line above then serves these
+    # names from the user's theme. The folder line twins are not app icons: keep them under places (symbols stay ours).
+    mv "$icons"/apps-symbolic/scalable/folder-*-symbolic.svg "$icons"/apps-symbolic/scalable/inode-directory-symbolic.svg "$icons/places/scalable/"
+    rm -rf "${icons:?}/apps" "${icons:?}/apps-symbolic" "${icons:?}/places-color"
+    sed -i 's|,apps/scalable||; s|,apps-symbolic/scalable||; s|,places-color/scalable||; /^\[apps\/scalable\]/,/^$/d; /^\[apps-symbolic\/scalable\]/,/^$/d; /^\[places-color\/scalable\]/,/^$/d' "$icons/index.theme"
+fi
+[ -n "$current" ] && kwriteconfig6 --file kdeglobals --group Icons --key FlexokiRamsInherits "$current"
+echo "installed $icons (over ${current:-breeze})"
+
+# Cursor: WhiteSur, as on Paulo's desktop. A copy installed by someone else is left alone.
+cursor=$data/icons/WhiteSur-cursors
+if { [ ! -e "$cursor" ] && [ ! -L "$cursor" ]; } || { [ ! -L "$cursor" ] && [ -f "$cursor/.flexoki-rams" ]; }; then
+    rm -rf "${cursor:?}"
+    cp -a "$repo/src/cursores/WhiteSur-cursors" "$cursor"
+    touch "$cursor/.flexoki-rams"
+    echo "installed $cursor"
+fi
+
+# Konsole color schemes, picked per profile in Konsole (Edit Profile > Appearance).
+for scheme in "$repo"/src/konsole/FlexokiRams*.colorscheme; do
+    install -Dm644 "$scheme" "$data/konsole/$(basename "$scheme")"
+    echo "installed $data/konsole/$(basename "$scheme")"
+done
+
+# GTK: libadwaita (GTK 4) apps take their colors from the active KDE color scheme and the shape from this file.
+# kde-gtk-config owns gtk.css (it writes the colors.css import); we only add our import after it, once.
+# shortcut: if a later KDE color change rewrites gtk.css without our line, run install.sh again.
+for v in 3 4; do
+    gtk=$config/gtk-$v.0
+    mkdir -p "$gtk"
+    install -m644 "$repo/src/gtk/flexoki-rams.css" "$gtk/flexoki-rams.css"
+    [ -f "$gtk/gtk.css" ] || echo "@import 'colors.css';" > "$gtk/gtk.css"
+    if ! grep -qxF "@import 'flexoki-rams.css';" "$gtk/gtk.css"; then
+        [ -z "$(tail -c1 "$gtk/gtk.css")" ] || echo >> "$gtk/gtk.css" # kde-gtk-config writes no final newline
+        echo "@import 'flexoki-rams.css';" >> "$gtk/gtk.css"
+    fi
+done
+echo "installed the GTK 3 and GTK 4 style in $config/gtk-{3,4}.0"
+
+# The dock needs its compiled backend; without build tools the theme still installs.
+stage=$repo/build/dock-package
+rm -rf "${stage:?}"
+mkdir -p "$repo/build"
+cp -r "$repo/src/plasma/plasmoids/org.pvca.flexokidock" "$stage"
+rm -rf "${stage:?}/native"
+if "$repo/scripts/compilar-dock.sh" "$stage/contents/ui/backend"; then
+    install_package Plasma/Applet "$stage" "$data/plasma/plasmoids/org.pvca.flexokidock"
+else
+    echo "warning: dock skipped: building its backend failed (see src/plasma/plasmoids/org.pvca.flexokidock/README.md for build dependencies)" >&2
+fi
+
+
+# Plasma upgrades can break the compiled dock, decoration and style; warn at login when the version changed.
+# The check is a script so the .desktop Exec line needs no shell quoting.
+check=$data/flexoki-rams/verificar-dock.sh
+install -Dm755 "$repo/scripts/verificar-dock-no-login.sh" "$check"
+install -Dm644 /dev/stdin "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/flexoki-rams-dock-check.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Flexoki-Rams dock check
+Exec="$check"
+X-KDE-autostart-phase=2
+NoDisplay=true
+EOF
+
+# The Quick Settings "Dark mode" switch and day/night switching use this pair (default: Breeze).
+kwriteconfig6 --file kdeglobals --group KDE --key DefaultLightLookAndFeel org.pvca.flexoki-rams-light.desktop
+kwriteconfig6 --file kdeglobals --group KDE --key DefaultDarkLookAndFeel org.pvca.flexoki-rams-dark.desktop
+echo "set the light/dark switch to Flexoki-Rams Light/Dark"
+
+echo
+echo "Log out and back in once, so the new window decoration and style can load, then apply with:"
+echo "  plasma-apply-lookandfeel -a org.pvca.flexoki-rams-dark.desktop"
+echo "  plasma-apply-lookandfeel -a org.pvca.flexoki-rams-light.desktop"

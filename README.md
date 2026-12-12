@@ -1,83 +1,186 @@
-# Flexoki-Rams
+<h1 align="center">Flexoki-Rams</h1>
 
-I started Flexoki-Rams because I wanted a modern, elegant KDE desktop that stayed responsive without sacrificing performance. The dock, panels and everyday controls should feel consistent, and animations should remain smooth with as little CPU and memory overhead as possible.
+<p align="center">
+  <strong>A calm, warm KDE Plasma 6 theme: Flexoki colors, Rams restraint, built on Breeze.</strong><br>
+  Dark and light. Window decoration, application style, GTK, icons and cursor included.
+</p>
 
-The project is being built on Breeze, using native KDE and Qt components as its foundation. Other KDE themes, including [WhiteSur](https://github.com/vinceliuice/WhiteSur-kde), [MacSonoma](https://github.com/vinceliuice/MacSonoma-kde) and [MacTahoe](https://github.com/vinceliuice/MacTahoe-kde), inform the visual direction. [Klassy](https://github.com/paulmcauley/klassy) is a technical reference for extending Breeze.
+<p align="center">
+  <img alt="Plasma 6.8" src="https://img.shields.io/badge/Plasma-6.8-4385BE?style=flat-square&labelColor=1C1B1A">
+  <img alt="Tested on Fedora 44" src="https://img.shields.io/badge/tested_on-Fedora_44-4385BE?style=flat-square&labelColor=1C1B1A">
+  <img alt="License: LGPL-2.1-or-later" src="https://img.shields.io/badge/license-LGPL--2.1--or--later-879A39?style=flat-square&labelColor=1C1B1A">
+  <img alt="Status: early" src="https://img.shields.io/badge/status-early-D0A215?style=flat-square&labelColor=1C1B1A">
+</p>
 
-> **Status: early development.** This repository currently contains the project structure and development documentation. There is no installable release yet, and performance targets have not been benchmarked.
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#what-you-get">What you get</a> ·
+  <a href="#colors">Colors</a> ·
+  <a href="#how-it-is-checked">How it is checked</a> ·
+  <a href="#faq">FAQ</a> ·
+  <a href="docs/">Docs</a>
+</p>
 
-## Why Flexoki-Rams?
+<p align="center">
+  <img src="assets/readme/hero.png" alt="Dolphin with Flexoki-Rams, dark on the left and light on the right" width="100%">
+</p>
+<p align="center"><sub>Real Dolphin windows with the theme applied, captured in a headless KWin and placed over the project's own wallpapers. The headless session has no panel or dock, so this is not a full desktop screenshot yet.</sub></p>
 
-Flexoki comes from the [Flexoki color scheme](https://github.com/kepano/flexoki), whose colors are inspired by printing inks and warm shades of paper. That palette gives the theme its color identity.
+## Why
 
-Rams refers to [Dieter Rams and his principles of good design](https://www.vitsoe.com/us/about/good-design). His emphasis on usefulness, clarity and care for the details guides the interface: readable controls, deliberate spacing and decoration that leaves room for the work on screen. I want the same restraint to shape how the theme uses system resources.
+Most dark themes are a grey with a bright accent. [Flexoki](https://github.com/kepano/flexoki) is different: its colors come from printing inks and warm paper, so the greys lean yellow, the accents are muted, and long reading does not tire the eye. Flexoki-Rams brings that palette to the whole Plasma desktop and then applies [Dieter Rams's](https://www.vitsoe.com/us/about/good-design) rule of thumb: as little design as possible.
 
-## Design goals
-
-- Consistent materials across the top panel, dock, menus and popups in both light and dark variants.
-- Rounded shapes, clear hierarchy, readable states and contained hover highlights.
-- A dedicated icon family with consistent application-tile geometry.
-- Independent dock height, icon size and hover magnification settings.
-- Smooth, finite animations and a coherent reduced-effects appearance.
-- Reuse of Breeze and KDE/Qt components, with small, focused customizations.
-- Preservation of the user's layout, pinned applications and preferences.
-
-## Architecture
-
-| Component | Responsibility |
+| Principle | What it became here |
 |---|---|
-| Global Theme / Look and Feel | Select the tested appearance components |
-| Plasma Style | Shell surfaces, borders, selections and related SVG elements |
-| Color scheme | Semantic Flexoki colors and interaction states |
-| Icon theme | Application icons, places, actions, devices, status and emblems |
-| Dock widget | Magnification, sizing and live configuration preview |
-| KWin integration | Small behavior components where necessary |
+| Good design is unobtrusive | Scroll bars are a 4 px flat handle with no separator line. Dolphin's address bar has no box. |
+| Good design is thorough, down to the last detail | Corners are concentric: windows, panels and popups are 12 px, controls inside them are 6 px. |
+| Good design is honest | Every color is a real Flexoki value, measured and documented ([color analysis](docs/CORES.md)). Nothing here claims more than it was tested for. |
+| Good design is as little design as possible | Depth comes from even steps of lightness, not shadows or gradients. |
+| Good design is long-lasting | It stays close to Breeze's code, so a Plasma update asks for a rebuild and little else; a login warning tells you when. |
 
-Breeze is the foundation. Missing Plasma Style artwork can use its native fallback. Application styling and window decoration will reuse Breeze wherever it meets the approved design.
+## What you get
 
-## Light and dark variants
+| Part | What it is | Where |
+|---|---|---|
+| **Color schemes** | Flexoki Dark and Light, with every text color checked for contrast | `src/color-schemes/` |
+| **Application style** | A fork of Breeze 6.8.2 (`FlexokiRams`): 6 px controls, thin flat scroll bars, borderless address bar | `src/breeze-modificado/` |
+| **Window decoration** | 12 px corners, thin monochrome buttons, title on the left, a soft circle on hover (red for close) | `src/breeze-modificado/` |
+| **Plasma Style** | Panels, popups and tooltips with 12 px frames; follows the active color scheme | `src/plasma/desktoptheme/` |
+| **Global Themes** | `flexoki-rams-dark` and `flexoki-rams-light`: one click applies all of the above | `src/plasma/look-and-feel/` |
+| **GTK** | GTK 4 (libadwaita) takes the active scheme's colors; GTK 3 follows through Breeze-GTK | `src/gtk/` |
+| **Icons** | Symbolic icons from [Lucide](https://lucide.dev), recolored, plus tiles for the KDE apps and Flexoki folders; falls back to the icon theme you already use | `src/icons/` |
+| **Cursor** | [WhiteSur](https://github.com/vinceliuice/WhiteSur-cursors), 24 px | `src/cursores/` |
+| **Dock** | A floating dock that follows the color scheme, with a running-app dot and hover magnification, optional | `src/plasma/plasmoids/` |
+| **Wallpapers** | Two generated from the palette alone, no photos | `src/fundos/` |
+| **Konsole schemes** | Dark and light | `src/konsole/` |
+| **Login screen** | An SDDM theme, optional and separate (needs `sudo`) | `src/sddm/` |
 
-Both variants are planned for the first usable release. Flexoki-Rams Light will use the palette's warm paper tones, while Flexoki-Rams Dark will use its dark backgrounds. They will share the same icon geometry, spacing and behavior, with colors and contrast reviewed for each variant.
+<p align="center">
+  <img src="assets/readme/estados-dark.png" alt="Widgets in normal, hover, focus and disabled states: Flexoki-Rams on the left, Breeze on the right" width="100%">
+</p>
+<p align="center"><sub>Every widget in four states, Flexoki-Rams (left four columns) against Breeze (right four), drawn off-screen by <code>tests/estados-do-estilo.py</code>. The light version is <a href="assets/readme/estados-light.png">here</a>.</sub></p>
 
-The installer will let users choose light, dark or both. Switching appearance should preserve pinned applications, dock sizing and the desktop layout. Automatic switching is not part of the initial scope.
+<p align="center">
+  <img src="assets/readme/gtk-antes-depois.png" alt="A libadwaita window before (Adwaita grey) and after (Flexoki)" width="70%">
+</p>
+<p align="center"><sub>A GTK 4 window before and after. Pill and circular buttons keep their round shape; ordinary buttons take the 6 px corner.</sub></p>
 
-## Installation
+## Install
 
-Installation is being designed around a single script, following the simple download-and-install approach of [MacTahoe GTK](https://github.com/vinceliuice/MacTahoe-gtk-theme), adapted to KDE Plasma.
+**Requirements.** KDE Plasma 6 (developed on 6.8.2). Checked only on Fedora 44, in headless Wayland sessions; it has not been installed on a daily-use desktop yet. The decoration and style are compiled from source, so you need the Breeze build dependencies once:
 
-The planned flow is to download a release or clone this repository, run `install.sh`, and choose light, dark or both variants. Installation will default to the current user's theme directories, check required dependencies and provide an uninstall option. Applying appearance will remain separate from replacing the desktop layout.
-
-The installer is not implemented yet. Ready-to-run commands and supported distribution instructions will accompany the first installable release. See the [installation plan](docs/INSTALLATION.md).
-
-## Repository layout
-
-```text
-src/
-  icons/PVCA-Flexoki-Rams/
-  color-schemes/
-  plasma/
-    desktoptheme/flexoki-rams/
-    look-and-feel/org.pvca.flexoki-rams.desktop/
-    plasmoids/org.pvca.flexokidock/
-  kwin/
-docs/                  design, development and compatibility notes
-assets/previews/       reviewed screenshots and presentation assets
-scripts/               future build, packaging and validation tools
-tests/                 future behavior and integration tests
+```bash
+sudo dnf builddep plasma-breeze
 ```
 
-## Development
+(That pulls a few Qt 5 packages the fork does not use; the Qt 6 and KDE Frameworks 6 ones are what it needs.) The dock needs more build packages, listed in [its README](src/plasma/plasmoids/org.pvca.flexokidock/README.md); without them `install.sh` skips the dock and says so.
 
-Start with the [design direction](docs/DESIGN.md), [development guide](docs/DEVELOPMENT.md) and [roadmap](docs/ROADMAP.md). The [icon standard](docs/ICON-STANDARD.md) defines the initial application-tile geometry.
+**Install for your user** (no `sudo`, everything goes under `~/.local` and `~/.config`):
 
-QML provides interfaces and motion; C++/Qt is reserved for focused native components. SVG, PNG, JSON and KDE configuration files provide artwork and package data. Build and authoring tools will not be required as resident processes merely to use the theme.
+```bash
+git clone https://github.com/pv-ca/flexoki-rams.git
+cd flexoki-rams
+./install.sh
+```
 
-See [compatibility](docs/COMPATIBILITY.md), [official references](docs/REFERENCES.md) and [licensing status](docs/LICENSING.md). Installation instructions and a tested-version matrix will be added with the first usable package.
+Log out and back in once so Qt and KWin can find the compiled plugins, then apply a variant:
 
-## Performance
+```bash
+plasma-apply-lookandfeel -a org.pvca.flexoki-rams-dark.desktop    # or ...-light.desktop
+```
 
-Low overhead is a design requirement, not a result already established. Releases should compare idle CPU and memory, sustained dock hover, popup interaction, startup and retained memory against an equivalent Breeze baseline. GPU and frame-time costs are part of that comparison.
+`install.sh` also points Quick Settings' dark-mode switch at the two variants.
+
+**Applying a Global Theme sets:** the color scheme, the Plasma Style, the `FlexokiRams` application style, the `FlexokiRams` window decoration, the `flexoki-rams` icon theme (which inherits the one you use now) and the WhiteSur cursor. It does not change fonts, and it does not touch your panels unless you ask to reset the layout (`plasma-apply-lookandfeel --resetLayout`).
+
+**Safety.** Before changing anything, `install.sh` copies `kdeglobals`, `kwinrc`, `kcminputrc`, `plasmarc`, the panel layout and the GTK `gtk.css` files to `~/tema-backup-<date>-<id>/`, and keeps a pointer to your first backup. It refuses to overwrite a development symlink. If the build fails, the Global Themes still install and keep Breeze's decoration and style.
+
+**Uninstall:**
+
+```bash
+./uninstall.sh
+```
+
+It switches back to the matching Breeze parts first, restores your icon theme, removes only what `install.sh` installed (plus our one line in each `gtk.css`), and prints where your original settings are.
+
+**Optional login screen** (system-wide, replaces Plasma Login with SDDM, takes effect at the next boot):
+
+```bash
+sudo scripts/instalar-tela-de-login.sh            # sudo scripts/instalar-tela-de-login.sh --remover goes back
+```
+
+More detail: [installation notes](docs/INSTALLATION.md).
+
+## Colors
+
+Both schemes use only Flexoki values. Dark is Flexoki Coeso with a few documented changes; light is built from the official light scale.
+
+<p align="center">
+  <img src="assets/readme/paleta-escura.png" alt="Flexoki-Rams Dark palette: window, button, text and accent colors with their hex values" width="86%"><br>
+  <img src="assets/readme/paleta-clara.png" alt="Flexoki-Rams Light palette" width="86%">
+</p>
+
+| | Dark | Light |
+|---|---|---|
+| Body text on the window | 12.0 : 1 | 18.6 : 1 |
+| Text on a selected row | 4.9 : 1 | 6.4 : 1 |
+| Secondary text on the window | 5.2 : 1 | 5.0 : 1 |
+| Focus ring on the window | 4.9 : 1 | 6.4 : 1 |
+
+Every text color of every KDE color group is at least 4.5 : 1 (secondary text 3 : 1), checked by [`tests/verificar-contraste.py`](tests/verificar-contraste.py). For comparison, Breeze Dark and Breeze Light fail the same check 140 times. The [color analysis](docs/CORES.md) goes further, in perceptual color space: surface steps, hue relationships, the APCA contrast model and color-blind simulation, with what was changed and what is still open.
+
+## GTK
+
+GTK apps get one CSS file, [`src/gtk/flexoki-rams.css`](src/gtk/flexoki-rams.css), imported from `~/.config/gtk-3.0/gtk.css` and `gtk-4.0/gtk.css` after the `colors.css` that KDE writes for the active scheme. It maps libadwaita's named colors to those, so GTK 4 apps follow Dark, Light and the switch between them. GTK 3's built-in Adwaita ignores named colors; GTK 3 follows through the Breeze GTK theme that KDE selects. If a KDE color change ever rewrites `gtk.css`, a login notification tells you to run `install.sh` again. Not covered: apps with their own CSS, and Flatpak apps (they do not read `~/.config` without access).
+
+## How it is checked
+
+Nothing here is trusted because it looks right. The checks run without a screen or a mouse, in headless sessions that never touch your real one:
+
+| Check | Proves |
+|---|---|
+| `tests/verificar-contraste.py` | text contrast of both schemes |
+| `tests/verificar-estilo.py` | Qt can create the `FlexokiRams` style (a bug once made every app fall back to Breeze) |
+| `tests/estados-do-estilo.py` | hover, focus and disabled draw differently from normal wherever Breeze does |
+| `tests/verificar-decoracao.sh` | the decoration loads in a headless KWin; a corrupt or missing plugin falls back to Breeze without crashing KWin |
+| `tests/verificar-gtk.sh` | libadwaita takes the scheme's colors through our CSS and keeps round buttons round |
+| `tests/verificar-instalacao.sh` | install twice and uninstall in a throwaway `HOME`: files, backups, settings round trip, nothing left behind |
+| `tests/verificar-aviso-de-versao.sh` | the login warning fires when Plasma, Qt, KDecoration or the GTK import changes |
+
+Details in [`tests/README.md`](tests/README.md). Every change also goes through a review by a model from another family and a code review, and the findings are applied.
+
+**Not verified yet,** and not claimed: use on a daily desktop (the installer has so far run only in throwaway homes and headless sessions), hover and tooltip feel, the dock's menus and magnification (they need a person at the mouse), performance against Breeze (the measurement script exists, [`docs/MEDICAO.md`](docs/MEDICAO.md), and has not been run), X11, other distributions, and a plugin that loads but crashes after a Plasma ABI change.
+
+## Updating Plasma
+
+The decoration and style are compiled against Plasma, Qt and KDecoration. When one of them updates, a notification at login says so; run `./install.sh` again, which rebuilds them. If you do not, nothing breaks: a plugin that no longer loads makes KWin use Breeze's decoration and Qt use the default style, which is what the headless test above checks. Details in [`src/breeze-modificado/README.md`](src/breeze-modificado/README.md).
+
+## FAQ
+
+**Will it rearrange my panels?** No. A plain apply keeps your layout. The floating dock layout is applied only if you reset the layout.
+
+**Does it need the dock?** No. The dock is optional; without it the theme still installs and the Global Themes use Breeze's icon task manager.
+
+**Why a fork of Breeze and not a Kvantum theme?** Kvantum is a separate rendering engine with a look of its own. A fork keeps every control Breeze draws and changes only what the design asks for ([list of changes](src/breeze-modificado/README.md#visual-changes)). The cost is the rebuild after Plasma updates, covered above.
+
+**Does it work with Qt 5 apps?** No. It is Qt 6 only.
+
+**Can I use only the colors?** Yes: copy `src/color-schemes/FlexokiRamsDark.colors` to `~/.local/share/color-schemes/` and run `plasma-apply-colorscheme FlexokiRamsDark`.
+
+**Are the status colors safe for color blindness?** Only partly. Red, yellow and green need the same lightness to pass contrast on both backgrounds, so hue alone separates them, and color blindness removes hue. That is true of every theme; applications need a second cue. See [the analysis](docs/CORES.md#limits-that-color-cannot-fix).
+
+## Roadmap
+
+The next steps are in [`docs/ROADMAP.md`](docs/ROADMAP.md): full-desktop previews, the performance baseline, checking the light GTK variant, and a first tagged release. Design decisions and their reasons are in [`docs/DESIGN.md`](docs/DESIGN.md).
 
 ## Contributing
 
-The project is currently establishing its assets and packaging. Discuss substantial changes before implementation. Keep native behavior, accessibility, scope and measured performance in view. Reused code and artwork must include their origin and license information.
+Open an issue before a large change. Keep native behavior, accessibility and measured performance in view, and keep what you add testable without a mouse where possible (see how in [`tests/README.md`](tests/README.md)). Reused code and artwork must carry their origin and license.
+
+## Credits
+
+[Flexoki](https://github.com/kepano/flexoki) by Steph Ango (MIT) · [Breeze](https://invent.kde.org/plasma/breeze) by the KDE Community · [Darkly](https://github.com/Bali10050/Darkly) as the reference for the scroll bars, the address bar and the window buttons · [Lucide](https://lucide.dev) (ISC) · [WhiteSur cursors](https://github.com/vinceliuice/WhiteSur-cursors) by Vince Liuice (GPL-3.0) · [PlasmaDock](https://github.com/tylerwagler/PlasmaDock) by Tyler Wagler and Victor Calles (the dock) · [Klassy](https://github.com/paulmcauley/klassy) as a technical reference for extending Breeze · [Dieter Rams](https://www.vitsoe.com/us/about/good-design).
+
+## License
+
+The project follows the [KDE Licensing Policy](https://community.kde.org/Policies/Licensing_Policy) and the [REUSE](https://reuse.software) specification: code and artwork `LGPL-2.1-or-later`, documentation `CC-BY-SA-4.0`. Derived parts keep their upstream license: the application style and decoration `GPL-2.0-or-later` (Breeze), the dock `GPL-2.0-or-later`, the cursor `GPL-3.0-only`, the icons `ISC`, the palette `MIT`. The per-component record is [`docs/LICENSING.md`](docs/LICENSING.md); texts are in [`LICENSES/`](LICENSES).

@@ -1,0 +1,17 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Paulo V."
+            }
+        ],
+        "Category": "",
+        "Description": "Breeze with Flexoki colors and calmer geometry (dark)",
+        "Id": "org.pvca.flexoki-rams-dark.desktop",
+        "License": "LGPL-2.1-or-later",
+        "Name": "Flexoki-Rams Dark",
+        "Version": "0.1.0",
+        "Website": "https://github.com/pv-ca/flexoki-rams"
+    }
+}
