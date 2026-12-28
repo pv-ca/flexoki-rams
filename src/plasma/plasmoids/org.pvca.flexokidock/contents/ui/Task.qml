@@ -170,6 +170,7 @@ PlasmaCore.ToolTipArea {
             task.forceActiveFocus(Qt.MouseFocusReason);
             task.updateMainItemBindings();
         } else {
+            task.focus = false; // or the keyboard's focus ring stays where the pointer was
             tasksRoot.toolTipOpenedByClick = null;
         }
     }

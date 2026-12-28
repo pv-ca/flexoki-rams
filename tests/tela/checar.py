@@ -417,9 +417,19 @@ def progress_is_a_thin_bar(variant):
 
 @check("foco-da-dock")
 def dock_shows_the_keyboard_focus(variant):
-    """Reaching the dock with the keyboard must show where the focus is."""
+    """Reaching the dock with the keyboard must show where the focus is; the pointer must leave no such ring behind."""
     import pyatspi
-    act("m", 700, 400, "s", 600)
+    ring_pixels = lambda pairs: sum(cores.wcag(a, b) >= LIMITS["contraste-de-elemento"] for a, b in pairs)
+    with dolphin(at=(60, 60, 700, 560)):
+        x, y, w, h = dock_rect("Dolphin")
+        act("m", 700, 400, "s", 600)
+        before = photo("CaptureWorkspace")
+        # two clicks: minimize and back, so the app's own mark ends as it began
+        act("m", x + w // 2, y + h // 2, "s", 400, "c", LEFT, "s", 900, "c", LEFT, "s", 900, "m", 700, 400, "s", 900)
+        after = photo("CaptureWorkspace")
+        left = ring_pixels(changed(before, after, dock_rect("Dolphin"))[1])
+        if left >= LIMITS["pixels-do-foco"]:
+            return [(f"o mouse saiu da dock e deixou {left} px de destaque no ícone", after)]
     before = photo("CaptureWorkspace")
     half = before.height // 2
     for _ in range(12):
@@ -432,7 +442,7 @@ def dock_shows_the_keyboard_focus(variant):
     after = photo("CaptureWorkspace")
     act("k", ESC, "s", 300)
     _, pairs = changed(before, after, focused[0])
-    seen = sum(cores.wcag(a, b) >= LIMITS["contraste-de-elemento"] for a, b in pairs)
+    seen = ring_pixels(pairs)
     if seen < LIMITS["pixels-do-foco"]:
         return [(f"só {seen} px do destaque têm contraste de {LIMITS['contraste-de-elemento']}:1", after)]
     return []
