@@ -136,3 +136,9 @@ path = "src/cursores/WhiteSur-cursors/**"
 precedence = "override"
 SPDX-FileCopyrightText = "Vince Liuice (WhiteSur cursors)"
 SPDX-License-Identifier = "GPL-3.0-only"
+
+[[annotations]]
+path = ["src/plasma/plasmoids/org.pvca.flexokiappname/**", "src/plasma/layout-templates/**"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Paulo V."
+SPDX-License-Identifier = "LGPL-2.1-or-later"

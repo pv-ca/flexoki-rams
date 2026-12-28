@@ -350,6 +350,17 @@ def draw_plates():
     return len(settings), len(devices), len(emblems)
 
 
+def start_marks():
+    """The launcher's own marks: solid shapes, where the Plasma logo's loose dots looked cut off at the screen's corner.
+    The squares are the layout's; the disc is there for whoever picks it in the launcher's settings."""
+    squares = "".join(f'<rect x="{x}" y="{y}" width="7.5" height="7.5" rx="2"/>' for x in (2.5, 12) for y in (2.5, 12))
+    for name, shapes in (("start-here-flexoki-rams", squares), ("start-here-flexoki-rams-circle", '<circle cx="11" cy="11" r="8"/>')):
+        with open(os.path.join(THEME, "actions/scalable", f"{name}-symbolic.svg"), "w") as svg:
+            svg.write('<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22"><defs><style id="current-color-scheme">'
+                      '.ColorScheme-Text{color:#CECDC3;}</style></defs><g class="ColorScheme-Text" fill="currentColor">'
+                      f'{shapes}</g></svg>\n')
+
+
 def symbolic_twin(name):
     return line_icon(glyph(name))
 
@@ -406,6 +417,7 @@ def main():
     folders = draw_special_folders(places, small, twins)
     types = draw_file_types()
     settings, devices, emblems = draw_plates()
+    start_marks()
     patch_index()
     print(f"wrote {folders} folder names, {types} file type names in {len(FAMILIES)} families, {settings} settings, {devices} device and {emblems} emblem names and {len(SYMBOLIC_TWINS)} symbolic twins")
 

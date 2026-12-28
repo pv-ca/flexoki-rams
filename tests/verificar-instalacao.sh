@@ -151,6 +151,10 @@ done
 for pair in preferences-desktop-mouse:preferences-color computer:devices-color emblem-error:emblems document-save:actions; do
     [[ "$(QT_QPA_PLATFORM=offscreen kiconfinder6 "${pair%:*}" 2> /dev/null)" = */flexoki-rams/"${pair#*:}"/* ]] && ok "${pair%:*} comes from ${pair#*:}" || bad "${pair%:*} does not come from ${pair#*:}"
 done
+for dir in plasmoids/org.pvca.flexokiappname layout-templates/org.pvca.flexokirams.islands; do
+    [ -f "$d/plasma/$dir/metadata.json" ] && ok "installed $dir" || bad "install.sh did not install $dir"
+done
+[[ "$(QT_QPA_PLATFORM=offscreen kiconfinder6 start-here-flexoki-rams-symbolic 2> /dev/null)" = */flexoki-rams/actions/* ]] && ok "the launcher mark is the theme's" || bad "the launcher mark does not come from the theme"
 # A dark desktop that drops the app icons must not stay on the theme that goes away with them.
 kwriteconfig6 --file kdeglobals --group Icons --key Theme flexoki-rams-dark
 "$repo/install.sh" --sem-icones-de-apps >> "$log" 2>&1 || bad "install.sh --sem-icones-de-apps failed on a dark desktop"

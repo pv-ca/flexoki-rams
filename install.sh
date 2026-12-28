@@ -57,6 +57,8 @@ for pkg in "$repo"/src/plasma/look-and-feel/org.pvca.flexoki-rams-*.desktop; do
     refuse_unregistered "$data/plasma/look-and-feel/$(basename "$pkg")"
 done
 refuse_unregistered "$data/plasma/plasmoids/org.pvca.flexokidock"
+refuse_unregistered "$data/plasma/plasmoids/org.pvca.flexokiappname"
+refuse_unregistered "$data/plasma/layout-templates/org.pvca.flexokirams.islands"
 
 # Keep the settings this installer, and the Global Themes applied afterwards, rewrite. Only after the checks
 # above, so a refusal leaves nothing behind. Restore by copying the files back into ~/.config.
@@ -252,6 +254,10 @@ for v in 3 4; do
     fi
 done
 echo "installed the GTK 3 and GTK 4 style in $config/gtk-{3,4}.0"
+
+# The top bar's app name, and the two-island bar offered under "Add Panel".
+install_package Plasma/Applet "$repo/src/plasma/plasmoids/org.pvca.flexokiappname" "$data/plasma/plasmoids/org.pvca.flexokiappname"
+install_package Plasma/LayoutTemplate "$repo/src/plasma/layout-templates/org.pvca.flexokirams.islands" "$data/plasma/layout-templates/org.pvca.flexokirams.islands"
 
 # The dock needs its compiled backend; without build tools the theme still installs.
 stage=$repo/build/dock-package

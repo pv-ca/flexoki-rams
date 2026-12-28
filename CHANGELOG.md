@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A new top bar in the Global Themes' layout: a little taller and translucent, the theme's own launcher mark away from the screen's corner, the active app's name beside its menu, and more room between the tray icons. "Add Panel" offers a two-island version, and the launcher can use a disc instead of the squares. Reset the layout to get it; applying the theme alone does not touch your panels.
 - KDE's own task manager follows the theme: the active app has a faint rounded plate and an accent dash, an open one a short neutral mark, instead of Breeze's square tiles. The dock is unchanged.
 - Add a window frame made of files only (`src/kwin/aurorae`, light and dark), for the planned edition that needs no compiling. `install.sh` does not install it yet.
 - Fix what the 2026-12-27 design review found on the desktop; `tests/verificar-tela.sh` accuses each defect on the version before and checks both variants:

@@ -167,7 +167,13 @@ The decoration and style are compiled against Plasma, Qt and KDecoration. When o
 
 ## FAQ
 
-**Will it rearrange my panels?** No. A plain apply keeps your layout. The floating dock layout is applied only if you reset the layout.
+**Will it rearrange my panels?** No. A plain apply keeps your layout. The top bar and floating dock layout is applied only if you reset the layout.
+
+**Can I have the top bar another way?** Yes, from Plasma's own windows:
+
+- **Floating:** right-click the bar, **Show Panel Configuration**, turn **Floating** on.
+- **Two islands:** right-click the desktop, **Add Panel**, **Flexoki-Rams: two-island top bar**; then remove the old top bar.
+- **A disc instead of the four squares:** right-click the launcher, **Configure**, choose the icon and search for `flexoki`.
 
 **Does it need the dock?** No. The dock is optional; without it the theme still installs and the Global Themes use Breeze's icon task manager.
 

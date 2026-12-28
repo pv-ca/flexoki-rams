@@ -1,0 +1,16 @@
+{
+  "KPackageStructure": "Plasma/LayoutTemplate",
+  "KPlugin": {
+    "Authors": [{ "Name": "Paulo V." }],
+    "Description": "Two floating pieces at the top: launcher and menu on the left, tray and clock on the right",
+    "Description[pt_BR]": "Duas peças flutuantes no topo: início e menu à esquerda, bandeja e relógio à direita",
+    "EnabledByDefault": true,
+    "Id": "org.pvca.flexokirams.islands",
+    "License": "LGPL-2.1-or-later",
+    "Name": "Flexoki-Rams: two-island top bar",
+    "Name[pt_BR]": "Flexoki-Rams: barra em duas ilhas",
+    "Version": "1.0"
+  },
+  "X-Plasma-ContainmentCategories": ["panel"],
+  "X-Plasma-Shell": "plasmashell"
+}

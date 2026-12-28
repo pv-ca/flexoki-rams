@@ -71,7 +71,8 @@ done
 # pinned launchers are lost; fine for the shipped layout, where the dock is alone in its panel.
 apply gdbus call --session -d org.kde.plasmashell -o /PlasmaShell -m org.kde.PlasmaShell.evaluateScript \
     "panels().forEach(function (p) { p.widgets('org.pvca.flexokidock').forEach(function (w) {
-        w.remove(); p.addWidget('org.kde.plasma.icontasks'); p.height = 2 * Math.ceil(gridUnit * 2.5 / 2) }) })" >/dev/null
+        w.remove(); p.addWidget('org.kde.plasma.icontasks'); p.height = 2 * Math.ceil(gridUnit * 2.5 / 2) })
+        p.widgets('org.pvca.flexokiappname').forEach(function (w) { w.remove() }) })" >/dev/null
 
 remove_package() { # type, id, installed dir
     if [ -L "$3" ]; then
@@ -86,6 +87,8 @@ for id in org.pvca.flexoki-rams-dark.desktop org.pvca.flexoki-rams-light.desktop
 done
 remove_package Plasma/Theme flexoki-rams "$data/plasma/desktoptheme/flexoki-rams"
 remove_package Plasma/Applet org.pvca.flexokidock "$data/plasma/plasmoids/org.pvca.flexokidock"
+remove_package Plasma/Applet org.pvca.flexokiappname "$data/plasma/plasmoids/org.pvca.flexokiappname"
+remove_package Plasma/LayoutTemplate org.pvca.flexokirams.islands "$data/plasma/layout-templates/org.pvca.flexokirams.islands"
 # Decoration and style files, as CMake listed them when installing.
 manifest=$data/flexoki-rams/breeze-manifest.txt
 if [ -f "$manifest" ]; then

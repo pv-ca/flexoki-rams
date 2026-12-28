@@ -3,11 +3,21 @@
 var top = new Panel
 top.location = "top"
 top.floating = false // a flush bar, like a menu bar
-top.height = 2 * Math.ceil(gridUnit * 1.3 / 2) // 24 px at the default font, the height of macOS's menu bar
-top.addWidget("org.kde.plasma.kickoff")
+top.height = 2 * Math.ceil(gridUnit * 1.6 / 2) // 30 px at the default font: room around the marks
+top.opacity = "translucent"
+var margin = top.addWidget("org.kde.plasma.panelspacer") // the launcher must not sit on the screen's edge
+margin.currentConfigGroup = ["General"]
+margin.writeConfig("expanding", "false")
+margin.writeConfig("length", "8")
+var launcher = top.addWidget("org.kde.plasma.kickoff")
+launcher.currentConfigGroup = ["General"]
+launcher.writeConfig("icon", "start-here-flexoki-rams-symbolic") // other icon themes fall back to their start-here
+if (knownWidgetTypes.indexOf("org.pvca.flexokiappname") !== -1) top.addWidget("org.pvca.flexokiappname")
 top.addWidget("org.kde.plasma.appmenu")
 top.addWidget("org.kde.plasma.panelspacer")
-top.addWidget("org.kde.plasma.systemtray")
+var tray = top.addWidget("org.kde.plasma.systemtray")
+tray.currentConfigGroup = ["General"] // the tray is a containment: this lands in its own settings
+tray.writeConfig("iconSpacing", 6)
 // Like macOS: weekday, day and month beside the time, no year ("sex 20 nov 09:00").
 var clock = top.addWidget("org.kde.plasma.digitalclock")
 clock.currentConfigGroup = ["Appearance"]
@@ -15,6 +25,10 @@ clock.writeConfig("showDate", "true")
 clock.writeConfig("dateDisplayFormat", "BesideTime")
 clock.writeConfig("dateFormat", "custom")
 clock.writeConfig("customDateFormat", "ddd d MMM")
+clock.writeConfig("autoFontAndSize", "false") // else the text grows with the panel, past the menu's
+var font = ConfigFile("kdeglobals", "General").readEntry("font") // "Noto Sans,10,..."; nothing at the default
+clock.writeConfig("fontSize", String(parseInt(String(font).split(",")[1], 10) || 10))
+clock.writeConfig("fontWeight", "400")
 
 // Without the dock (build dependencies missing) fall back to Breeze's icon task manager.
 var hasDock = knownWidgetTypes.indexOf("org.pvca.flexokidock") !== -1
