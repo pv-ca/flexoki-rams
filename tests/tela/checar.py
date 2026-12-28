@@ -22,6 +22,7 @@ LIMITS = json.loads((HERE / "limites.json").read_text())
 CHECKS = {}
 LEFT, RIGHT = 272, 273
 ESC, TAB, META, ALT, P, DOWN = 1, 15, 125, 56, 25, 108
+BAR = 30  # the layout's top bar at the default font
 DOCK = "org.pvca.flexokidock"
 MENU_CATALOG = "plasma_applet_org.kde.plasma.taskmanager"
 
@@ -515,7 +516,7 @@ def calendar():
 
 def clock():
     """The clock: the last button of the top bar."""
-    return max((r for _, r in accessible("button") if 0 < r[1] < 4 and r[2] > 40 and r[3] < 40), key=lambda r: r[0])
+    return max((r for _, r in accessible("button") if 0 < r[1] < BAR // 2 and r[2] > 40 and r[3] < 40), key=lambda r: r[0])
 
 
 @check("busca-selecionada")
@@ -525,6 +526,23 @@ def search_shows_what_enter_opens(variant):
         plain_row = main_colors(image, rows[2])[0]
         share = ring(image, rows[0], plain_row)
         return [(f"só {share:.0%} do contorno da linha escolhida se destaca", image)] if share < LIMITS["contorno-da-selecao"] else []
+
+
+@check("nome-do-app")
+def top_bar_names_the_active_app(variant):
+    """The top bar shows the active window's application beside its menu, and nothing on the bare desktop."""
+    def named():
+        return [r for e, r in accessible("label") if e.name == "Dolphin" and r[1] < BAR and r[0] < 300]
+
+    found = []
+    with dolphin():
+        time.sleep(1.5)
+        if not named():
+            found.append(("o nome do aplicativo ativo não aparece na barra", photo("CaptureWorkspace")))
+    time.sleep(1.5)
+    if named():
+        found.append(("o nome continua na barra sem janela nenhuma", photo("CaptureWorkspace")))
+    return found
 
 
 @check("contorno-dos-popups")
@@ -540,7 +558,7 @@ def popups_end_somewhere(variant):
         time.sleep(1.5)
         image = photo("CaptureWorkspace")
         # The card is all that changes in the right half below the bar; on the left the text cursor blinks.
-        box, _ = changed(before, image, (image.width // 2, 24, image.width // 2, 200))
+        box, _ = changed(before, image, (image.width // 2, BAR, image.width // 2, 200))
         if not box:
             raise LookupError("no notification")
         contrast = outline(image, box, back, inside=14)
@@ -637,7 +655,7 @@ def places_symbols_can_be_read(variant):
 
 def image_y(image, y, h):
     """The launcher's footer is reported above the window; on the screen it closes the popup."""
-    return y + h // 2 if y > 0 else max(r[1] + r[3] for _, r in accessible("frame") if 400 < r[2] < 900) + y + 24
+    return y + h // 2 if y > 0 else max(r[1] + r[3] for _, r in accessible("frame") if 400 < r[2] < 900) + y + BAR
 
 
 @check("calendario")

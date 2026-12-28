@@ -37,7 +37,7 @@ PlasmoidItem {
     readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
     readonly property bool iconsOnly: true
 
-    // Single read point, so the live preview can return after the first release (DESIGN.md Q7).
+    // Single read point, so the live preview can return after the first release.
     function appearanceValue(key) {
         return Plasmoid.configuration[key];
     }

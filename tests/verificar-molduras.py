@@ -19,8 +19,8 @@ WANTED = re.compile(rf'\bid="((?:mask-|shadow-|thick-)?(?:{PARTS})|(?:shadow-|th
 
 
 # Row and open-icon files (scripts/gerar-itens.py) name their tiles by state or side: hover-topleft, south-active-tab-hint-top-margin.
-ITEM = re.compile(rf'\bid="((?:[a-z+]+-)+(?:{PARTS})|(?:[a-z]+-active-tab-)?hint-[a-z-]+)"')
-ITEM_FILES = {"widgets/viewitem.svgz", "widgets/tabbar.svgz"}
+ITEM = re.compile(rf'\bid="((?:[a-z+]+-)+(?:{PARTS})|(?:[a-z]+-)*hint-[a-z-]+)"')
+ITEM_FILES = {"widgets/viewitem.svgz", "widgets/tabbar.svgz", "widgets/tasks.svgz"}
 
 
 def ids(path):
@@ -42,6 +42,15 @@ for f in files:
         print(f"{rel}: a tile is stroked, draw the line as a filled shape")
         fail = 1
     missing = ids(ref) - ids(f)
+    if rel.as_posix() == "widgets/tasks.svgz":  # tiles wider than the margins: a prefix with no hint shrinks its icon
+        drawing = gzip.decompress(f.read_bytes()).decode()
+        for prefix in (t[:-8] for t in ids(f) if t.endswith("-topleft")):
+            # Breeze 6.8.2's margins (left and right, top and bottom); our dock reads them too.
+            across, along = (4, 4) if prefix == "normal" else (3, 4) if prefix.startswith(("east-", "west-")) else (4, 3)
+            for side, length, want in (("left", "width", across), ("right", "width", across), ("top", "height", along), ("bottom", "height", along)):
+                if not re.search(rf'id="{prefix}-hint-{side}-margin"[^>]* {length}="{want}"', drawing):
+                    print(f"{rel}: {prefix}-hint-{side}-margin is missing or is not {want} px")
+                    fail = 1
     if missing:
         print(f"{rel}: missing {' '.join(sorted(missing))}")
         fail = 1

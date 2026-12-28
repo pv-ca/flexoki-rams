@@ -1,0 +1,17 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Authors": [{ "Name": "Paulo V." }],
+    "Category": "Windows and Tasks",
+    "Description": "The name of the active application, beside its menu",
+    "Description[pt_BR]": "O nome do aplicativo ativo, ao lado do menu dele",
+    "EnabledByDefault": true,
+    "Icon": "preferences-system-windows",
+    "Id": "org.pvca.flexokiappname",
+    "License": "LGPL-2.1-or-later",
+    "Name": "Active app name",
+    "Name[pt_BR]": "Nome do aplicativo ativo",
+    "Version": "1.0"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

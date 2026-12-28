@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "aurorae",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Paulo V."
+            }
+        ],
+        "Id": "FlexokiRamsLight",
+        "Name": "Flexoki-Rams Light",
+        "License": "LGPL-2.1-or-later",
+        "Version": "0.1.0"
+    }
+}

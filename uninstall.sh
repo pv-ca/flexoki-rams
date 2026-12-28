@@ -53,6 +53,12 @@ for icons in "$data/icons/flexoki-rams" "$data/icons/flexoki-rams-dark"; do
     fi
 done
 
+wallpaper=$data/wallpapers/FlexokiRams
+if [ -d "$wallpaper" ] && [ ! -L "$wallpaper" ]; then
+    rm -r -- "$wallpaper"
+    echo "removed $wallpaper"
+fi
+
 # Give the light/dark switch back to Breeze, unless the user has since picked another pair.
 for key in DefaultLightLookAndFeel DefaultDarkLookAndFeel; do
     case $(kreadconfig6 --file kdeglobals --group KDE --key "$key") in
@@ -65,7 +71,8 @@ done
 # pinned launchers are lost; fine for the shipped layout, where the dock is alone in its panel.
 apply gdbus call --session -d org.kde.plasmashell -o /PlasmaShell -m org.kde.PlasmaShell.evaluateScript \
     "panels().forEach(function (p) { p.widgets('org.pvca.flexokidock').forEach(function (w) {
-        w.remove(); p.addWidget('org.kde.plasma.icontasks'); p.height = 2 * Math.ceil(gridUnit * 2.5 / 2) }) })" >/dev/null
+        w.remove(); p.addWidget('org.kde.plasma.icontasks'); p.height = 2 * Math.ceil(gridUnit * 2.5 / 2) })
+        p.widgets('org.pvca.flexokiappname').forEach(function (w) { w.remove() }) })" >/dev/null
 
 remove_package() { # type, id, installed dir
     if [ -L "$3" ]; then
@@ -80,6 +87,8 @@ for id in org.pvca.flexoki-rams-dark.desktop org.pvca.flexoki-rams-light.desktop
 done
 remove_package Plasma/Theme flexoki-rams "$data/plasma/desktoptheme/flexoki-rams"
 remove_package Plasma/Applet org.pvca.flexokidock "$data/plasma/plasmoids/org.pvca.flexokidock"
+remove_package Plasma/Applet org.pvca.flexokiappname "$data/plasma/plasmoids/org.pvca.flexokiappname"
+remove_package Plasma/LayoutTemplate org.pvca.flexokirams.islands "$data/plasma/layout-templates/org.pvca.flexokirams.islands"
 # Decoration and style files, as CMake listed them when installing.
 manifest=$data/flexoki-rams/breeze-manifest.txt
 if [ -f "$manifest" ]; then
@@ -111,7 +120,8 @@ for f in "$config/autostart/flexoki-rams-dock-check.desktop" "$config/plasma-wor
 done
 rmdir --ignore-fail-on-non-empty "$data/flexoki-rams" 2>/dev/null || true
 
-for f in "$data"/color-schemes/FlexokiRams{Dark,Light}.colors "$data"/konsole/FlexokiRams{Dark,Light}.colorscheme; do
+for f in "$data"/color-schemes/FlexokiRams{Dark,Light}.colors "$data"/konsole/FlexokiRams{Dark,Light}.colorscheme \
+    "$data"/org.kde.syntax-highlighting/themes/FlexokiRams{Dark,Light}.theme; do
     if [ -L "$f" ]; then
         echo "skipped $f (development link, not installed by install.sh)"
     elif [ -f "$f" ]; then

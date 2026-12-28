@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
-"""Generate the Plasma Style list-row and open-icon SVGs: widgets/viewitem.svgz and widgets/tabbar.svgz.
+"""Generate the Plasma Style list-row, open-icon and task SVGs: widgets/viewitem.svgz, tabbar.svgz and tasks.svgz.
 
 Breeze draws a row (Kickoff, tray lists, Bluetooth, calendar) with a 5 px corner, a 1 px outline and a blue fill,
 and marks an open panel icon with a 2 px underline. Here a row is a borderless 6 px rounded fill (the popup's 12 px
-minus its 6 px padding, DESIGN.md Q11) and an open icon sits on a 6 px pill. The element IDs stay the ones Plasma's
+minus its 6 px padding) and an open icon sits on a 6 px pill. The element IDs stay the ones Plasma's
 FrameSvg reads (tests/verificar-molduras.py compares them with Breeze's files); the content margins stay Breeze's,
 so no row or icon moves.
 
 Plasma uses the `hover` state for the mouse and for keyboard focus and the current Kickoff category alike, so the
-design's "faint hover" and "one blue selection" cannot be told apart in the popups; `selected` is kept for views that
-do select, as the solid selection color (dark text on it is checked by tests/verificar-contraste.py).
+design's "faint hover" and "one blue selection" cannot be told apart in the popups: all of them are the blue fill,
+translucent because the text on it keeps its normal color. `selected` is kept for views that do select, as the solid
+selection color (dark text on it is checked by tests/verificar-contraste.py).
+
+KDE's own task manager reads widgets/tasks: the active app gets a faint 8 px plate and an accent dash at the bar's edge, an
+open one a short neutral mark, as on our dock, instead of Breeze's square tiles. The dock only reads its margins.
 
 Usage: scripts/gerar-itens.py [out_dir]
 """
@@ -23,7 +27,7 @@ MARGIN = 5        # Breeze's content margin for viewitem; keeps the rows where t
 # use this element too, and they move if the margins change.
 TAB_MARGINS = {"north": (6, 6, 10, 10), "south": (6, 6, 10, 10), "east": (8, 4, 6, 6), "west": (4, 8, 6, 6)}
 PAD = 2           # transparent inset of the open-icon pill from the bar's edges; none sideways, where the clock's text has no room
-HOVER = 0.12      # opacity of the neutral (text color) hover fill
+HOVER = 0.70      # opacity of the blue (focus color) hover fill; Plasma's lists dim it to 60%, calendar today does not
 OPEN = 0.30       # opacity of the open-icon pill (selection color)
 MID = 10          # stretchable middle of every tile row and column
 CLEAR = 'class="ColorScheme-Text" fill="currentColor" fill-opacity="0.004"'  # keeps a tile's size, draws nothing
@@ -75,7 +79,7 @@ def svg(body, width, height):
 
 
 def viewitem():
-    states = [("normal", None, 0), ("hover", "ColorScheme-Text", HOVER),
+    states = [("normal", None, 0), ("hover", "ColorScheme-ButtonFocus", HOVER),
               ("selected", "ColorScheme-ButtonFocus", 1), ("selected+hover", "ColorScheme-ButtonFocus", 1)]
     block = 2 * R + MID
     body = []
@@ -98,8 +102,46 @@ def tabbar():
     return svg(body, 4 * (block + 8), block + 40)
 
 
+def tasks():
+    """state: (plate class, plate opacity, mark class, mark opacity, inset). The mark fills the edge tile between two
+    corner tiles `inset` wide, so on an icon it is a centered dash; `inset` sets its length, and twice
+    the inset must stay under the narrowest icon button, or the mark has no room (30 px panels)."""
+    text, accent, alert = "ColorScheme-Text", "ColorScheme-ButtonFocus", "ColorScheme-NeutralText"
+    states = {"normal": (text, 0, text, 0.55, 14), "focus": (text, 0.10, accent, 1, 10), "hover": (text, 0.10, text, 0, 10),
+              "minimized": (text, 0, text, 0.3, 14), "attention": (alert, 0.25, alert, 1, 10), "progress": (accent, 0.30, text, 0, 10)}
+    r, thick, body, row = 8, 3, [], 0
+    for side, at in (("", "bottom"), ("north-", "top"), ("east-", "right"), ("west-", "left")):
+        for i, (state, (plate, strength, mark, shown, inset)) in enumerate(states.items()):
+            flat = at in ("top", "bottom")  # the mark lies along a horizontal edge
+            w, h = (inset, r) if flat else (r, inset)
+            ox, oy = i * 60, row * 60
+            cells = {"topleft": (0, 0, w, h), "top": (w, 0, MID, h), "topright": (w + MID, 0, w, h), "left": (0, h, w, MID),
+                     "center": (w, h, MID, MID), "right": (w + MID, h, w, MID), "bottomleft": (0, h + MID, w, h),
+                     "bottom": (w, h + MID, MID, h), "bottomright": (w + MID, h + MID, w, h)}
+            shapes = {"topleft": f"M0,{h} V{r} A{r},{r} 0 0 1 {r},0 H{w} V{h} Z", "topright": f"M0,0 H{w - r} A{r},{r} 0 0 1 {w},{r} V{h} H0 Z",
+                      "bottomleft": f"M0,0 H{w} V{h} H{r} A{r},{r} 0 0 1 0,{h - r} Z", "bottomright": f"M0,0 H{w} V{h - r} A{r},{r} 0 0 1 {w - r},{h} H0 Z"}
+            lines = {"top": (0, 0, MID, thick), "bottom": (0, h - thick, MID, thick), "left": (0, 0, thick, MID), "right": (w - thick, 0, thick, MID)}
+            for part, (x, y, cw, ch) in cells.items():
+                art = f'<rect width="{cw}" height="{ch}" {CLEAR}/>'
+                if strength:
+                    art += f'<path d="{shapes.get(part, f"M0,0 H{cw} V{ch} H0 Z")}" class="{plate}" fill="currentColor" opacity="{num(strength)}"/>'
+                if shown and part == at:
+                    x0, y0, lw, lh = lines[part]
+                    art += f'<rect x="{x0}" y="{y0}" width="{lw}" height="{lh}" class="{mark}" fill="currentColor" opacity="{num(shown)}"/>'
+                body.append(f'<g id="{side}{state}-{part}" transform="translate({ox + x},{oy + y})">{art}</g>')
+            # Breeze's margins, stated for every prefix: without them Plasma takes the tiles' sizes and shrinks the icons.
+            margins = (4, 4, 4, 4) if side + state == "normal" else (4, 4, 3, 3) if flat else (3, 3, 4, 4)
+            body += hints(f"{side}{state}-", ox, oy + 50, *margins)
+        row += 1
+    # Several windows of one app: a small dot at the same edge, beside the dash's end.
+    for i, side in enumerate(("top", "bottom", "left", "right")):
+        body.append(f'<g id="group-expander-{side}" transform="translate({80 + i * 20},{row * 60})"><rect width="10" height="10" {CLEAR}/>'
+                    f'<circle cx="5" cy="5" r="2" class="{text}" fill="currentColor" opacity="0.7"/></g>')
+    return svg(body, len(states) * 60, row * 60 + 10).replace("</style>", " .ColorScheme-NeutralText { color:#f67400; }</style>")
+
+
 def main():
-    for rel, text in (("widgets/viewitem.svgz", viewitem()), ("widgets/tabbar.svgz", tabbar())):
+    for rel, text in (("widgets/viewitem.svgz", viewitem()), ("widgets/tabbar.svgz", tabbar()), ("widgets/tasks.svgz", tasks())):
         dst = OUT / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         dst.write_bytes(gzip.compress(text.encode(), mtime=0))

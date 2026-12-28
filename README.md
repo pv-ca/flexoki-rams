@@ -34,7 +34,7 @@ Most dark themes are a grey with a bright accent. [Flexoki](https://github.com/k
 |---|---|
 | Good design is unobtrusive | Scroll bars are a 4 px flat handle that widens under the mouse, with no separator line. Dolphin's address bar has no box. |
 | Good design is thorough, down to the last detail | Windows, panels and popups have 12 px corners; buttons and fields in KDE applications have 9 px, as in Darkly. |
-| Good design is honest | Every color is a real Flexoki value, measured and documented ([color analysis](docs/CORES.md)). Nothing here claims more than it was tested for. |
+| Good design is honest | Every color is a real Flexoki value, measured. Nothing here claims more than it was tested for. |
 | Good design is as little design as possible | Depth comes from even steps of lightness, not shadows or gradients. |
 | Good design is long-lasting | It stays close to Breeze's code, so a Plasma update asks for a rebuild and little else; a login warning tells you when. |
 
@@ -48,11 +48,12 @@ Most dark themes are a grey with a bright accent. [Flexoki](https://github.com/k
 | **Plasma Style** | Panels, popups and tooltips with 12 px frames; follows the active color scheme | `src/plasma/desktoptheme/` |
 | **Global Themes** | `flexoki-rams-dark` and `flexoki-rams-light`: one click applies all of the above | `src/plasma/look-and-feel/` |
 | **GTK** | GTK 4 (libadwaita) takes the active scheme's colors; GTK 3 follows through Breeze-GTK | `src/gtk/` |
-| **Icons** | Symbolic icons from [Lucide](https://lucide.dev), recolored, plus Flexoki folders and glass icons for the KDE apps, in a light and a dark version; falls back to the icon theme you already use | `src/icons/` |
+| **Icons** | Symbolic icons from [Lucide](https://lucide.dev), recolored, plus Flexoki folders, file types in colored glass, and glass icons for the KDE apps in a light and a dark version; falls back to the icon theme you already use | `src/icons/` |
 | **Cursor** | [WhiteSur](https://github.com/vinceliuice/WhiteSur-cursors), 24 px | `src/cursores/` |
 | **Dock** | A floating dock that follows the color scheme, with a running-app dot and hover magnification, optional | `src/plasma/plasmoids/` |
-| **Wallpapers** | Two generated from the palette alone, no photos | `src/fundos/` |
+| **Wallpapers** | Dark and light, generated from the palette alone, no photos; one you picked yourself stays | `src/fundos/` |
 | **Konsole schemes** | Dark and light | `src/konsole/` |
+| **Text editor themes** | Dark and light for KWrite and Kate, picked by the editors on their own | `src/editor/` |
 | **Login screen** | An SDDM theme, optional and separate (needs `sudo`) | `src/sddm/` |
 
 <p align="center">
@@ -127,7 +128,7 @@ Both schemes use only Flexoki values. Dark is Flexoki Coeso with a few documente
 | Secondary text on the window | 5.2 : 1 | 5.0 : 1 |
 | Focus ring on the window | 4.9 : 1 | 6.4 : 1 |
 
-Every text color of every KDE color group is at least 4.5 : 1 (secondary text 3 : 1), checked by [`tests/verificar-contraste.py`](tests/verificar-contraste.py). For comparison, Breeze Dark and Breeze Light fail the same check 140 times. The [color analysis](docs/CORES.md) goes further, in perceptual color space: surface steps, hue relationships, the APCA contrast model and color-blind simulation, with what was changed and what is still open.
+Every text color of every KDE color group is at least 4.5 : 1 (secondary text 3 : 1), checked by [`tests/verificar-contraste.py`](tests/verificar-contraste.py). For comparison, Breeze Dark and Breeze Light fail the same check 140 times.
 
 ## GTK
 
@@ -150,13 +151,15 @@ Nothing here is trusted because it looks right. The checks run without a screen 
 
 Details in [`tests/README.md`](tests/README.md). Every change also goes through a review by a model from another family and a code review, and the findings are applied.
 
-**Not verified yet,** and not claimed: a complete `install.sh` run on a daily desktop (it has run only in throwaway homes; on the author's desktop the parts were put in place one by one), hover and tooltip feel, performance against Breeze (the script in [`docs/MEDICAO.md`](docs/MEDICAO.md) has measured only this theme so far), X11, other distributions, and a plugin that loads but crashes after a Plasma ABI change.
+**Not verified yet,** and not claimed: a complete `install.sh` run on a daily desktop (it has run only in throwaway homes; on the author's desktop the parts were put in place one by one), hover and tooltip feel, login time against Breeze, X11, other distributions, and a plugin that loads but crashes after a Plasma ABI change.
+
+**Weight against Breeze** (measured in isolated sessions on 2026-12-28): without the dock, the same memory and processor use. With it, about 10 MiB more in `plasmashell` (+5.7% on average, over this project's own +5% limit), nothing more at rest, and more processor while the pointer moves over the icons, with no frame over 16 ms.
 
 **Known problems.** `tests/verificar-tela.sh` still accuses these:
 
 - The highlight of an open clock stops exactly at the text: the clock widget has no margin of its own.
 - In the calendar, days of other months have about 2:1 contrast: Plasma draws them at half opacity.
-- The selected search result and today in the calendar are a quiet gray fill, about 1.3:1 against the popup. This is a design choice; the check asks for 3:1.
+- The selected search result is a soft blue fill, about 1.8:1 against the popup, because Plasma's lists draw the highlight at 60%; today in the dark calendar is 2.95:1. The check asks for 3:1.
 
 ## Updating Plasma
 
@@ -164,7 +167,13 @@ The decoration and style are compiled against Plasma, Qt and KDecoration. When o
 
 ## FAQ
 
-**Will it rearrange my panels?** No. A plain apply keeps your layout. The floating dock layout is applied only if you reset the layout.
+**Will it rearrange my panels?** No. A plain apply keeps your layout. The top bar and floating dock layout is applied only if you reset the layout.
+
+**Can I have the top bar another way?** Yes, from Plasma's own windows:
+
+- **Floating:** right-click the bar, **Show Panel Configuration**, turn **Floating** on.
+- **Two islands:** right-click the desktop, **Add Panel**, **Flexoki-Rams: two-island top bar**; then remove the old top bar.
+- **A disc instead of the four squares:** right-click the launcher, **Configure**, choose the icon and search for `flexoki`.
 
 **Does it need the dock?** No. The dock is optional; without it the theme still installs and the Global Themes use Breeze's icon task manager.
 
@@ -174,11 +183,11 @@ The decoration and style are compiled against Plasma, Qt and KDecoration. When o
 
 **Can I use only the colors?** Yes: copy `src/color-schemes/FlexokiRamsDark.colors` to `~/.local/share/color-schemes/` and run `plasma-apply-colorscheme FlexokiRamsDark`.
 
-**Are the status colors safe for color blindness?** Only partly. Red, yellow and green need the same lightness to pass contrast on both backgrounds, so hue alone separates them, and color blindness removes hue. That is true of every theme; applications need a second cue. See [the analysis](docs/CORES.md#limits-that-color-cannot-fix).
+**Are the status colors safe for color blindness?** Only partly. Red, yellow and green need the same lightness to pass contrast on both backgrounds, so hue alone separates them, and color blindness removes hue. That is true of every theme; applications need a second cue.
 
 ## Roadmap
 
-The next steps are in [`docs/ROADMAP.md`](docs/ROADMAP.md): full-desktop previews, the performance baseline, checking the light GTK variant, and a first tagged release. Design decisions and their reasons are in [`docs/DESIGN.md`](docs/DESIGN.md).
+Still to come before a first tagged release: checking the light GTK variant.
 
 ## Contributing
 

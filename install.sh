@@ -2,7 +2,7 @@
 # Install Flexoki-Rams for the current user only (~/.local, no sudo).
 # Copies packages with kpackagetool6; run again to upgrade.
 #   ./install.sh                       everything
-#   ./install.sh --sem-icones-de-apps  leave application icons (Dolphin, Konsole...) and folders to the icon theme you already use
+#   ./install.sh --sem-icones-de-apps  leave application icons (Dolphin, Konsole...), folders, file types, settings, devices and emblems to the icon theme you already use
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")" && pwd)
@@ -48,11 +48,17 @@ done
 for scheme in "$repo"/src/konsole/FlexokiRams*.colorscheme; do
     refuse_symlink "$data/konsole/$(basename "$scheme")"
 done
+for theme in "$repo"/src/editor/FlexokiRams*.theme; do
+    refuse_symlink "$data/org.kde.syntax-highlighting/themes/$(basename "$theme")"
+done
+refuse_symlink "$data/wallpapers/FlexokiRams"
 refuse_unregistered "$data/plasma/desktoptheme/flexoki-rams"
 for pkg in "$repo"/src/plasma/look-and-feel/org.pvca.flexoki-rams-*.desktop; do
     refuse_unregistered "$data/plasma/look-and-feel/$(basename "$pkg")"
 done
 refuse_unregistered "$data/plasma/plasmoids/org.pvca.flexokidock"
+refuse_unregistered "$data/plasma/plasmoids/org.pvca.flexokiappname"
+refuse_unregistered "$data/plasma/layout-templates/org.pvca.flexokirams.islands"
 
 # Keep the settings this installer, and the Global Themes applied afterwards, rewrite. Only after the checks
 # above, so a refusal leaves nothing behind. Restore by copying the files back into ~/.config.
@@ -181,7 +187,7 @@ keep_neighbours() {
 }
 if $app_icons; then
     for file in "$icons"/*/*/*.*; do name=${file##*/}; shipped[${name%.*}]=1; done
-    own=$(for file in "$icons"/{apps,places-color}/*/*.*; do name=${file##*/}; echo "${name%.*}"; done | sort -u | paste -sd '|')
+    own=$(for file in "$icons"/{apps,places-color,mimetypes-color,preferences-color,devices-color,emblems}/*/*.*; do name=${file##*/}; echo "${name%.*}"; done | sort -u | sed 's/[.+]/\\&/g' | paste -sd '|')
     [ -z "$current" ] || keep_neighbours "$current"
     keep_neighbours breeze
     # The dark desktop's icon theme: only the application icons that change, over the one above.
@@ -194,11 +200,13 @@ if $app_icons; then
 else
     # A desktop on the dark icon theme, removed above, moves to the one that stays.
     [ "$(kreadconfig6 --file kdeglobals --group Icons --key Theme)" != flexoki-rams-dark ] || kwriteconfig6 --file kdeglobals --group Icons --key Theme flexoki-rams
-    # Drop the app tiles and the blue folders, with their index.theme entries: the Inherits line above then serves these
+    # Drop the app tiles, the folders, the file sheets and the glass plates, with their index.theme entries: the Inherits line above then serves these
     # names from the user's theme. The folder line twins are not app icons: keep them under places (symbols stay ours).
     mv "$icons"/apps-symbolic/scalable/folder-*-symbolic.svg "$icons"/apps-symbolic/scalable/{inode-directory,network-workgroup}-symbolic.svg "$icons/places/scalable/"
-    rm -rf "${icons:?}/apps" "${icons:?}/apps-symbolic" "${icons:?}/places-color" "${icons:?}/places-small"
-    sed -i 's|,apps/scalable||; s|,apps-symbolic/scalable||; s|,apps/[0-9]*||g; s|,places-color/scalable||; s|,places-small/scalable||; /^\[apps\/scalable\]/,/^$/d; /^\[apps-symbolic\/scalable\]/,/^$/d; /^\[places-color\/scalable\]/,/^$/d; /^\[places-small\/scalable\]/,/^$/d; /^\[apps\/[0-9]*\]/,/^$/d' "$icons/index.theme"
+    glass='apps-symbolic|places-color|places-small|mimetypes-color|mimetypes-small|preferences-color|preferences-small|devices-color|devices-small|emblems'
+    rm -rf "${icons:?}/apps"
+    for dir in ${glass//|/ }; do rm -rf "${icons:?}/$dir"; done
+    sed -i -E "s#,($glass)/scalable##g; s#,apps/[0-9]*##g; /^\[($glass)\/scalable\]/,/^\$/d; /^\[apps\/[0-9]*\]/,/^\$/d" "$icons/index.theme"
 fi
 [ -n "$current" ] && kwriteconfig6 --file kdeglobals --group Icons --key FlexokiRamsInherits "$current"
 echo "installed $icons (over ${current:-breeze})"
@@ -218,6 +226,19 @@ for scheme in "$repo"/src/konsole/FlexokiRams*.colorscheme; do
     echo "installed $data/konsole/$(basename "$scheme")"
 done
 
+# Text editor themes (KWrite, Kate): the editors pick the one whose background is the color scheme's, on their own.
+for theme in "$repo"/src/editor/FlexokiRams*.theme; do
+    install -Dm644 "$theme" "$data/org.kde.syntax-highlighting/themes/$(basename "$theme")"
+    echo "installed $data/org.kde.syntax-highlighting/themes/$(basename "$theme")"
+done
+
+# Wallpaper: one package with both pictures; Plasma shows images_dark/ while the color scheme is dark.
+wallpaper=$data/wallpapers/FlexokiRams
+install -Dm644 "$repo/src/fundos/metadata.json" "$wallpaper/metadata.json"
+install -Dm644 "$repo/src/fundos/flexoki-rams-claro.jpg" "$wallpaper/contents/images/2560x1440.jpg"
+install -Dm644 "$repo/src/fundos/flexoki-rams-escuro.jpg" "$wallpaper/contents/images_dark/2560x1440.jpg"
+echo "installed $wallpaper"
+
 # GTK: libadwaita (GTK 4) apps take their colors from the active KDE color scheme and the shape from this file.
 # kde-gtk-config owns gtk.css (it writes the colors.css import); we only add our import after it, once.
 # shortcut: if a later KDE color change rewrites gtk.css without our line, run install.sh again.
@@ -233,6 +254,10 @@ for v in 3 4; do
     fi
 done
 echo "installed the GTK 3 and GTK 4 style in $config/gtk-{3,4}.0"
+
+# The top bar's app name, and the two-island bar offered under "Add Panel".
+install_package Plasma/Applet "$repo/src/plasma/plasmoids/org.pvca.flexokiappname" "$data/plasma/plasmoids/org.pvca.flexokiappname"
+install_package Plasma/LayoutTemplate "$repo/src/plasma/layout-templates/org.pvca.flexokirams.islands" "$data/plasma/layout-templates/org.pvca.flexokirams.islands"
 
 # The dock needs its compiled backend; without build tools the theme still installs.
 stage=$repo/build/dock-package

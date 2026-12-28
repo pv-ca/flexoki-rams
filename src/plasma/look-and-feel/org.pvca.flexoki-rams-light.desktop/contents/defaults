@@ -17,3 +17,6 @@ name=flexoki-rams
 [kwinrc][org.kde.kdecoration2]
 library=org.pvca.flexokirams
 theme=FlexokiRams
+
+[Wallpaper]
+Image=FlexokiRams

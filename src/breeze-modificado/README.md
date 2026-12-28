@@ -20,7 +20,7 @@ app and translations are dropped.
 
 ## Visual changes
 
-1. Window corners 12 px (`kdecoration/breeze.h`, `Frame_FrameRadius` 2.5 → 6 small-spacing units), matching panels and popups (DESIGN.md, Q11).
+1. Window corners 12 px (`kdecoration/breeze.h`, `Frame_FrameRadius` 2.5 → 6 small-spacing units), matching panels and popups.
 2. Close, minimize and maximize are thin monochrome glyphs (cross, rounded square, dash) at Darkly Rounded's size and weight; hover lays a soft circle under them, Flexoki red for close; inactive windows dim them (`kdecoration/breezebutton.cpp`, `isTrafficLight`). The title is left-aligned by default (`breezesettingsdata.kcfg`).
 3. The application style draws like Darkly 0.6.3 (GPL-2.0-or-later, like Breeze), since 2026-12-27. The code is still Breeze's: Darkly's shapes, shadows, sizes and colors were moved into Breeze's own functions, mostly `kstyle/breezehelper.cpp`, `kstyle/breezestyle.cpp` and `kstyle/breezemetrics.h`. Radius 9 px, soft shadows instead of outlines, solid accent for what has the focus, pills for tabs, selections and menu rows, no lines between panels. `tests/comparar-estilos.py <prefix> <out-dir> [dark|light]` draws 136 widget states with both styles and measures the difference.
 4. Dolphin's breadcrumb bar (`KUrlNavigator`) has no box, as in Darkly: `drawPanelLineEditPrimitive` and an early return in `drawFrameLineEditPrimitive` (`kstyle/breezestyle.cpp`). Its edit mode keeps the field.

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The row under the mouse or the keyboard in the desktop's popups, and today in the calendar, are filled in blue instead of a faint gray.
+- A new top bar in the Global Themes' layout: a little taller and translucent, the theme's own launcher mark away from the screen's corner, the active app's name beside its menu, and more room between the tray icons. "Add Panel" offers a two-island version, and the launcher can use a disc instead of the squares. Reset the layout to get it; applying the theme alone does not touch your panels.
+- KDE's own task manager follows the theme: the active app has a faint rounded plate and an accent dash, an open one a short neutral mark, instead of Breeze's square tiles. The dock is unchanged.
+- Add a window frame made of files only (`src/kwin/aurorae`, light and dark), for the planned edition that needs no compiling. `install.sh` does not install it yet.
 - Fix what the 2026-12-27 design review found on the desktop; `tests/verificar-tela.sh` accuses each defect on the version before and checks both variants:
   - Dock: the right click no longer gets lost after a menu closed with Esc; Meta+number works right after applying the Global Theme; menus and settings follow the system's language (KDE's own translations, plus Portuguese for the texts only this dock has); the settings page fits its window; progress is a thin bar on the icon; the keyboard focus has a ring, which the pointer does not leave behind; the active app has a dash and the open ones a dot; every point between two icons belongs to one of them; icons that arrive several at once react to the pointer; an app's description wraps instead of being cut.
   - The layout's dock gets out of the way of windows (`dodgewindows`), so a maximized window uses the whole screen.
@@ -10,7 +14,14 @@
   - Popups and tooltips have the dock's 1 px edge. GTK 3 windows have the same edge as the others and clean corners below the header bar; maximized GTK windows are square.
   - The Education and Utilities categories have their own icons.
   - One icon family in the dock, the launcher and the file dialogs: System Settings, the plain folder, home, trash, network, remote and recent now have Flexoki icons, as lines below 32 px. Names that start like them (`folder-new`, `preferences-system-network`) keep the drawing they had.
-- New application icons for the KDE apps, in glass, 45 drawings in 15 sizes. The dark Global Theme selects the new `flexoki-rams-dark` icon theme, where the paper plates become graphite. `install.sh` and `uninstall.sh` handle both, and `--sem-icones-de-apps` leaves both out.
+- New application icons for the KDE apps, in glass, 46 drawings in 15 sizes. The dark Global Theme selects the new `flexoki-rams-dark` icon theme, where the paper plates become graphite. `install.sh` and `uninstall.sh` handle both, and `--sem-icones-de-apps` leaves both out.
+- The blue folders are glass too: a paper sheet behind a translucent front, with the same symbols. `tests/verificar-icones-de-app.py` measures the symbol against the lightest part of the glass.
+- The Global Themes bring the project's own wallpaper, dark or light with the color scheme, on the desktop and the lock screen. A wallpaper the user has picked stays.
+- KWrite and Kate take Flexoki colors, background included, through two editor themes they pick on their own (`scripts/gerar-tema-do-editor.py`).
+- Every special folder name Breeze has is a glass folder: its own symbol, or the Flexoki hue picked in Dolphin's folder color (210 names).
+- System Settings pages and devices are glass plates with a symbol, and emblems are round ones (rating stars in gold). 88 of the 100 settings pages have one; names that are also menu symbols (log out, run) stay lines. `--sem-icones-de-apps` leaves them out too.
+- File types have their own icons: a sheet of colored glass with the symbol of its family (34 families, under the 520 names Breeze answers for), and the symbol alone as a line icon below 32 px. `--sem-icones-de-apps` leaves them out too.
+- Dock: the speaker on an app that plays sound stays sharp while the icon is magnified.
 - New pictures of the whole desktop, half dark and half light, in the README and as the previews of both Global Themes, over the project's own wallpapers.
 - Replace `scripts/capturar-desktop.sh`, which picked up the user's own theme, with `tests/verificar-tela.sh vitrine`.
 - Draw the application style like Darkly 0.6.3, still on Breeze's code: 9 px corners, soft shadows instead of outlines, solid accent on focus, pill tabs, menu rows and selections, no lines between panels. `tests/comparar-estilos.py` measures the difference; the deliberate exceptions, mostly text Darkly leaves unreadable, are in `src/breeze-modificado/README.md`.

@@ -15,7 +15,7 @@ Texts that also exist in KDE's task manager use its translations (`i18ndc("plasm
 The old `.so` modules had no source. They are no longer needed:
 
 - `PanelSizing` (set the panel's `thickness` to the dock height) is a QML `Binding` on `Window.window.thickness` in `main.qml`. Verified in a headless Plasma 6.8.2: the panel takes the dock height (104 px with defaults).
-- `RoundedBlur` is dropped: blur is off by default (DESIGN.md Q2).
+- `RoundedBlur` is dropped: blur is off by default.
 - `ConfigurationPreview` (live preview while configuring) is dropped until after the first release (Q7); settings apply on Apply/OK.
 
 ## Task manager backend (`native/`)

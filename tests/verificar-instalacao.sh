@@ -47,7 +47,7 @@ for theme in Papirus Papirus-Mae; do
     printf '[Icon Theme]\nName=%s\nInherits=Papirus-Mae,hicolor\nDirectories=48x48/places,\n\n[48x48/places]\nSize=48\nType=Fixed\n' $theme \
         > "$XDG_DATA_HOME/icons/$theme/index.theme"
 done
-cp /usr/share/icons/breeze/places/32/folder-git.svg "$XDG_DATA_HOME/icons/Papirus/48x48/places/"
+cp /usr/share/icons/breeze/places/32/folder-git.svg "$XDG_DATA_HOME/icons/Papirus/48x48/places/folder-new.svg"
 cp /usr/share/icons/breeze/places/32/folder-git.svg "$XDG_DATA_HOME/icons/Papirus-Mae/48x48/places/folder-so-da-mae.svg"
 kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library org.kde.breeze
 kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme Breeze
@@ -68,7 +68,7 @@ d=$XDG_DATA_HOME
 for f in "$HOME/.local/lib64/plugins/styles/flexokirams6.so" \
     "$HOME/.local/lib64/plugins/org.kde.kdecoration3/org.pvca.flexokirams.so" \
     "$d/color-schemes/FlexokiRamsDark.colors" "$d/color-schemes/FlexokiRamsLight.colors" \
-    "$d/konsole/FlexokiRamsDark.colorscheme" "$d/icons/flexoki-rams/index.theme" "$d/icons/flexoki-rams-dark/index.theme" "$d/icons/WhiteSur-cursors/.flexoki-rams" \
+    "$d/konsole/FlexokiRamsDark.colorscheme" "$d/org.kde.syntax-highlighting/themes/FlexokiRamsDark.theme" "$d/org.kde.syntax-highlighting/themes/FlexokiRamsLight.theme" "$d/wallpapers/FlexokiRams/metadata.json" "$d/wallpapers/FlexokiRams/contents/images/2560x1440.jpg" "$d/wallpapers/FlexokiRams/contents/images_dark/2560x1440.jpg" "$d/icons/flexoki-rams/index.theme" "$d/icons/flexoki-rams-dark/index.theme" "$d/icons/WhiteSur-cursors/.flexoki-rams" \
     "$d/plasma/desktoptheme/flexoki-rams/metadata.json" \
     "$d/plasma/look-and-feel/org.pvca.flexoki-rams-dark.desktop/metadata.json" \
     "$d/plasma/look-and-feel/org.pvca.flexoki-rams-light.desktop/metadata.json" \
@@ -92,7 +92,7 @@ grep -q '^Inherits=Papirus,breeze,hicolor' "$d/icons/flexoki-rams/index.theme" &
 [ -d "$d/icons/flexoki-rams/apps" ] && ok "a plain install has the app tiles" || bad "a plain install lost the app tiles"
 "$repo/install.sh" --sem-icones-de-apps >> "$log" 2>&1 || bad "install.sh --sem-icones-de-apps failed"
 i=$d/icons/flexoki-rams
-{ [ ! -e "$i/apps" ] && [ ! -e "$i/apps-symbolic" ] && [ ! -e "$i/places-color" ] && [ ! -e "$i/places-small" ] && ! grep -q 'apps\|places-color\|places-small\|neighbours' "$i/index.theme" \
+{ [ ! -e "$i/apps" ] && [ ! -e "$i/apps-symbolic" ] && [ ! -e "$i/places-color" ] && [ ! -e "$i/places-small" ] && [ ! -e "$i/mimetypes-color" ] && [ ! -e "$i/mimetypes-small" ] && [ ! -e "$i/preferences-color" ] && [ ! -e "$i/preferences-small" ] && [ ! -e "$i/devices-color" ] && [ ! -e "$i/devices-small" ] && [ ! -e "$i/emblems" ] && ! grep -q 'apps\|places-color\|places-small\|mimetypes\|preferences-\|devices-color\|devices-small\|emblems\|neighbours' "$i/index.theme" \
     && [ -d "$i/actions" ] && grep -q '^Inherits=Papirus,breeze,hicolor' "$i/index.theme"; } \
     && ok "--sem-icones-de-apps drops the app tiles and the blue folders, keeps the symbols and the user's theme" || bad "--sem-icones-de-apps left app tiles or blue folders, or lost the symbols"
 grep -qx 'Directories=actions/scalable,categories/scalable,devices/scalable,places/scalable,status/scalable' "$i/index.theme" \
@@ -107,7 +107,7 @@ done
 "$repo/install.sh" --opcao-invalida > "$tmp/opcao-invalida.log" 2>&1; rc=$?
 { [ "$rc" = 2 ] && grep -q '^usage:' "$tmp/opcao-invalida.log"; } && ok "an unknown option exits 2 with usage" || bad "an unknown option did not exit 2 with usage (exit $rc)"
 "$repo/install.sh" >> "$log" 2>&1 || bad "install.sh failed after --sem-icones-de-apps"
-{ [ -d "$i/apps" ] && [ -d "$i/places-color" ] && [ -d "$i-dark/apps" ] && grep -qx Theme=flexoki-rams-dark "$d/plasma/look-and-feel/org.pvca.flexoki-rams-dark.desktop/contents/defaults"; } && ok "a plain install after the option brings the app tiles and blue folders back" || bad "app tiles or blue folders did not come back"
+{ [ -d "$i/apps" ] && [ -d "$i/places-color" ] && [ -d "$i/mimetypes-color" ] && [ -d "$i/mimetypes-small" ] && [ -d "$i-dark/apps" ] && grep -qx Theme=flexoki-rams-dark "$d/plasma/look-and-feel/org.pvca.flexoki-rams-dark.desktop/contents/defaults"; } && ok "a plain install after the option brings the app tiles and blue folders back" || bad "app tiles or blue folders did not come back"
 laf=$d/plasma/look-and-feel layout=contents/layouts/org.kde.plasma.desktop-layout.js
 cmp -s "$laf/org.pvca.flexoki-rams-dark.desktop/$layout" "$laf/org.pvca.flexoki-rams-light.desktop/$layout" \
     && ok "both Global Themes lay out the same panels" || bad "the dark and light Global Themes have different panel layouts"
@@ -138,14 +138,23 @@ for theme in flexoki-rams flexoki-rams-dark; do
 done
 for theme in flexoki-rams-dark flexoki-rams; do
     kwriteconfig6 --file kdeglobals --group Icons --key Theme "$theme"
-    own=$(find "$d/icons/$theme"/{apps,places-color}/ -name '*.*' -printf '%f\n' 2> /dev/null | sed 's/\.[^.]*$//' | sort -u | paste -sd '|')
+    own=$(find "$d/icons/$theme"/{apps,places-color,mimetypes-color,preferences-color,devices-color,emblems}/ -name '*.*' -printf '%f\n' 2> /dev/null | sed 's/\.[^.]*$//' | sort -u | sed 's/[.+]/\\&/g' | paste -sd '|')
     names=$({ find /usr/share/icons/breeze -name '*.svg' -printf '%f\n'; echo folder-so-da-mae.svg; } | sed 's/\.svg$//' | sort -u | grep -E "^($own)-")
     # shellcheck disable=SC2016 # $1 belongs to the inner shell
     hidden=$(QT_QPA_PLATFORM=offscreen xargs -P4 -I{} sh -c 'p=$(kiconfinder6 "$1" 2> /dev/null); n=${p##*/}; [ "${n%.*}" = "$1" ] || echo "$1: $p"' _ {} <<< "$names")
     { [ -n "$names" ] && [ -z "$hidden" ]; } && ok "$theme: $(wc -l <<< "$names") names that start like ours keep their own drawings" || bad "$theme: names that start like ours lost their drawings: ${hidden:0:300}"
     [[ "$(QT_QPA_PLATFORM=offscreen kiconfinder6 org.kde.dolphin 2> /dev/null)" = */"$theme"/apps/* ]] && ok "$theme: Dolphin's icon is its own" || bad "$theme: Dolphin's icon comes from elsewhere"
 done
-[[ "$(QT_QPA_PLATFORM=offscreen kiconfinder6 folder-git 2> /dev/null)" = */neighbours/Papirus/* ]] && ok "the user's theme comes before Breeze" || bad "folder-git does not come from the user's theme"
+[[ "$(QT_QPA_PLATFORM=offscreen kiconfinder6 application-pdf 2> /dev/null)" = */mimetypes-color/* ]] && ok "a file type gets its sheet" || bad "application-pdf does not come from the file sheets"
+[[ "$(QT_QPA_PLATFORM=offscreen kiconfinder6 inode-directory 2> /dev/null)" = */places-color/* ]] && ok "a folder stays a folder" || bad "inode-directory does not come from the blue folders"
+[[ "$(QT_QPA_PLATFORM=offscreen kiconfinder6 folder-new 2> /dev/null)" = */neighbours/Papirus/* ]] && ok "the user's theme comes before Breeze" || bad "folder-new does not come from the user's theme"
+for pair in preferences-desktop-mouse:preferences-color computer:devices-color emblem-error:emblems document-save:actions; do
+    [[ "$(QT_QPA_PLATFORM=offscreen kiconfinder6 "${pair%:*}" 2> /dev/null)" = */flexoki-rams/"${pair#*:}"/* ]] && ok "${pair%:*} comes from ${pair#*:}" || bad "${pair%:*} does not come from ${pair#*:}"
+done
+for dir in plasmoids/org.pvca.flexokiappname layout-templates/org.pvca.flexokirams.islands; do
+    [ -f "$d/plasma/$dir/metadata.json" ] && ok "installed $dir" || bad "install.sh did not install $dir"
+done
+[[ "$(QT_QPA_PLATFORM=offscreen kiconfinder6 start-here-flexoki-rams-symbolic 2> /dev/null)" = */flexoki-rams/actions/* ]] && ok "the launcher mark is the theme's" || bad "the launcher mark does not come from the theme"
 # A dark desktop that drops the app icons must not stay on the theme that goes away with them.
 kwriteconfig6 --file kdeglobals --group Icons --key Theme flexoki-rams-dark
 "$repo/install.sh" --sem-icones-de-apps >> "$log" 2>&1 || bad "install.sh --sem-icones-de-apps failed on a dark desktop"

@@ -13,7 +13,7 @@ import re
 import sys
 from pathlib import Path
 
-R = 12          # corner radius (DESIGN.md, Q11: panel and popups 12 px)
+R = 12          # corner radius (panel and popups 12 px)
 S = 10          # shadow size, as in Breeze
 FILES = ["dialogs/background", "widgets/panel-background", "widgets/tooltip"]
 VARIANTS = ["", "translucent/", "solid/"]

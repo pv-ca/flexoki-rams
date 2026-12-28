@@ -6,11 +6,12 @@ Subcommands:
            pointer sweeps the bottom panel, and plasmashell frame times.
   login    read the startup time of the current login from systemd (run once
            after each fresh login).
-  comparar check a theme run against a Breeze run using the budget in docs/DESIGN.md.
+  comparar check a theme run against a Breeze run using the budget below
+           (memory and login +5%, no idle CPU increase, no slow frames).
 
 Results are JSON files in tests/medicoes/. Needs: ydotool (with access to
 /dev/uinput), systemd user session, journalctl. Run inside the Plasma session
-being measured. See docs/MEDICAO.md.
+being measured.
 """
 import argparse, json, os, re, signal, statistics, subprocess, sys, time
 from datetime import datetime
@@ -263,7 +264,7 @@ def cmd_login(args):
 
 
 def cmd_comparar(args):
-    """Budget from docs/DESIGN.md: memory and login +5%, no idle CPU increase, no slow frames."""
+    """Budget: memory and login +5%, no idle CPU increase, no slow frames."""
     base, theme = (json.loads(Path(p).read_text()) for p in (args.base, args.tema))
     checks = []
     if "repouso" in base:

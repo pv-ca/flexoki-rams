@@ -145,15 +145,27 @@ Item {
         pressed: tapHandler.pressed
     }
 
-    Kirigami.Icon {
+    Item {
         id: audioStreamIcon
+
+        property alias source: speaker.source
 
         // Need audio indicator twice, to keep iconBox in the center.
         readonly property real requiredSpace: Math.min(iconBox.width, iconBox.height)
             + Math.min(Math.min(iconBox.width, iconBox.height), Kirigami.Units.iconSizes.smallMedium) * 2
 
-        source: "audio-volume-high-symbolic" + (Application.layoutDirection === Qt.RightToLeft ? "-rtl" : "")
-        selected: tapHandler.pressed
+        Kirigami.Icon {
+            id: speaker
+
+            // Rasterized at the peak size while magnified and scaled back down, like the app icon in Task.qml: the
+            // transform above would stretch the rest-size texture.
+            width: task.zoomFactor > 1.001 ? Math.round(parent.width * (1 + tasksRoot.effectiveMagnification)) : parent.width
+            height: width
+            scale: width > 0 ? parent.width / width : 1
+            anchors.centerIn: parent
+            source: "audio-volume-high-symbolic" + (Application.layoutDirection === Qt.RightToLeft ? "-rtl" : "")
+            selected: tapHandler.pressed
+        }
 
         height: Math.round(Math.min(parent.height * audioStreamIconBox.indicatorScale, Kirigami.Units.iconSizes.smallMedium))
         width: height
