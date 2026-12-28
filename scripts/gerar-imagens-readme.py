@@ -1,42 +1,22 @@
 #!/usr/bin/env python3
-"""Build the README images from real captures and from the color schemes.
+"""Build the README images and the Global Themes' previews from two pictures of the desktop and from the color schemes.
 
-  scripts/gerar-imagens-readme.py <dolphin-escuro.png> <dolphin-claro.png> <out-dir>
+  scripts/gerar-imagens-readme.py <desktop-dark.png> <desktop-light.png> <out-dir>
 
-The two captures come from scripts/capturar-previas.sh. Writes into <out-dir>:
-  hero.png            the dark and the light Dolphin window, each over its project wallpaper (src/fundos/)
+tests/verificar-tela.sh --idioma en_US --fotos <dir> vitrine takes the two pictures. Writes into <out-dir>:
+  hero.png            the same desktop, its left half dark and its right half light
   paleta-escura.png, paleta-clara.png   the surface ladder and the accent roles, read from src/color-schemes/
-The windows are real captures of a headless KWin, composited over the wallpaper with a shadow: the headless session
-has no wallpaper, panel or dock. They are not a full desktop screenshot.
+and, into each Global Theme, contents/previews/fullscreenpreview.jpg (1920x1080) and preview.png (600x337).
 """
 import re
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFont
 
 REPO = Path(__file__).resolve().parent.parent
 BOLD = "/usr/share/fonts/google-noto/NotoSans-Bold.ttf"
 REGULAR = "/usr/share/fonts/google-noto/NotoSans-Regular.ttf"
-
-
-def window_over_wallpaper(capture, wallpaper, size=(1280, 760)):
-    shot = Image.open(capture).convert("RGB")
-    # The headless desktop is pure black; the window is everything else.
-    mask_src = shot.point(lambda v: 255 if v > 0 else 0).convert("L").point(lambda v: 255 if v else 0)
-    box = mask_src.getbbox()
-    win = shot.crop(box)
-    radius = 12
-    mask = Image.new("L", win.size, 0)
-    ImageDraw.Draw(mask).rounded_rectangle((0, 0, win.width - 1, win.height - 1), radius, fill=255)
-    bg = Image.open(wallpaper).convert("RGB").resize(size, Image.LANCZOS)
-    x, y = (size[0] - win.width) // 2, (size[1] - win.height) // 2
-    shadow = Image.new("L", size, 0)
-    shadow.paste(mask.point(lambda v: v * 0.55), (x, y + 18))
-    shadow = shadow.filter(ImageFilter.GaussianBlur(28))
-    bg.paste(Image.new("RGB", size, (0, 0, 0)), (0, 0), shadow)
-    bg.paste(win, (x, y), mask)
-    return bg
 
 
 def parse_colors(path):
@@ -93,11 +73,15 @@ def palette(scheme, out, title):
 def main(dark, light, out_dir):
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    left = window_over_wallpaper(dark, REPO / "src/fundos/flexoki-rams-escuro.jpg")
-    right = window_over_wallpaper(light, REPO / "src/fundos/flexoki-rams-claro.jpg")
-    hero = Image.new("RGB", (left.width * 2, left.height))
-    hero.paste(left, (0, 0))
-    hero.paste(right, (left.width, 0))
+    shots = {"dark": Image.open(dark).convert("RGB"), "light": Image.open(light).convert("RGB")}
+    for variant, shot in shots.items():
+        if shot.size != (1920, 1080):
+            sys.exit(f"the {variant} picture is {shot.size}, not 1920x1080")
+        previews = REPO / f"src/plasma/look-and-feel/org.pvca.flexoki-rams-{variant}.desktop/contents/previews"
+        shot.save(previews / "fullscreenpreview.jpg", quality=92, subsampling=0, optimize=True)
+        shot.resize((600, 337), Image.LANCZOS).save(previews / "preview.png", optimize=True)
+    hero = shots["dark"].copy()
+    hero.paste(shots["light"].crop((960, 0, 1920, 1080)), (960, 0))
     hero.save(out / "hero.png", optimize=True)
     palette(REPO / "src/color-schemes/FlexokiRamsDark.colors", out / "paleta-escura.png", "Flexoki-Rams Dark")
     palette(REPO / "src/color-schemes/FlexokiRamsLight.colors", out / "paleta-clara.png", "Flexoki-Rams Light")

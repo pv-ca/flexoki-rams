@@ -919,8 +919,8 @@ def install_is_not_mixed_with_the_users_theme(variant):
 
 @check("vitrine")
 def pictures_for_the_readme(variant):
-    """No verdict, only pictures over the project's own wallpaper; runs when asked by name. The launcher still shows this
-    computer's user: look before publishing it."""
+    """No verdict, only pictures over the project's own wallpaper; runs when asked by name. desktop-* go to the README and
+    the Global Themes. The launcher still shows this computer's user: look before publishing it."""
     wallpaper = HERE.parents[1] / f"src/fundos/flexoki-rams-{'escuro' if variant == 'dark' else 'claro'}.jpg"
     subprocess.run(["plasma-apply-wallpaperimage", str(wallpaper)], check=True, stdout=subprocess.DEVNULL)
 
@@ -928,6 +928,14 @@ def pictures_for_the_readme(variant):
         photo("CaptureWorkspace").save(Path(sys.argv[2], f"{name}-{variant}.png"))
     for backup in Path.home().glob("tema-backup-*"):  # this home is a throwaway one, see verificar-tela.sh
         backup.rename(Path(os.environ["XDG_CACHE_HOME"], backup.name))
+    for folder in ("Documents", "Downloads", "Music", "Pictures", "Projects", "Videos"):
+        Path.home().joinpath(folder).mkdir(exist_ok=True)
+    apps = ("org.kde.dolphin", "org.kde.konsole", "org.kde.kwrite", "org.kde.okular", "org.kde.gwenview", "org.kde.elisa",
+            "org.kde.korganizer", "org.kde.kcalc", "org.kde.discover", "systemsettings")
+    # The headless session has no network or sound card, and the tray would complain about both.
+    plasma("panels().forEach(p => p.widgets().forEach(w => { if (w.type == 'org.pvca.flexokidock') { w.currentConfigGroup = ['General'];"
+           f" w.writeConfig('launchers', {json.dumps([f'applications:{name}.desktop' for name in apps])}); }}"
+           " if (w.type == 'org.kde.plasma.systemtray') w.remove(); }))")
     places = Path(os.environ["XDG_DATA_HOME"], "user-places.xbel")
     with dolphin():
         time.sleep(3)
@@ -935,7 +943,14 @@ def pictures_for_the_readme(variant):
     if hidden.count("IsHidden>true<") < 3:
         raise LookupError("Dolphin's places have no groups to hide")
     places.write_text(hidden)
-    with dolphin():
+    scheme = f"FlexokiRams{variant.capitalize()}"
+    # A fixed text: a shell prompt would show this computer's user and name.
+    colors = "".join(f"\\033[3{n}m  {name:<9}\\033[4{n}m          \\033[0m\\n\\n" for n, name in enumerate(
+        ("red", "green", "yellow", "blue", "magenta", "cyan"), 1))
+    with dolphin(at=(290, 170, 960, 560)), app("konsole", "konsole", "--hide-menubar", "--hide-tabbar", "-p", f"ColorScheme={scheme}",
+                                               "-p", "LocalTabTitleFormat=Flexoki", "-e", "sh", "-c", f"printf '\\033[?25l\\n{colors}'; exec sleep 600",
+                                               at=(1090, 470, 540, 320)):
+        act("m", 960, 90)
         time.sleep(3)
         keep("desktop")
         with launcher():

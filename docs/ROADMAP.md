@@ -11,8 +11,8 @@ Work order decided on 2026-11-13 (Q9 in `DESIGN.md`), revised the same day: the 
 - [x] Application tiles and folders in the Flexoki style, generated and tested (`scripts/gerar-icones-de-app.py`, 2026-11-14). The application tiles gave way to finished icons on 2026-12-28 (`src/icons/README.md`).
 - [ ] Select publishable sources and editable artwork (icons, previews over a project-owned wallpaper).
 - [x] Project-owned wallpapers (`scripts/gerar-fundo.py`, `src/fundos/`), used behind the login screen (2026-11-14).
-- [x] README with real captures of Dolphin in both variants, the palettes and the widget states (`assets/readme/`, 2026-11-14); the full-desktop capture (panel, dock, launcher, lock screen) runs from `tests/verificar-tela.sh --fotos <dir> vitrine` over the project wallpaper, with this machine's disks and mounts hidden (2026-12-27); it is not yet in the README, and the launcher picture still shows this machine's user.
-- [ ] Retake the preview images over the project wallpaper (`tests/verificar-tela.sh vitrine`), then drop the Fedora wallpaper credit from `LICENSING.md`.
+- [x] README with real captures of Dolphin in both variants, the palettes and the widget states (`assets/readme/`, 2026-11-14); the full-desktop capture (panel, dock, launcher, lock screen) runs from `tests/verificar-tela.sh --fotos <dir> vitrine` over the project wallpaper, with this machine's disks and mounts hidden (2026-12-27); the desktop is in the README since 2026-12-28, and the launcher picture stays out because it shows this machine's user.
+- [x] Retake the preview images over the project wallpaper (`tests/verificar-tela.sh vitrine`) and drop the Fedora wallpaper credit from `LICENSING.md` (2026-12-28).
 - [x] `install.sh` backs up the settings it touches, `uninstall.sh` says where (2026-11-14).
 - [x] Cursor license checked against upstream and its `LICENSE` copied into the folder (2026-11-14).
 - [ ] Login screen as an opt-in extra in the first release, with its own script.

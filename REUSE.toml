@@ -50,7 +50,7 @@ SPDX-License-Identifier = "LGPL-2.1-or-later AND MIT"
 [[annotations]]
 path = "src/plasma/look-and-feel/*/contents/previews/**"
 precedence = "override"
-SPDX-FileCopyrightText = ["2026 Paulo V.", "Fedora 44 KDE wallpaper: Fedora Design Team"]
+SPDX-FileCopyrightText = "2026 Paulo V."
 SPDX-License-Identifier = "CC-BY-SA-4.0"
 
 [[annotations]]

@@ -28,6 +28,8 @@ for name in "$base" "${base}_${base^^}" "${base}_[A-Z]*"; do
     locale=$(grep -m1 "^$name\.utf8$modifier\$" <<< "$installed") && break
 done
 [ -n "$locale" ] || { echo "no locale installed for --idioma $language (see locale -a)"; exit 2; }
+size=(1600 1000)
+[ "$*" != vitrine ] || size=(1920 1080) # the size of the pictures a Global Theme ships
 mkdir -p "$photos" && photos=$(cd "$photos" && pwd) || exit 2
 # shellcheck source=tests/ajudantes-de-teste.sh
 . "$repo/tests/ajudantes-de-teste.sh"
@@ -56,7 +58,7 @@ sessao() { # <variant> [check ...]: one Plasma session, from login to the checks
         KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 KWIN_CLIENT="sleep 1200" \
         QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1 XDG_MENU_PREFIX=plasma- TELA_ENTRADA=$tmp/entrada TELA_IDIOMA=$language
     kwriteconfig6 --file plasma-welcomerc --group General --key LastSeenVersion 99.0 # no first-run window
-    kwin_virtual "$d/kwin" w0 1600 1000 "XDG_CONFIG_HOME=$XDG_CONFIG_HOME" "XDG_DATA_HOME=$XDG_DATA_HOME" \
+    kwin_virtual "$d/kwin" w0 "${size[@]}" "XDG_CONFIG_HOME=$XDG_CONFIG_HOME" "XDG_DATA_HOME=$XDG_DATA_HOME" \
         "XDG_CACHE_HOME=$XDG_CACHE_HOME" "XDG_STATE_HOME=$XDG_STATE_HOME" || { tail "$d/kwin/kwin.log"; return 2; }
     DBUS_SESSION_BUS_ADDRESS=$(cat "$d/kwin/bus")
     export DBUS_SESSION_BUS_ADDRESS WAYLAND_DISPLAY=w0 QT_QPA_PLATFORM=wayland XDG_CURRENT_DESKTOP=KDE \

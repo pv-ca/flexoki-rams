@@ -7,7 +7,7 @@
 
 <p align="center">
   <img alt="Plasma 6.8" src="https://img.shields.io/badge/Plasma-6.8-4385BE?style=flat-square&labelColor=1C1B1A">
-  <img alt="Tested on Fedora 44" src="https://img.shields.io/badge/tested_on-Fedora_44-4385BE?style=flat-square&labelColor=1C1B1A">
+  <img alt="Tested on Fedora 44 and 45" src="https://img.shields.io/badge/tested_on-Fedora_44_%7C_45-4385BE?style=flat-square&labelColor=1C1B1A">
   <img alt="License: LGPL-2.1-or-later" src="https://img.shields.io/badge/license-LGPL--2.1--or--later-879A39?style=flat-square&labelColor=1C1B1A">
   <img alt="Status: early" src="https://img.shields.io/badge/status-early-D0A215?style=flat-square&labelColor=1C1B1A">
 </p>
@@ -22,9 +22,9 @@
 </p>
 
 <p align="center">
-  <img src="assets/readme/hero.png" alt="Dolphin with Flexoki-Rams, dark on the left and light on the right" width="100%">
+  <img src="assets/readme/hero.png" alt="The Plasma desktop with Flexoki-Rams, dark on the left half and light on the right: top bar, Dolphin, Konsole and the dock with the KDE app icons" width="100%">
 </p>
-<p align="center"><sub>Real Dolphin windows with the theme applied, captured in a headless KWin and placed over the project's own wallpapers. The headless session has no panel or dock, so this is not a full desktop screenshot yet.</sub></p>
+<p align="center"><sub>One desktop, half dark and half light, joined from two captures of a headless Plasma session with everything installed by <code>install.sh</code>. The system tray was removed, since that session has no network or sound card. The whole pictures: <a href="src/plasma/look-and-feel/org.pvca.flexoki-rams-dark.desktop/contents/previews/fullscreenpreview.jpg">dark</a>, <a href="src/plasma/look-and-feel/org.pvca.flexoki-rams-light.desktop/contents/previews/fullscreenpreview.jpg">light</a>.</sub></p>
 
 ## Why
 
@@ -67,7 +67,7 @@ Most dark themes are a grey with a bright accent. [Flexoki](https://github.com/k
 
 ## Install
 
-**Requirements.** KDE Plasma 6 (developed on 6.8.2). Checked only on Fedora 44, in headless Wayland sessions; it has not been installed on a daily-use desktop yet. The decoration and style are compiled from source, so you need the Breeze build dependencies once:
+**Requirements.** KDE Plasma 6 (developed on 6.8.2). Checked only on Fedora 44 and 45, mostly in headless Wayland sessions; its parts are also in daily use on one desktop, the author's. The decoration and style are compiled from source, so you need the Breeze build dependencies once:
 
 ```bash
 sudo dnf builddep plasma-breeze
@@ -150,7 +150,7 @@ Nothing here is trusted because it looks right. The checks run without a screen 
 
 Details in [`tests/README.md`](tests/README.md). Every change also goes through a review by a model from another family and a code review, and the findings are applied.
 
-**Not verified yet,** and not claimed: use on a daily desktop (the installer has so far run only in throwaway homes and headless sessions), hover and tooltip feel, performance against Breeze (the measurement script exists, [`docs/MEDICAO.md`](docs/MEDICAO.md), and has not been run), X11, other distributions, and a plugin that loads but crashes after a Plasma ABI change.
+**Not verified yet,** and not claimed: a complete `install.sh` run on a daily desktop (it has run only in throwaway homes; on the author's desktop the parts were put in place one by one), hover and tooltip feel, performance against Breeze (the script in [`docs/MEDICAO.md`](docs/MEDICAO.md) has measured only this theme so far), X11, other distributions, and a plugin that loads but crashes after a Plasma ABI change.
 
 **Known problems.** `tests/verificar-tela.sh` still accuses these:
 
