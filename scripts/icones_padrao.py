@@ -234,6 +234,29 @@ ICONS = {
         glass(box(340, 130, 82, 76, 22), "orange-300", "orange-500"), glass(box(340, 218, 82, 76, 22), "green-300", "green-500"),
         glass(box(340, 306, 82, 76, 22), "cyan-300", "cyan-500"), glass(box(90, 86, 290, 340, 52), "blue-300", "blue-600", .96),
         glass(shape("M140 346a95 80 0 0 1 190 0a12 12 0 0 1-12 12H152a12 12 0 0 1-12-12z") + dot(235, 206, 52), P, "blue-50")]),
+    "ghostwriter": ("purple", [
+        glass(shape("M140 410V232a116 130 0 0 1 232 0V410l-39-34-39 34-38-34-39 34-38-34z", 8), P, "purple-100"),
+        flat(dot(214, 232, 24) + dot(298, 232, 24), "purple-600")]),
+    "kontact-import-wizard": ("cyan", [
+        glass(box(96, 266, 320, 160, 40), "cyan-50", "cyan-150", .88),
+        glass(shape("M126 276H386a20 20 0 0 1 12 35L282 394a44 44 0 0 1-52 0L114 311a20 20 0 0 1 12-35z"), P, P, .97),
+        glass(line("M256 90V230M190 170L256 236L322 170", 48), P, "cyan-100")]),
+    "ktnef": ("orange", [
+        glass(box(72, 184, 368, 232, 44), "orange-50", "orange-150", .9),
+        glass(shape("M106 196H406a22 22 0 0 1 14 38L286 330a52 52 0 0 1-60 0L92 234a22 22 0 0 1 14-38z"), P, P, .97),
+        glass(line("M300 190V298a24 24 0 0 0 48 0V140a48 48 0 0 0-96 0V314a72 72 0 0 0 144 0V180", 26), INK2, INK)]),
+    "org.kde.iconexplorer": ("ink", [
+        glass(dot(172, 172, 70), "red-300", "red-500"), glass(box(270, 102, 140, 140, 34), "yellow-400", "yellow-600"),
+        glass(shape("M172 280L242 406H102z", 14), "green-300", "green-500"),
+        glass(line("M382 382L424 424", 40), P, P3), glass(dot(330, 330, 72), "blue-300", "blue-500"), glass(ring(86, 60, 330, 330))]),
+    "org.kde.kwatchgnupg": ("ink", [
+        flat(line("M108 140H372M108 212H300M108 284H208M108 356H200", 26), "878580"),
+        glass(line("M276 298V258a58 58 0 0 1 116 0V298", 30), P, P3),
+        glass(box(240, 286, 188, 144, 36), "yellow-400", "yellow-600"),
+        flat(dot(334, 346, 20) + line("M334 346V384", 18), "1C1B1A")]),
+    "sieveeditor": ("green", [
+        glass(dot(172, 112, 28) + dot(262, 90, 28) + dot(348, 114, 28), P, "green-100"),
+        glass(shape("M100 174H412L298 310V420L214 372V310z", 14), P, "green-100", .96)]),
 }
 
 # Simpler drawings for 24 px and under, where the full one turns to noise.
