@@ -4,7 +4,7 @@
 No screen needed. Fails when: an SVG does not parse or draws outside its 64 px grid; a folder's or file's glyph (paper
 white) has less than 3:1 contrast against the lightest part of the glass it lies on (WCAG 1.4.11 for graphics); index.theme does not
 list a folder that exists, or the line install.sh edits (Inherits=breeze,hicolor) changed; an icon name the KDE
-apps ask for is missing; a file type name Breeze has is missing, or a line drawing of it would beat the sheet; a folder
+apps ask for is missing; a file type or folder name Breeze has is missing, or a line drawing of it would beat the sheet; a folder
 or file has no line icon for small sizes (sidebars), or either section reaches into the
 other's sizes; an application picture is missing in a size, is not that size, or has a corner or a plate edge out of the
 family; or the dark theme has other sizes than the light one, or a name it lacks. That our names do not answer for longer ones is checked in verificar-instalacao.sh.
@@ -89,6 +89,22 @@ if "\nInherits=flexoki-rams\n" not in open(os.path.join(DARK, "index.theme")).re
 for name in NEEDED_APPS:
     if name + ".png" not in pictures[THEME]:
         bad(f"missing app icon {name}")
+breeze_places = "/usr/share/icons/breeze/places"
+if os.path.isdir(breeze_places):
+    for size in os.listdir(breeze_places):
+        for f in os.listdir(os.path.join(breeze_places, size)):
+            drawing = os.path.basename(os.path.realpath(os.path.join(breeze_places, size, f)))
+            folders = ("folder", "user-home", "user-desktop", "user-trash", "network-workgroup", "inode-directory")
+            if f.startswith("start-here") or not (f.endswith(".svg") and (
+                    f.startswith("folder") or drawing.startswith("folder") or drawing[:-4] in folders)):
+                continue
+            where = [("apps-symbolic", "actions", "categories", "devices", "places", "status")] if f.endswith("-symbolic.svg") else [("places-color",), ("places-small",)]
+            for choices in where:
+                if not any(os.path.isfile(os.path.join(THEME, c, "scalable", f)) for c in choices):
+                    bad(f"Breeze folder name without ours under {'/'.join(choices)}: {f}")
+for d in ("places-color", "places-small", "apps-symbolic"):
+    if taken := sorted(f for f in os.listdir(os.path.join(THEME, d, "scalable")) if f.startswith("start-here")):
+        bad(f"{d}: the launcher icon was replaced by a folder: {taken}")
 for name in NEEDED_PLACES:
     if not os.path.exists(os.path.join(places, name + ".svg")):
         bad(f"missing folder {name}")
@@ -119,13 +135,14 @@ else:
     print("skip: Breeze is not installed, file type names not compared")
 if folders := sorted(typed & set(os.listdir(places))):
     bad(f"drawn both as folder and as file sheet: {folders}")
-for f in sorted(os.listdir(lines)):
-    if os.path.isfile(path := os.path.join(lines, f)) and not os.path.islink(path):
-        try:
-            ET.parse(path)
-        except ET.ParseError as e:
-            bad(f"mimetypes-small/{f}: does not parse ({e})")
-for d in (sheets, lines):
+for d in (lines, small):
+    for f in sorted(os.listdir(d)):
+        if os.path.isfile(path := os.path.join(d, f)) and not os.path.islink(path):
+            try:
+                ET.parse(path)
+            except ET.ParseError as e:
+                bad(f"{os.path.relpath(path, THEME)}: does not parse ({e})")
+for d in (sheets, lines, places, small, twins):
     if broken := sorted(f for f in os.listdir(d) if not os.path.isfile(os.path.join(d, f))):
         bad(f"{os.path.basename(os.path.dirname(d))}: links to nothing: {broken[:10]}")
 for c in ("actions", "categories", "devices", "places", "status"):
@@ -139,7 +156,7 @@ def over(top, opacity, below):
     return "#" + "".join(f"{v:02X}" for v in mix)
 
 
-drawn = [os.path.join(places, f) for f in sorted(os.listdir(places))]
+drawn = [p for f in sorted(os.listdir(places)) if not os.path.islink(p := os.path.join(places, f))]
 drawn += sorted(p for f in typed if os.path.isfile(p := os.path.join(sheets, f)) and not os.path.islink(p))
 for path in drawn:
     root = check_svg(path)

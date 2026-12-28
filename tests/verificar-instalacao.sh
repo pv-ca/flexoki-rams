@@ -47,7 +47,7 @@ for theme in Papirus Papirus-Mae; do
     printf '[Icon Theme]\nName=%s\nInherits=Papirus-Mae,hicolor\nDirectories=48x48/places,\n\n[48x48/places]\nSize=48\nType=Fixed\n' $theme \
         > "$XDG_DATA_HOME/icons/$theme/index.theme"
 done
-cp /usr/share/icons/breeze/places/32/folder-git.svg "$XDG_DATA_HOME/icons/Papirus/48x48/places/"
+cp /usr/share/icons/breeze/places/32/folder-git.svg "$XDG_DATA_HOME/icons/Papirus/48x48/places/folder-new.svg"
 cp /usr/share/icons/breeze/places/32/folder-git.svg "$XDG_DATA_HOME/icons/Papirus-Mae/48x48/places/folder-so-da-mae.svg"
 kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library org.kde.breeze
 kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme Breeze
@@ -147,7 +147,7 @@ for theme in flexoki-rams-dark flexoki-rams; do
 done
 [[ "$(QT_QPA_PLATFORM=offscreen kiconfinder6 application-pdf 2> /dev/null)" = */mimetypes-color/* ]] && ok "a file type gets its sheet" || bad "application-pdf does not come from the file sheets"
 [[ "$(QT_QPA_PLATFORM=offscreen kiconfinder6 inode-directory 2> /dev/null)" = */places-color/* ]] && ok "a folder stays a folder" || bad "inode-directory does not come from the blue folders"
-[[ "$(QT_QPA_PLATFORM=offscreen kiconfinder6 folder-git 2> /dev/null)" = */neighbours/Papirus/* ]] && ok "the user's theme comes before Breeze" || bad "folder-git does not come from the user's theme"
+[[ "$(QT_QPA_PLATFORM=offscreen kiconfinder6 folder-new 2> /dev/null)" = */neighbours/Papirus/* ]] && ok "the user's theme comes before Breeze" || bad "folder-new does not come from the user's theme"
 # A dark desktop that drops the app icons must not stay on the theme that goes away with them.
 kwriteconfig6 --file kdeglobals --group Icons --key Theme flexoki-rams-dark
 "$repo/install.sh" --sem-icones-de-apps >> "$log" 2>&1 || bad "install.sh --sem-icones-de-apps failed on a dark desktop"

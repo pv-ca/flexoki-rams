@@ -20,14 +20,14 @@ import re
 import sys
 
 sys.dont_write_bytecode = True
+from pastas_especiais import GLYPHS as FOLDER_GLYPHS, SPECIAL
 from tipos_de_arquivo import FAMILIES, GLYPHS
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 THEME = os.path.join(REPO, "src/icons/flexoki-rams")
 PAPER, INK = "#FFFCF0", "#100F0F"
-# Flexoki blues (https://stephango.com/flexoki).
-BLUE = {200: "#92BFDB", 400: "#4385BE", 500: "#3171B2", 600: "#205EA6", 800: "#163B66"}
 BREEZE_TYPES = "/usr/share/icons/breeze/mimetypes"
+BREEZE_PLACES = "/usr/share/icons/breeze/places"
 STEPS = os.path.join(REPO, "scripts/dados/flexoki-estendido.json")
 with open(STEPS) as steps:
     CORES = json.load(steps)["cores"]
@@ -81,7 +81,11 @@ def set_glyph(file):
 
 
 def glyph(name):
-    return LUCIDE[name] if name in LUCIDE else set_glyph(FROM_SET[name])
+    if name in LUCIDE:
+        return LUCIDE[name]
+    if name in FROM_SET:
+        return set_glyph(FROM_SET[name])
+    return FOLDER_GLYPHS.get(name) or GLYPHS[name]
 
 
 def gradient(name, *stops):
@@ -96,33 +100,52 @@ def box(x, y, w, h, r, paint):
 
 def stroke_group(name, scale, x, y, color, width=2):
     return (f'<g transform="translate({x} {y}) scale({scale})" fill="none" stroke="{color}" stroke-width="{width}" '
-            f'stroke-linecap="round" stroke-linejoin="round">{glyph(name)}</g>')
+            f'stroke-linecap="round" stroke-linejoin="round">{glyph(name).replace("currentColor", color)}</g>')
 
 
-def folder(name):
-    """A dark back plate, a paper sheet and a blue glass front, like the application icons. Gradients only: Qt draws no blur."""
-    defs = (gradient("front", (0, BLUE[400], .94), (1, BLUE[600], .98)) + gradient("sheen", (0, PAPER, .06), (1, PAPER, 0))
-            + gradient("back", (0, BLUE[500], 1), (1, BLUE[800], 1)) + gradient("sheet", (0, PAPER, 1), (1, "#DAD8CE", 1))
+def tones(hue):
+    """The steps of one hue, and the two the glass front runs between: the lighter one holds a paper glyph at 3:1."""
+    if hue == "base":
+        return BASE, BASE[500], BASE[700]
+    if hue == "black":
+        return {200: BASE[500], 500: BASE[500], 800: INK}, BASE[700], BASE[800]
+    if hue == "brown":
+        return tones("orange")[0], "#" + CORES["orange-700"], "#" + CORES["orange-850"]
+    c = {n: "#" + CORES[f"{hue}-{n}"] for n in (200, 400, 500, 600, 700, 800)}
+    top, bottom = {"blue": (400, 600), "yellow": (700, 800)}.get(hue, (500, 700))
+    return c, c[top], c[bottom]
+
+
+def list_color(hue):
+    """The line of a colored folder below 32 px: black and brown take their own step, or they would match gray and
+    orange. Both still show on the dark and on the light background."""
+    return {"black": "#6F6E69", "brown": "#" + CORES["orange-700"]}.get(hue) or tones(hue)[0][500]
+
+
+def folder(name, hue="blue"):
+    """A dark back plate, a paper sheet and a glass front, like the application icons. Gradients only: Qt draws no blur."""
+    c, top, bottom = tones(hue)
+    opacity = .94 if hue == "blue" else .95  # cyan and gray need the extra point to hold 3:1
+    defs = (gradient("front", (0, top, opacity), (1, bottom, .98)) + gradient("sheen", (0, PAPER, .06), (1, PAPER, 0))
+            + gradient("back", (0, c[500], 1), (1, c[800], 1)) + gradient("sheet", (0, PAPER, 1), (1, "#DAD8CE", 1))
             + gradient("rim", (0, PAPER, .55), (.35, PAPER, .12), (1, PAPER, .22)) + gradient("cast", (0, INK, 0), (1, INK, .32))
             + f'<radialGradient id="ground"><stop offset="0" stop-color="{INK}" stop-opacity=".34"/><stop offset=".7" stop-color="{INK}" '
               f'stop-opacity=".16"/><stop offset="1" stop-color="{INK}" stop-opacity="0"/></radialGradient>')
     body = ('<ellipse cx="32" cy="54.6" rx="29" ry="4.2" fill="url(#ground)"/>'
             '<path d="M7 15.5a5 5 0 0 1 5-5h10.6a5 5 0 0 1 3.6 1.5l2.6 2.7a3 3 0 0 0 2.1.8H52a5 5 0 0 1 5 5V48a5 5 0 0 1-5 5H12a5 5 0 0 1-5-5z" fill="url(#back)"/>'
-            f'<path d="M7.6 16a4.6 4.6 0 0 1 4.6-4.9h10.2a4.6 4.6 0 0 1 3.4 1.4" fill="none" stroke="{BLUE[200]}" stroke-opacity=".6" stroke-width=".9" stroke-linecap="round"/>'
+            f'<path d="M7.6 16a4.6 4.6 0 0 1 4.6-4.9h10.2a4.6 4.6 0 0 1 3.4 1.4" fill="none" stroke="{c[200]}" stroke-opacity=".6" stroke-width=".9" stroke-linecap="round"/>'
             + box(12, 18.5, 40, 24, 2.6, 'fill="url(#sheet)"') + box(7, 20.5, 50, 4.5, 0, 'fill="url(#cast)"')
             + box(4, 25, 56, 29.5, 5.5, 'fill="url(#front)"') + box(4, 25, 56, 13, 5.5, 'fill="url(#sheen)"')
             + box(4.45, 25.45, 55.1, 28.6, 5.05, 'fill="none" stroke="url(#rim)" stroke-width=".9"'))
     if name:  # centered on the front (4..60 by 25..54.5), over its own soft shadow
-        body += f'<g opacity=".35">{stroke_group(name, .96, 20.48, 29.1, BLUE[800], 2.3)}</g>' + stroke_group(name, .96, 20.48, 28.2, PAPER, 2.3)
+        body += f'<g opacity=".35">{stroke_group(name, .96, 20.48, 29.1, c[800], 2.3)}</g>' + stroke_group(name, .96, 20.48, 28.2, PAPER, 2.3)
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><defs>{defs}</defs>{body}</svg>\n'
 
 
 def sheet(hue, inner):
     """A file: one sheet of colored glass with a folded corner. Gradients only, like folder()."""
-    c = BASE if hue == "base" else {n: "#" + CORES[f"{hue}-{n}"] for n in (200, 400, 500, 600, 700, 800)}
-    # The lightest end still has to hold a paper-white glyph at 3:1: blue as the folder, yellow one step darker.
-    top, bottom = {"blue": (400, 600), "yellow": (700, 800)}.get(hue, (500, 700))
-    defs = (gradient("front", (0, c[top], .95), (1, c[bottom], .99)) + gradient("sheen", (0, PAPER, .06), (1, PAPER, 0))
+    c, top, bottom = tones(hue)
+    defs = (gradient("front", (0, top, .95), (1, bottom, .99)) + gradient("sheen", (0, PAPER, .06), (1, PAPER, 0))
             + f'<radialGradient id="ground"><stop offset="0" stop-color="{INK}" stop-opacity=".34"/><stop offset=".7" stop-color="{INK}" '
               f'stop-opacity=".16"/><stop offset="1" stop-color="{INK}" stop-opacity="0"/></radialGradient>')
     edge = f'fill="none" stroke="{PAPER}" stroke-opacity=".3" stroke-width=".9"'
@@ -135,6 +158,58 @@ def sheet(hue, inner):
     body += (f'<g transform="translate(18.8 27.3) scale(1.1)" stroke="{c[800]}" opacity=".35" {line}>{inner.replace("currentColor", c[800])}</g>'
              f'<g transform="translate(18.8 26.4) scale(1.1)" stroke="{PAPER}" {line}>{inner.replace("currentColor", PAPER)}</g>')
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><defs>{defs}</defs>{body}</svg>\n'
+
+
+def folder_names():
+    """Every folder name Breeze has in places, with its drawing: folder-*, and the aliases that lead to a folder."""
+    names = {}
+    for size in sorted(os.listdir(BREEZE_PLACES), key=lambda d: (d != "64", d != "32", d)):
+        for f in os.listdir(os.path.join(BREEZE_PLACES, size)):
+            name, drawing = f[:-4], os.path.basename(os.path.realpath(os.path.join(BREEZE_PLACES, size, f)))[:-4]
+            # start-here is the launcher: Breeze draws it as a folder below 32 px only.
+            if f.endswith(".svg") and not name.startswith("start-here") and (
+                    name.startswith("folder") or drawing.startswith("folder") or drawing in FOLDERS):
+                names.setdefault(name, drawing)
+    return names
+
+
+def own_line(name):
+    """Whether the committed symbolic set already draws this name."""
+    return any(os.path.exists(os.path.join(THEME, c, "scalable", f"{name}.svg"))
+               for c in ("actions", "categories", "devices", "places", "status"))
+
+
+def draw_special_folders(places, small, twins):
+    """The rest of Breeze's folder names: the same glass folder, with a glyph or in another hue. Names that look the
+    same link to one file; a -symbolic name is the plain folder line, like the twins above."""
+    names = folder_names()
+    if unknown := sorted({d for n, d in names.items() if not n.endswith("-symbolic") and d not in SPECIAL and d not in FOLDERS}):
+        sys.exit(f"Breeze folder drawings not in scripts/pastas_especiais.py: {unknown}")
+    drawn = {(g, "blue"): name for name, g in reversed(FOLDERS.items())}
+    plain = "folder-documents-symbolic"  # any twin of the plain folder line
+    for name, drawing in sorted(names.items()):
+        if name in FOLDERS or name in SYMBOLIC_TWINS:
+            continue
+        if name.endswith("-symbolic"):
+            if not own_line(name):
+                os.symlink(f"{plain}.svg", os.path.join(twins, f"{name}.svg"))
+            continue
+        look = SPECIAL[drawing] if drawing in SPECIAL else (FOLDERS[drawing], "blue")
+        if look in drawn:
+            for d in (places, small):
+                os.symlink(f"{drawn[look]}.svg", os.path.join(d, f"{name}.svg"))
+        else:
+            g, hue = look
+            open(os.path.join(places, f"{name}.svg"), "w").write(folder(g, hue))
+            line = symbolic_twin(g or "folder")
+            if hue != "blue":  # a folder the user colored keeps its color in lists
+                line = line.replace('class="ColorScheme-Text" ', "").replace('stroke="currentColor"', f'stroke="{list_color(hue)}"')
+            open(os.path.join(small, f"{name}.svg"), "w").write(line)
+            drawn[look] = name
+        for context in ("actions", "categories", "devices", "places", "status"):
+            if os.path.exists(line := os.path.join(THEME, context, "scalable", f"{name}.svg")):
+                os.remove(line)
+    return len(names)
 
 
 def file_types():
@@ -224,9 +299,10 @@ def main():
                 os.remove(line)
     for name, g in SYMBOLIC_TWINS.items():
         open(os.path.join(twins, f"{name}.svg"), "w").write(symbolic_twin(g))
+    folders = draw_special_folders(places, small, twins)
     types = draw_file_types()
     patch_index()
-    print(f"wrote {len(FOLDERS)} folders, {types} file type names in {len(FAMILIES)} families and {len(SYMBOLIC_TWINS)} symbolic twins")
+    print(f"wrote {folders} folder names, {types} file type names in {len(FAMILIES)} families and {len(SYMBOLIC_TWINS)} symbolic twins")
 
 
 if __name__ == "__main__":
