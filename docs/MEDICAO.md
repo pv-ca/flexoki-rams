@@ -37,7 +37,29 @@ Don't touch the mouse or keyboard during a run. A `sessao` run takes about 9 min
 
 ## Readings so far
 
-One short run on the author's daily desktop, with other applications open (2026-12-28, Fedora 45, Plasma 6.8.4, dark; `--assentar 25 --repouso 60 --hover 20 --quadros 12`). It is not a comparison: Breeze has not been measured, so nothing here says the theme is lighter or heavier than it.
+### Against Breeze, in isolated sessions (2026-12-28)
+
+Fedora 45, Plasma 6.8.4, headless Plasma sessions of `tests/verificar-tela.sh`, one dark and one light at the same time. Each alternated Breeze, Flexoki-Rams, and Flexoki-Rams on Breeze's panel instead of the dock, twice, with a new `plasmashell` each time: four rounds per column. Mean, `plasmashell` unless said otherwise:
+
+| | Breeze | Flexoki-Rams | Flexoki-Rams without the dock |
+|---|---|---|---|
+| Memory at rest (PSS) | 181.0 MiB | 191.3 MiB (**+5.7%**) | 181.3 MiB (+0.1%) |
+| Lowest and highest round | 180.7 to 181.3 | 186.3 to 201.0 | 181.0 to 181.8 |
+| CPU at rest, % of a core | 0.12 | 0.13 | 0.17 |
+| CPU at rest, `kwin_wayland` | 0.03 | 0.03 | 0.03 |
+| CPU with the pointer sweeping the icons | 1.6 | 7.8 | 1.6 |
+| The same, `kwin_wayland` | 2.4 | 4.9 | 2.5 |
+| CPU time in the first 18 s | 2.2 s | 2.5 s | 2.2 s |
+| Slowest frame of the sweep | 12 ms | 11 ms | 12 ms |
+
+- The theme without the dock weighs the same as Breeze. The dock costs about 10 MiB, and processor only while the pointer moves over it, which is its magnification.
+- **The memory budget is not met with the dock:** the mean is over the +5% limit. One of the four rounds (201 MiB) pulls it up; the other three are between +2.9% and +4.9%, and the median is +4.4%. The limit stays, and more rounds or a lighter dock have to settle it.
+- Idle CPU and frames are within the budget: differences at rest are one clock tick or two, and no frame of the sweep passed 16 ms.
+- Not measured: login time against Breeze, `kwin_wayland` memory, and a real screen and graphics card. The script of this round was temporary and is not in the repository.
+
+### On a daily desktop
+
+One short run on the author's daily desktop, with other applications open (2026-12-28, Fedora 45, Plasma 6.8.4, dark; `--assentar 25 --repouso 60 --hover 20 --quadros 12`). It is not a comparison: Breeze was not measured there.
 
 | | `plasmashell` | `kwin_wayland` |
 |---|---|---|

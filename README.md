@@ -150,7 +150,9 @@ Nothing here is trusted because it looks right. The checks run without a screen 
 
 Details in [`tests/README.md`](tests/README.md). Every change also goes through a review by a model from another family and a code review, and the findings are applied.
 
-**Not verified yet,** and not claimed: a complete `install.sh` run on a daily desktop (it has run only in throwaway homes; on the author's desktop the parts were put in place one by one), hover and tooltip feel, performance against Breeze (the script in [`docs/MEDICAO.md`](docs/MEDICAO.md) has measured only this theme so far), X11, other distributions, and a plugin that loads but crashes after a Plasma ABI change.
+**Not verified yet,** and not claimed: a complete `install.sh` run on a daily desktop (it has run only in throwaway homes; on the author's desktop the parts were put in place one by one), hover and tooltip feel, login time against Breeze, X11, other distributions, and a plugin that loads but crashes after a Plasma ABI change.
+
+**Weight against Breeze** ([measured](docs/MEDICAO.md#against-breeze-in-isolated-sessions-2026-12-28) in isolated sessions): without the dock, the same memory and processor use. With it, about 10 MiB more in `plasmashell` (+5.7% on average, over this project's own +5% limit), nothing more at rest, and more processor while the pointer moves over the icons, with no frame over 16 ms.
 
 **Known problems.** `tests/verificar-tela.sh` still accuses these:
 

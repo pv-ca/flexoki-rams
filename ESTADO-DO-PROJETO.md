@@ -52,7 +52,7 @@ Nenhum item abaixo afeta clientes, cobrança ou produção.
 | 2 | Instalar a tela de login real (`sudo scripts/instalar-tela-de-login.sh`) e testar login, botões de energia e reboot | Paulo, com sudo e um boot |
 | 3 | Conferir no mouse: hover dos botões da janela, tooltips, menus e badges da dock | Alguém no mouse |
 | 4 | Desenhar o ícone do Kate, claro e escuro | Sessão dos ícones |
-| 5 | Medir o Breeze nas mesmas condições e comparar; o tema já foi medido (`docs/MEDICAO.md`) | Paulo |
+| 5 | Baixar a memória da dock: com ela o tema fica em média 5,7% acima do Breeze, e o limite é 5%; sem ela, pesa o mesmo (`docs/MEDICAO.md`). Falta comparar o tempo de login | Nada |
 | 6 | Verificar um app Flatpak com o GTK do tema | Máquina de teste |
 | 7 | Testar procedimentos de recuperação; testar um plugin que carrega e quebra por ABI diferente | Máquina de teste |
 | 8 | Definir o número da versão, cortar o `CHANGELOG.md` e publicar no GitHub | Paulo |

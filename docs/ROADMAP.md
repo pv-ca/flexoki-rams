@@ -69,7 +69,8 @@ Work order decided on 2026-11-13 (Q9 in `DESIGN.md`), revised the same day: the 
 
 ## 6. Final measurement
 
-- [ ] Measure resource use against Breeze and record results.
+- [x] Measure resource use against Breeze and record results (2026-12-28, isolated sessions, `MEDICAO.md`). Login time is still to compare.
+- [ ] Bring the dock within the memory budget: +5.7% over Breeze on average, limit +5%.
 - [ ] Test recovery procedures on the supported Fedora Plasma version.
 - [ ] Resolve licensing and credits, then publish the first usable release.
 - [x] Continuous integration on GitHub that runs the checks needing no build (`verificar-paleta.py`, `verificar-icones-estado.py`, `verificar-molduras.py`, `verificar-readme.py`, `verificar-contraste.py`) and `reuse lint`. Written 2026-11-20 as `.github/workflows/ci.yml` (a Fedora image job for the frames check, which needs Plasma's default theme); green on GitHub on every push and on `main` since 2026-12-28. Locally `reuse lint` passes (reuse 6.3.0, 929 files, the new tests included), after being reproduced on 2026-11-20 for the first time since 2026-11-13. The checks that need the build (style, decoration, install, dock backend) stay a manual step before each release.
