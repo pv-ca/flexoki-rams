@@ -159,7 +159,7 @@ Details in [`tests/README.md`](tests/README.md). Every change also goes through 
 
 - The highlight of an open clock stops exactly at the text: the clock widget has no margin of its own.
 - In the calendar, days of other months have about 2:1 contrast: Plasma draws them at half opacity.
-- The selected search result and today in the calendar are a quiet gray fill, about 1.3:1 against the popup. This is a design choice; the check asks for 3:1.
+- The selected search result is a soft blue fill, about 1.8:1 against the popup, because Plasma's lists draw the highlight at 60%; today in the dark calendar is 2.95:1. The check asks for 3:1.
 
 ## Updating Plasma
 

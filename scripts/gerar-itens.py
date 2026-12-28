@@ -8,8 +8,9 @@ FrameSvg reads (tests/verificar-molduras.py compares them with Breeze's files); 
 so no row or icon moves.
 
 Plasma uses the `hover` state for the mouse and for keyboard focus and the current Kickoff category alike, so the
-design's "faint hover" and "one blue selection" cannot be told apart in the popups; `selected` is kept for views that
-do select, as the solid selection color (dark text on it is checked by tests/verificar-contraste.py).
+design's "faint hover" and "one blue selection" cannot be told apart in the popups: all of them are the blue fill,
+translucent because the text on it keeps its normal color. `selected` is kept for views that do select, as the solid
+selection color (dark text on it is checked by tests/verificar-contraste.py).
 
 KDE's own task manager reads widgets/tasks: the active app gets a faint 8 px plate and an accent dash at the bar's edge, an
 open one a short neutral mark, as on our dock, instead of Breeze's square tiles. The dock only reads its margins.
@@ -26,7 +27,7 @@ MARGIN = 5        # Breeze's content margin for viewitem; keeps the rows where t
 # use this element too, and they move if the margins change.
 TAB_MARGINS = {"north": (6, 6, 10, 10), "south": (6, 6, 10, 10), "east": (8, 4, 6, 6), "west": (4, 8, 6, 6)}
 PAD = 2           # transparent inset of the open-icon pill from the bar's edges; none sideways, where the clock's text has no room
-HOVER = 0.12      # opacity of the neutral (text color) hover fill
+HOVER = 0.70      # opacity of the blue (focus color) hover fill; Plasma's lists dim it to 60%, calendar today does not
 OPEN = 0.30       # opacity of the open-icon pill (selection color)
 MID = 10          # stretchable middle of every tile row and column
 CLEAR = 'class="ColorScheme-Text" fill="currentColor" fill-opacity="0.004"'  # keeps a tile's size, draws nothing
@@ -78,7 +79,7 @@ def svg(body, width, height):
 
 
 def viewitem():
-    states = [("normal", None, 0), ("hover", "ColorScheme-Text", HOVER),
+    states = [("normal", None, 0), ("hover", "ColorScheme-ButtonFocus", HOVER),
               ("selected", "ColorScheme-ButtonFocus", 1), ("selected+hover", "ColorScheme-ButtonFocus", 1)]
     block = 2 * R + MID
     body = []
