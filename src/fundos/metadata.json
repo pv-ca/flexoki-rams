@@ -1,0 +1,8 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "Paulo V." }],
+        "Id": "FlexokiRams",
+        "License": "LGPL-2.1-or-later",
+        "Name": "Flexoki-Rams"
+    }
+}

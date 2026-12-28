@@ -85,6 +85,9 @@ if extra := pictures[DARK] - pictures[THEME]:
     bad(f"only in the dark theme: {sorted(extra)}")
 if "\nInherits=flexoki-rams\n" not in open(os.path.join(DARK, "index.theme")).read():
     bad("the dark theme does not inherit the light one")
+for name in ("application-octet-stream", "audio-mpeg", "video-mp4"):
+    if os.path.exists(os.path.join(THEME, "actions/scalable", f"{name}.svg")):
+        bad(f"{name}: a line drawing would stand among the colored file icons")
 for name in NEEDED_APPS:
     if name + ".png" not in pictures[THEME]:
         bad(f"missing app icon {name}")

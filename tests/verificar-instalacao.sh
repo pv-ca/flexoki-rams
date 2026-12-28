@@ -68,7 +68,7 @@ d=$XDG_DATA_HOME
 for f in "$HOME/.local/lib64/plugins/styles/flexokirams6.so" \
     "$HOME/.local/lib64/plugins/org.kde.kdecoration3/org.pvca.flexokirams.so" \
     "$d/color-schemes/FlexokiRamsDark.colors" "$d/color-schemes/FlexokiRamsLight.colors" \
-    "$d/konsole/FlexokiRamsDark.colorscheme" "$d/icons/flexoki-rams/index.theme" "$d/icons/flexoki-rams-dark/index.theme" "$d/icons/WhiteSur-cursors/.flexoki-rams" \
+    "$d/konsole/FlexokiRamsDark.colorscheme" "$d/org.kde.syntax-highlighting/themes/FlexokiRamsDark.theme" "$d/org.kde.syntax-highlighting/themes/FlexokiRamsLight.theme" "$d/wallpapers/FlexokiRams/metadata.json" "$d/wallpapers/FlexokiRams/contents/images/2560x1440.jpg" "$d/wallpapers/FlexokiRams/contents/images_dark/2560x1440.jpg" "$d/icons/flexoki-rams/index.theme" "$d/icons/flexoki-rams-dark/index.theme" "$d/icons/WhiteSur-cursors/.flexoki-rams" \
     "$d/plasma/desktoptheme/flexoki-rams/metadata.json" \
     "$d/plasma/look-and-feel/org.pvca.flexoki-rams-dark.desktop/metadata.json" \
     "$d/plasma/look-and-feel/org.pvca.flexoki-rams-light.desktop/metadata.json" \

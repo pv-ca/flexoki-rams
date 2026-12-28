@@ -20,6 +20,7 @@ jobs:
       - run: python3 tests/verificar-icones-estado.py
       - run: python3 tests/verificar-readme.py
       - run: python3 tests/verificar-contraste.py src/color-schemes/*.colors
+      - run: python3 scripts/gerar-tema-do-editor.py --check
       - run: pipx run reuse lint
 
   molduras:

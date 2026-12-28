@@ -51,8 +51,9 @@ Most dark themes are a grey with a bright accent. [Flexoki](https://github.com/k
 | **Icons** | Symbolic icons from [Lucide](https://lucide.dev), recolored, plus Flexoki folders and glass icons for the KDE apps, in a light and a dark version; falls back to the icon theme you already use | `src/icons/` |
 | **Cursor** | [WhiteSur](https://github.com/vinceliuice/WhiteSur-cursors), 24 px | `src/cursores/` |
 | **Dock** | A floating dock that follows the color scheme, with a running-app dot and hover magnification, optional | `src/plasma/plasmoids/` |
-| **Wallpapers** | Two generated from the palette alone, no photos | `src/fundos/` |
+| **Wallpapers** | Dark and light, generated from the palette alone, no photos; one you picked yourself stays | `src/fundos/` |
 | **Konsole schemes** | Dark and light | `src/konsole/` |
+| **Text editor themes** | Dark and light for KWrite and Kate, picked by the editors on their own | `src/editor/` |
 | **Login screen** | An SDDM theme, optional and separate (needs `sudo`) | `src/sddm/` |
 
 <p align="center">

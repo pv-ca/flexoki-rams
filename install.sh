@@ -48,6 +48,10 @@ done
 for scheme in "$repo"/src/konsole/FlexokiRams*.colorscheme; do
     refuse_symlink "$data/konsole/$(basename "$scheme")"
 done
+for theme in "$repo"/src/editor/FlexokiRams*.theme; do
+    refuse_symlink "$data/org.kde.syntax-highlighting/themes/$(basename "$theme")"
+done
+refuse_symlink "$data/wallpapers/FlexokiRams"
 refuse_unregistered "$data/plasma/desktoptheme/flexoki-rams"
 for pkg in "$repo"/src/plasma/look-and-feel/org.pvca.flexoki-rams-*.desktop; do
     refuse_unregistered "$data/plasma/look-and-feel/$(basename "$pkg")"
@@ -217,6 +221,19 @@ for scheme in "$repo"/src/konsole/FlexokiRams*.colorscheme; do
     install -Dm644 "$scheme" "$data/konsole/$(basename "$scheme")"
     echo "installed $data/konsole/$(basename "$scheme")"
 done
+
+# Text editor themes (KWrite, Kate): the editors pick the one whose background is the color scheme's, on their own.
+for theme in "$repo"/src/editor/FlexokiRams*.theme; do
+    install -Dm644 "$theme" "$data/org.kde.syntax-highlighting/themes/$(basename "$theme")"
+    echo "installed $data/org.kde.syntax-highlighting/themes/$(basename "$theme")"
+done
+
+# Wallpaper: one package with both pictures; Plasma shows images_dark/ while the color scheme is dark.
+wallpaper=$data/wallpapers/FlexokiRams
+install -Dm644 "$repo/src/fundos/metadata.json" "$wallpaper/metadata.json"
+install -Dm644 "$repo/src/fundos/flexoki-rams-claro.jpg" "$wallpaper/contents/images/2560x1440.jpg"
+install -Dm644 "$repo/src/fundos/flexoki-rams-escuro.jpg" "$wallpaper/contents/images_dark/2560x1440.jpg"
+echo "installed $wallpaper"
 
 # GTK: libadwaita (GTK 4) apps take their colors from the active KDE color scheme and the shape from this file.
 # kde-gtk-config owns gtk.css (it writes the colors.css import); we only add our import after it, once.

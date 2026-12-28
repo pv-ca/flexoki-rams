@@ -53,6 +53,12 @@ for icons in "$data/icons/flexoki-rams" "$data/icons/flexoki-rams-dark"; do
     fi
 done
 
+wallpaper=$data/wallpapers/FlexokiRams
+if [ -d "$wallpaper" ] && [ ! -L "$wallpaper" ]; then
+    rm -r -- "$wallpaper"
+    echo "removed $wallpaper"
+fi
+
 # Give the light/dark switch back to Breeze, unless the user has since picked another pair.
 for key in DefaultLightLookAndFeel DefaultDarkLookAndFeel; do
     case $(kreadconfig6 --file kdeglobals --group KDE --key "$key") in
@@ -111,7 +117,8 @@ for f in "$config/autostart/flexoki-rams-dock-check.desktop" "$config/plasma-wor
 done
 rmdir --ignore-fail-on-non-empty "$data/flexoki-rams" 2>/dev/null || true
 
-for f in "$data"/color-schemes/FlexokiRams{Dark,Light}.colors "$data"/konsole/FlexokiRams{Dark,Light}.colorscheme; do
+for f in "$data"/color-schemes/FlexokiRams{Dark,Light}.colors "$data"/konsole/FlexokiRams{Dark,Light}.colorscheme \
+    "$data"/org.kde.syntax-highlighting/themes/FlexokiRams{Dark,Light}.theme; do
     if [ -L "$f" ]; then
         echo "skipped $f (development link, not installed by install.sh)"
     elif [ -f "$f" ]; then

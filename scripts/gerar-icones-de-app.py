@@ -146,6 +146,11 @@ def main():
         for context in ("actions", "places"):  # gerar-icones.py draws some for every size up to 64 px: they would beat the folder
             if os.path.exists(line := os.path.join(THEME, context, "scalable", f"{name}.svg")):
                 os.remove(line)
+    # File types the source draws as lines at every size: Dolphin showed them among Breeze's colored sheets. The
+    # -symbolic twins stay, for the folders above and for menus.
+    for name in ("application-octet-stream", "audio-mpeg", "video-mp4"):
+        if os.path.exists(line := os.path.join(THEME, "actions/scalable", f"{name}.svg")):
+            os.remove(line)
     for name, g in SYMBOLIC_TWINS.items():
         open(os.path.join(twins, f"{name}.svg"), "w").write(symbolic_twin(g))
     patch_index()
