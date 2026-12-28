@@ -17,6 +17,7 @@
 - The Global Themes bring the project's own wallpaper, dark or light with the color scheme, on the desktop and the lock screen. A wallpaper the user has picked stays.
 - KWrite and Kate take Flexoki colors, background included, through two editor themes they pick on their own (`scripts/gerar-tema-do-editor.py`).
 - Every special folder name Breeze has is a glass folder: its own symbol, or the Flexoki hue picked in Dolphin's folder color (210 names).
+- System Settings pages and devices are glass plates with a symbol, and emblems are round ones (rating stars in gold). 88 of the 100 settings pages have one; names that are also menu symbols (log out, run) stay lines. `--sem-icones-de-apps` leaves them out too.
 - File types have their own icons: a sheet of colored glass with the symbol of its family (34 families, under the 520 names Breeze answers for), and the symbol alone as a line icon below 32 px. `--sem-icones-de-apps` leaves them out too.
 - Dock: the speaker on an app that plays sound stays sharp while the icon is magnified.
 - New pictures of the whole desktop, half dark and half light, in the README and as the previews of both Global Themes, over the project's own wallpapers.

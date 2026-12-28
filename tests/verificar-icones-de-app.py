@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Check the application icons, and the folders and file sheets written by scripts/gerar-icones-de-app.py.
+"""Check the application icons, and the folders, file sheets and glass plates written by scripts/gerar-icones-de-app.py.
 
-No screen needed. Fails when: an SVG does not parse or draws outside its 64 px grid; a folder's or file's glyph (paper
+No screen needed. Fails when: a settings page, device or emblem name is missing; an SVG does not parse or draws outside its 64 px grid; a folder's, file's or plate's glyph (paper
 white) has less than 3:1 contrast against the lightest part of the glass it lies on (WCAG 1.4.11 for graphics); index.theme does not
 list a folder that exists, or the line install.sh edits (Inherits=breeze,hicolor) changed; an icon name the KDE
 apps ask for is missing; a file type or folder name Breeze has is missing, or a line drawing of it would beat the sheet; a folder
@@ -150,6 +150,52 @@ for c in ("actions", "categories", "devices", "places", "status"):
         bad(f"{c}: line drawings would beat the file sheets: {twice[:10]}")
 
 
+sys.path.insert(0, os.path.join(REPO, "scripts"))
+sys.dont_write_bytecode = True
+from placas import KEPT, SETTINGS
+
+plates = []
+for group, dirs in (("preferences", ("preferences-color", "preferences-small")), ("devices", ("devices-color", "devices-small")),
+                    ("emblems", ("emblems",))):
+    paths = [os.path.join(THEME, d, "scalable") for d in dirs]
+    have = set(os.listdir(paths[0]))
+    for d in paths[1:]:
+        if set(os.listdir(d)) != have:
+            bad(f"{group}: small and color differ: {sorted(set(os.listdir(d)) ^ have)[:10]}")
+    for d in paths:
+        for f in sorted(os.listdir(d)):
+            path = os.path.join(d, f)
+            if not os.path.isfile(path):
+                bad(f"{os.path.relpath(path, THEME)}: links to nothing")
+            elif not os.path.islink(path):
+                plates.append(path)
+    for c in ("actions", "categories", "devices", "places", "status"):
+        if twice := sorted(f for f in have if os.path.exists(os.path.join(THEME, c, "scalable", f))):
+            bad(f"{c}: line drawings would beat the plates: {twice[:10]}")
+    if os.path.isdir("/usr/share/icons/breeze"):
+        symbols = {f for c in ("actions", "status") for _, _, fs in os.walk(f"/usr/share/icons/breeze/{c}") for f in fs}
+        if taken := sorted(have & symbols):
+            bad(f"{group}: menu symbols drawn as plates: {taken[:10]}")
+    if group == "preferences":
+        if missing := sorted(n for n in SETTINGS if f"{n}.svg" not in have):
+            bad(f"settings pages without a plate: {missing}")
+    if group != "preferences" and os.path.isdir("/usr/share/icons/breeze"):
+        def names(context):
+            root = f"/usr/share/icons/breeze/{context}"
+            found = {}  # the 64 px drawing answers for a name, as in the generator
+            for size in sorted(os.listdir(root), key=lambda d: (d != "64", d != "32", d != "22", d)):
+                for f in os.listdir(os.path.join(root, size)):
+                    if f.endswith(".svg"):
+                        found.setdefault(f, os.path.basename(os.path.realpath(os.path.join(root, size, f)))[:-4])
+            return found
+
+        elsewhere = {os.path.splitext(f)[0] + ".svg" for d in ("apps/64", "preferences-color/scalable", "places-color/scalable",
+                     "mimetypes-color/scalable") for f in os.listdir(os.path.join(THEME, d))}
+        if missing := sorted(f for f, drawn_as in names(group).items() if not f.endswith(("-symbolic.svg", "-rtl.svg"))
+                             and f not in symbols and drawn_as not in KEPT and f not in have | elsewhere):
+            bad(f"Breeze {group} names without ours: {missing[:10]}")
+
+
 def over(top, opacity, below):
     """The color of a translucent layer over an opaque one."""
     mix = (round(int(top[i:i + 2], 16) * opacity + int(below[i:i + 2], 16) * (1 - opacity)) for i in (1, 3, 5))
@@ -158,6 +204,7 @@ def over(top, opacity, below):
 
 drawn = [p for f in sorted(os.listdir(places)) if not os.path.islink(p := os.path.join(places, f))]
 drawn += sorted(p for f in typed if os.path.isfile(p := os.path.join(sheets, f)) and not os.path.islink(p))
+drawn += plates
 for path in drawn:
     root = check_svg(path)
     if root is None:
@@ -166,8 +213,12 @@ for path in drawn:
         if "currentColor" in svg.read():
             bad(f"{os.path.relpath(path, THEME)}: uses currentColor")
     first = {g.get("id"): (g[0].get("stop-color"), float(g[0].get("stop-opacity"))) for g in root.iter() if g.tag.endswith("Gradient")}
+    if root.find(".//*[@id='star']") is not None:  # the rating stars carry no glyph on glass
+        continue
     # The lightest the glass front gets under the glyph: its top, over the paper sheet and below the sheen.
-    front = over(*first["sheen"], over(*first["front"], PAPER))
+    front = over(*first["front"], PAPER)
+    if "sheen" in first:  # the plates below 32 px and the emblems have none
+        front = over(*first["sheen"], front)
     if contrast(PAPER, front) < 3:
         bad(f"{os.path.relpath(path, THEME)}: glyph contrast {contrast(PAPER, front):.2f}:1 against {front} is under 3:1")
 
@@ -179,7 +230,8 @@ for d in dirs:
     if not os.path.isdir(os.path.join(THEME, d)):
         bad(f"index.theme: lists {d}, which does not exist")
 for d in ("places-color/scalable", "places-small/scalable", "mimetypes-color/scalable", "mimetypes-small/scalable",
-          "apps-symbolic/scalable"):
+          "preferences-color/scalable", "preferences-small/scalable", "devices-color/scalable", "devices-small/scalable",
+          "emblems/scalable", "apps-symbolic/scalable"):
     if d not in dirs:
         bad(f"index.theme: {d} is not in Directories")
     section = re.search(rf"\[{re.escape(d)}\]\n((?:.+\n?)*)", index)

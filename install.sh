@@ -2,7 +2,7 @@
 # Install Flexoki-Rams for the current user only (~/.local, no sudo).
 # Copies packages with kpackagetool6; run again to upgrade.
 #   ./install.sh                       everything
-#   ./install.sh --sem-icones-de-apps  leave application icons (Dolphin, Konsole...), folders and file types to the icon theme you already use
+#   ./install.sh --sem-icones-de-apps  leave application icons (Dolphin, Konsole...), folders, file types, settings, devices and emblems to the icon theme you already use
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")" && pwd)
@@ -185,7 +185,7 @@ keep_neighbours() {
 }
 if $app_icons; then
     for file in "$icons"/*/*/*.*; do name=${file##*/}; shipped[${name%.*}]=1; done
-    own=$(for file in "$icons"/{apps,places-color,mimetypes-color}/*/*.*; do name=${file##*/}; echo "${name%.*}"; done | sort -u | sed 's/[.+]/\\&/g' | paste -sd '|')
+    own=$(for file in "$icons"/{apps,places-color,mimetypes-color,preferences-color,devices-color,emblems}/*/*.*; do name=${file##*/}; echo "${name%.*}"; done | sort -u | sed 's/[.+]/\\&/g' | paste -sd '|')
     [ -z "$current" ] || keep_neighbours "$current"
     keep_neighbours breeze
     # The dark desktop's icon theme: only the application icons that change, over the one above.
@@ -198,11 +198,13 @@ if $app_icons; then
 else
     # A desktop on the dark icon theme, removed above, moves to the one that stays.
     [ "$(kreadconfig6 --file kdeglobals --group Icons --key Theme)" != flexoki-rams-dark ] || kwriteconfig6 --file kdeglobals --group Icons --key Theme flexoki-rams
-    # Drop the app tiles, the blue folders and the file sheets, with their index.theme entries: the Inherits line above then serves these
+    # Drop the app tiles, the folders, the file sheets and the glass plates, with their index.theme entries: the Inherits line above then serves these
     # names from the user's theme. The folder line twins are not app icons: keep them under places (symbols stay ours).
     mv "$icons"/apps-symbolic/scalable/folder-*-symbolic.svg "$icons"/apps-symbolic/scalable/{inode-directory,network-workgroup}-symbolic.svg "$icons/places/scalable/"
-    rm -rf "${icons:?}/apps" "${icons:?}/apps-symbolic" "${icons:?}/places-color" "${icons:?}/places-small" "${icons:?}/mimetypes-color" "${icons:?}/mimetypes-small"
-    sed -i 's|,apps-symbolic/scalable||; s|,apps/[0-9]*||g; s|,places-color/scalable||; s|,places-small/scalable||; s|,mimetypes-color/scalable||; s|,mimetypes-small/scalable||; /^\[mimetypes-color\/scalable\]/,/^$/d; /^\[mimetypes-small\/scalable\]/,/^$/d; /^\[apps-symbolic\/scalable\]/,/^$/d; /^\[places-color\/scalable\]/,/^$/d; /^\[places-small\/scalable\]/,/^$/d; /^\[apps\/[0-9]*\]/,/^$/d' "$icons/index.theme"
+    glass='apps-symbolic|places-color|places-small|mimetypes-color|mimetypes-small|preferences-color|preferences-small|devices-color|devices-small|emblems'
+    rm -rf "${icons:?}/apps"
+    for dir in ${glass//|/ }; do rm -rf "${icons:?}/$dir"; done
+    sed -i -E "s#,($glass)/scalable##g; s#,apps/[0-9]*##g; /^\[($glass)\/scalable\]/,/^\$/d; /^\[apps\/[0-9]*\]/,/^\$/d" "$icons/index.theme"
 fi
 [ -n "$current" ] && kwriteconfig6 --file kdeglobals --group Icons --key FlexokiRamsInherits "$current"
 echo "installed $icons (over ${current:-breeze})"
