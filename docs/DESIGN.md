@@ -21,7 +21,7 @@ Measurement runs on the `flexoki-test` account as a clean machine, with a script
 
 ## Scope of the first release
 
-- **Platform (Q6):** only the Plasma 6 version shipped by the current Fedora (Fedora 44, Plasma 6.8.2 on 2026-11-13).
+- **Platform (Q6):** only the Plasma 6 version shipped by the current Fedora (Fedora 44, Plasma 6.8.2 on 2026-11-13; Fedora 45, Plasma 6.8.4 on 2026-12-28).
 - **Surfaces (Q2):** solid or slightly translucent. No blur by default; blur is an option, off by default.
 - **Windows and apps (Q3, revised 2026-11-14 by Paulo):** the window decoration and the application style are Flexoki-Rams's own, built as a modified Breeze 6.8.2 (`src/breeze-modificado/`), installed beside Breeze under their own names (`org.pvca.flexokirams` decoration, `FlexokiRams` widget style). Changes stay small and listed in that folder's README, so each Breeze upgrade can be merged.
 - **Dock (Q4):** the magnifying dock ships if it meets the performance budget; otherwise the native task manager is used.

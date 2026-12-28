@@ -23,6 +23,9 @@ __pycache__/
 *~
 *.swp
 
+# Performance readings of this machine
+/tests/medicoes/
+
 # Private workstation material and historical snapshots
 /private/
 /local-state/
