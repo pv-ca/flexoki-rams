@@ -3,6 +3,7 @@
 ## Unreleased
 
 - KDE's own task manager follows the theme: the active app has a faint rounded plate and an accent dash, an open one a short neutral mark, instead of Breeze's square tiles. The dock is unchanged.
+- Add a window frame made of files only (`src/kwin/aurorae`, light and dark), for the planned edition that needs no compiling. `install.sh` does not install it yet.
 - Fix what the 2026-12-27 design review found on the desktop; `tests/verificar-tela.sh` accuses each defect on the version before and checks both variants:
   - Dock: the right click no longer gets lost after a menu closed with Esc; Meta+number works right after applying the Global Theme; menus and settings follow the system's language (KDE's own translations, plus Portuguese for the texts only this dock has); the settings page fits its window; progress is a thin bar on the icon; the keyboard focus has a ring, which the pointer does not leave behind; the active app has a dash and the open ones a dot; every point between two icons belongs to one of them; icons that arrive several at once react to the pointer; an app's description wraps instead of being cut.
   - The layout's dock gets out of the way of windows (`dodgewindows`), so a maximized window uses the whole screen.

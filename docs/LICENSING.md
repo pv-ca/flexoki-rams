@@ -25,6 +25,7 @@ Facts read from the files and from the installed Fedora 44 packages. "Open" mark
 - `docs/`, `README.md`, `CHANGELOG.md`: project text. `CC-BY-SA-4.0`.
 - GTK style `src/gtk/flexoki-rams.css`: project CSS, `LGPL-2.1-or-later`.
 - README images `assets/readme/`: generated from the project's own schemes, wallpapers and tests, plus real captures of Dolphin and Konsole (KDE applications) running with the theme; `CC-BY-SA-4.0`. `scripts/dados/flexoki-estendido.json` holds the Flexoki extended palette values read from stephango.com/flexoki (MIT), `LGPL-2.1-or-later AND MIT`.
-- `src/kwin/`, `assets/previews/`: placeholders with only a README; nothing to license yet.
+- Window frame `src/kwin/aurorae/`: written by `scripts/gerar-moldura-aurorae.py`, `LGPL-2.1-or-later`.
+- `assets/previews/`: a placeholder with only a README; nothing to license yet.
 
 Exception: the preview images (`src/plasma/look-and-feel/*/contents/previews/`) are captures of a headless Plasma session over the project's own wallpapers, with Dolphin and Konsole (KDE applications) open; `CC-BY-SA-4.0`, like the README images.

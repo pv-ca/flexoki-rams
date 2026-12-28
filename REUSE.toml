@@ -108,6 +108,12 @@ SPDX-FileCopyrightText = "2026 Paulo V."
 SPDX-License-Identifier = "LGPL-2.1-or-later"
 
 [[annotations]]
+path = "src/kwin/aurorae/**"
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Paulo V."
+SPDX-License-Identifier = "LGPL-2.1-or-later"
+
+[[annotations]]
 path = "src/sddm/**"
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 Paulo V."
