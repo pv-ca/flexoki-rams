@@ -205,6 +205,13 @@ def accessible(role=None, name="", below=None):
 DOCK_SETTINGS = HERE.parents[1] / "src/plasma/plasmoids/org.pvca.flexokidock/contents/config/main.xml"
 
 
+def restart_shell():
+    subprocess.run(["kquitapp6", "plasmashell"], check=True, capture_output=True)
+    time.sleep(1)
+    subprocess.Popen(["plasmashell"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(8)
+
+
 def dock_rect(name):
     """The cell of an app in the dock, once it stands still: the dock grows and shrinks as windows open and close."""
     half = photo("CaptureWorkspace").height // 2
@@ -731,10 +738,7 @@ def the_last_icon_answers_after_a_jump(variant):
 def dock_magnifies_then_rests(variant):
     """An icon grows under the pointer, the dock comes back to the very same picture, and at rest it uses no processor.
     In a shell of its own: a search in KDE's launcher leaves the shell busy, with Breeze and without this dock too."""
-    subprocess.run(["kquitapp6", "plasmashell"], check=True, capture_output=True)
-    time.sleep(1)
-    subprocess.Popen(["plasmashell"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    time.sleep(8)
+    restart_shell()
     act("m", 700, 400, "s", 600)
     x, y, w, h = dock_rect("Discover")
     before = photo("CaptureWorkspace")
@@ -760,6 +764,89 @@ def dock_magnifies_then_rests(variant):
     if (spent := busy() - start) > LIMITS["repouso-da-dock"]:
         found.append((f"parada, a dock gastou {spent:.0f} ms de processador em 3 s", after))
     return found
+
+
+@check("selo-de-som")
+def sound_badge_keeps_to_its_corner(variant):
+    """On a magnified icon, a click near the middle opens the app and one on the speaker mutes it. The sound is made up:
+    this session has no audio server, so its copy of the dock gets a stream for Dolphin."""
+    task = Path(os.environ["XDG_DATA_HOME"], "plasma/plasmoids/org.pvca.flexokidock/contents/ui/Task.qml")
+    before, place = task.read_text(), "        var pa = pulseAudio.item;\n"
+    if place not in before:
+        raise LookupError("Task.qml no longer reads its streams where this check puts one")
+    task.write_text(before.replace(place, """        task.audioStreams = !task.isWindow || !task.appId.includes("dolphin") ? [] : [{corked: false, muted: false,
+            mute: () => { task.audioStreams = [{corked: false, muted: true}]; }}];
+        return;
+""" + place))
+    try:
+        restart_shell()
+        with dolphin(at=(60, 60, 700, 560)), gallery(at=(800, 60, 700, 560)):
+            x, y, w, h = dock_rect("Dolphin")
+            middle = x + w // 2, y + h - 50  # of the magnified icon: 72 px, 14 px above the dock's edge
+
+            def speaker():
+                act("m", *middle, "s", 700)
+                return min(((r, e.name) for e, r in accessible("button", below=y) if r[2] < 40), default=(None, None))
+            rect, name = speaker()
+            if not rect or window("dolphin")["active"]:
+                raise LookupError(f"speaker at {rect}, Dolphin active: {window('dolphin')['active']}")
+            act("m", middle[0] + 12, middle[1] - 6, "s", 300, "c", LEFT, "s", 700)
+            rect, now = speaker()
+            if not window("dolphin")["active"] or now != name:
+                return [("um clique 12 px à direita do meio do ícone ampliado não abre o app, ou o silencia", photo("CaptureWorkspace"))]
+            x, y2, w, h = rect  # of the speaker; the plate goes 0.74 of it from the middle; to the right is the next app
+            act("m", x + w // 2, y2 + h // 2 - round(h * 0.6), "s", 300, "c", LEFT, "s", 700)
+            if speaker()[1] == name:
+                return [("um clique na borda do disco do alto-falante não silencia o app", photo("CaptureWorkspace"))]
+            return []
+    finally:
+        task.write_text(before)
+        restart_shell()
+
+
+def active():
+    return next((w["title"] for w in windows() if w["active"]), None)
+
+
+@check("grupo")
+def a_group_goes_through_its_windows(variant):
+    """A click on a group brings its other window forward, and the next click the first one again."""
+    with app("dolphin", "dolphin", "--new-window", "/usr", at=(60, 60, 700, 560)), dolphin(at=(800, 60, 700, 560)):
+        x, y = dock_item("Dolphin")
+        seen = [active()]
+        for _ in range(2):
+            act("m", 780, 700, "s", 600, "m", x, y, "s", 600, "c", LEFT, "s", 900)
+            seen.append(active())
+        if not seen[0] == seen[2] != seen[1]:
+            return [(f"o clique no grupo não alterna entre as janelas: {seen}", photo("CaptureWorkspace"))]
+    return []
+
+
+@check("arquivo-arrastado")
+def a_file_held_over_an_app_brings_it_forward(variant):
+    """So that it can be dropped there: an app with one window, then one with two. A file that only passes by does not."""
+    folder = Path(os.environ["HOME"], "arraste")
+    folder.mkdir(exist_ok=True)
+    (folder / "arquivo.txt").write_text("x")
+
+    def drag():
+        act("m", 1033, 178, "s", 300, "c", LEFT, "s", 600)  # the only file, the first in Dolphin's grid
+        try:
+            act("p", LEFT, "s", 200, "m", 1010, 230, "s", 100, "m", 900, 700, "s", 100, "m", x, y, "s", 60, "m", 780, 700, "s", 800)
+            passed = active()
+            act("m", x, y - 6, "s", 200, "m", x + 2, y, "s", 700)
+            return passed, active(), photo("CaptureWorkspace")
+        finally:
+            act("m", 780, 700, "s", 300, "r", LEFT, "s", 500)
+    with gallery(at=(60, 60, 700, 560)), app("dolphin", "dolphin", "--new-window", str(folder), at=(800, 60, 700, 560)):
+        act("m", 780, 700, "s", 600)  # off the dock, whose icons move while magnified
+        x, y = dock_item("Galeria")  # a group has another name and the same place
+        one = drag()
+        with gallery(at=(60, 60, 700, 560)):
+            two = drag()
+    return [(f"{what}: depois de só passar, {passed}; depois de segurar, {held}", image)
+            for what, (passed, held, image) in (("uma janela", one), ("duas janelas", two))
+            if "Galeria" in str(passed) or "Galeria" not in str(held)]
 
 
 @check("ativo-e-aberto")

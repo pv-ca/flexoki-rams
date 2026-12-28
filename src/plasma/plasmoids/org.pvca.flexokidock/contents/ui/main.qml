@@ -30,8 +30,7 @@ PlasmoidItem {
 
     // For making a bottom to top layout since qml flow can't do that.
     // We just hang the task manager upside down to achieve that.
-    // This mirrors the tasks and group dialog as well, so we un-rotate them
-    // to fix that (see Task.qml and GroupDialog.qml).
+    // This mirrors the tasks as well, so we un-rotate them to fix that (see Task.qml).
     rotation: Plasmoid.configuration.reverseMode && Plasmoid.formFactor === PlasmaCore.Types.Vertical ? 180 : 0
 
     readonly property bool shouldShrinkToZero: tasksModel.count === 0
@@ -139,12 +138,6 @@ PlasmoidItem {
           depth++;
       }
   }
-
-    Plasmoid.onUserConfiguringChanged: {
-        if (Plasmoid.userConfiguring && groupDialog !== null) {
-            groupDialog.visible = false;
-        }
-    }
 
     Layout.fillWidth: vertical ? true : Plasmoid.configuration.fill
     Layout.fillHeight: !vertical ? true : Plasmoid.configuration.fill
@@ -412,8 +405,17 @@ PlasmoidItem {
     readonly property TaskManagerApplet.Backend backend: TaskManagerApplet.Backend {
         id: backend
 
+        // With more than one dock, these choose the one that answers Meta+number.
+        hasActiveTask: tasksModel.activeTask.valid
+        showsOnlyCurrentScreen: Plasmoid.configuration.showOnlyCurrentScreen
+
         onAddLauncher: url => {
             tasks.addLauncher(url);
+        }
+
+        // Meta+number: the backend registers the shortcuts and emits this; nothing else listens.
+        onActivateTaskAtIndexRequested: index => {
+            tasks.activateTaskAtIndex(index);
         }
     }
 
@@ -775,9 +777,6 @@ PlasmoidItem {
             }
         }
     }
-
-    readonly property Component groupDialogComponent: Qt.createComponent("GroupDialog.qml")
-    property GroupDialog groupDialog
 
     readonly property bool supportsLaunchers: true
 

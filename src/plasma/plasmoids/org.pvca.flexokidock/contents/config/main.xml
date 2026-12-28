@@ -28,7 +28,7 @@
       <default>1</default>
     </entry>
     <entry name="groupedTaskVisualization" type="Enum">
-      <label>What happens when clicking on a grouped task: 0 = cycle through grouped tasks, 1 = try to show tooltips, 2 = try to show present Windows effect, 3 = show textual list (AKA group dialog)</label>
+      <label>What happens when clicking on a grouped task: 0 = cycle through grouped tasks, 1 = try to show tooltips, 2 = try to show present Windows effect</label>
       <default>0</default>
     </entry>
     <entry name="groupPopups" type="Bool">
@@ -120,7 +120,7 @@
     </entry>
     <entry name="interactiveMute" type="Bool">
       <label>Whether to mute applications that are playing audio using audio indicators.</label>
-      <default>false</default>
+      <default>true</default>
     </entry>
     <entry name="tooltipControls" type="Bool">
       <label>Whether to show media and volume controls in the tooltip.</label>

@@ -36,18 +36,15 @@ PlasmaCore.ToolTipArea {
     // Qt's Drag attached type is NOT used for internal moves (Drag.Internal would
     // physically relocate the item, breaking the x-offset binding and zoom).
 
-    implicitHeight: inPopup
-                    ? LayoutMetrics.preferredHeightInPopup()
-                    : (tasksRoot.vertical
-                        ? LayoutMetrics.preferredMinHeight()
-                        : Math.max(tasksRoot.height / Plasmoid.configuration.maxStripes,
-                             LayoutMetrics.preferredMinHeight()))
+    implicitHeight: tasksRoot.vertical
+        ? LayoutMetrics.preferredMinHeight()
+        : Math.max(tasksRoot.height / Plasmoid.configuration.maxStripes, LayoutMetrics.preferredMinHeight())
     implicitWidth: tasksRoot.vertical
         ? Math.max(LayoutMetrics.preferredMinWidth(), Math.min(LayoutMetrics.preferredMaxWidth(), tasksRoot.width / Plasmoid.configuration.maxStripes))
         : 0
 
     Layout.fillWidth: true
-    Layout.fillHeight: !inPopup
+    Layout.fillHeight: true
     Layout.maximumWidth: tasksRoot.vertical
         ? -1
         : ((model.IsLauncher && !tasksRoot.iconsOnly) ? tasksRoot.height / taskList.rows : LayoutMetrics.preferredMaxWidth())
@@ -62,14 +59,14 @@ PlasmaCore.ToolTipArea {
     readonly property string appId: model.AppId.replace(/\.desktop/, '')
     readonly property bool isIcon: tasksRoot.iconsOnly || model.IsLauncher
     property bool toolTipOpen: false
-    property bool inPopup: false
     property bool isWindow: model.IsWindow
     property int childCount: model.ChildCount
     property int previousChildCount: 0
-    property alias labelText: label.text
     property QtObject contextMenu: null
-    readonly property bool smartLauncherEnabled: !inPopup
-    property QtObject smartLauncherItem: null
+    // Declared here because the backend module is a local directory import, not a URI.
+    readonly property QtObject smartLauncherItem: TaskManagerApplet.SmartLauncherItem {
+        launcherUrl: task.model.LauncherUrlWithoutIcon
+    }
 
     readonly property bool taskDragActive: taskDragHandler.active
     property Item audioStreamIcon: null
@@ -82,11 +79,9 @@ PlasmaCore.ToolTipArea {
     readonly property bool playingAudio: hasAudioStream && audioStreams.some(item => !item.corked)
     readonly property bool muted: hasAudioStream && audioStreams.every(item => item.muted)
 
-    readonly property bool highlighted: (inPopup && activeFocus) || (!inPopup && containsMouse)
-        || (task.contextMenu && task.contextMenu.status === PlasmaExtras.Menu.Open)
-        || (!!tasksRoot.groupDialog && tasksRoot.groupDialog.visualParent === task)
+    readonly property bool highlighted: containsMouse || task.contextMenu?.status === PlasmaExtras.Menu.Open
 
-    active: !inPopup && !tasksRoot.groupDialog && task.contextMenu?.status !== PlasmaExtras.Menu.Open
+    active: task.contextMenu?.status !== PlasmaExtras.Menu.Open
     interactive: model.IsWindow || mainItem.playerData
     location: Plasmoid.location
     mainItem: !Plasmoid.configuration.showToolTips || !model.IsWindow ? pinnedAppToolTipDelegate : openWindowToolTipDelegate
@@ -100,7 +95,7 @@ PlasmaCore.ToolTipArea {
     // Clicks and hover reach the whole room the icon has on screen, magnified too, so no point between two icons is dead.
     containmentMask: QtObject {
         function contains(point: point): bool {
-            const reach = task.inPopup ? task.width / 2 : tasksRoot.cellWidth * task.zoomFactor / 2 + 1; // rounding would leave the border to neither
+            const reach = tasksRoot.cellWidth * task.zoomFactor / 2 + 1; // rounding would leave the border to neither
             return Math.abs(point.x - task.width / 2) <= reach && point.y >= 0 && point.y <= task.height;
         }
     }
@@ -127,8 +122,7 @@ PlasmaCore.ToolTipArea {
     }
 
     // macOS-style zoom effect using a Gaussian curve. Visual only: zoomFactor scales iconBox, zoomShift makes room for the
-    // neighbors, and the task's width stays constant. dockContainer.stepZoom() in main.qml sets both, once per frame;
-    // a task in a group popup keeps these values.
+    // neighbors, and the task's width stays constant. dockContainer.stepZoom() in main.qml sets both, once per frame.
     property real zoomFactor: 1
     property real zoomShift: 0
     readonly property var zoomMotion: ({ from: 1, to: 1, since: 0 })
@@ -149,20 +143,11 @@ PlasmaCore.ToolTipArea {
         }
 
         if (model.IsGroupParent) {
-            switch (Plasmoid.configuration.groupedTaskVisualization) {
-            case 0:
-                break; // Use the default description
-            case 1: {
+            if (Plasmoid.configuration.groupedTaskVisualization === 1) {
                 return `${i18ndc("plasma_applet_org.kde.plasma.taskmanager", "@info:usagetip %1 task name", "Show Task tooltip for %1", model.display)}; ${smartLauncherDescription}`;
             }
-            case 2: {
-                if (effectWatcher.registered) {
-                    return `${i18ndc("plasma_applet_org.kde.plasma.taskmanager", "@info:usagetip %1 task name", "Show windows side by side for %1", model.display)}; ${smartLauncherDescription}`;
-                }
-                // fallthrough
-            }
-            default:
-                return `${i18ndc("plasma_applet_org.kde.plasma.taskmanager", "@info:usagetip %1 task name", "Open textual list of windows for %1", model.display)}; ${smartLauncherDescription}`;
+            if (Plasmoid.configuration.groupedTaskVisualization === 2 && effectWatcher.registered) {
+                return `${i18ndc("plasma_applet_org.kde.plasma.taskmanager", "@info:usagetip %1 task name", "Show windows side by side for %1", model.display)}; ${smartLauncherDescription}`;
             }
         }
 
@@ -215,25 +200,9 @@ PlasmaCore.ToolTipArea {
     onIndexChanged: {
         hideToolTip();
 
-        if (!inPopup && !tasksRoot.vertical
+        if (!tasksRoot.vertical
                 && !Plasmoid.configuration.separateLaunchers) {
             tasksRoot.requestLayout();
-        }
-    }
-
-    // Declared here because the backend module is a local directory import, not a URI.
-    Component {
-        id: smartLauncherComponent
-        TaskManagerApplet.SmartLauncherItem {}
-    }
-
-    onSmartLauncherEnabledChanged: {
-        if (smartLauncherEnabled && !smartLauncherItem) {
-            const smartLauncher = smartLauncherComponent.createObject(task);
-
-            smartLauncher.launcherUrl = Qt.binding(() => model.LauncherUrlWithoutIcon);
-
-            smartLauncherItem = smartLauncher;
         }
     }
 
@@ -261,14 +230,14 @@ PlasmaCore.ToolTipArea {
     Keys.onUpPressed: event => Keys.leftPressed(event)
     Keys.onDownPressed: event => Keys.rightPressed(event)
     Keys.onLeftPressed: event => {
-        if (!inPopup && (event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier)) {
+        if ((event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier)) {
             tasksRoot.tasksModel.move(task.index, task.index - 1);
         } else {
             event.accepted = false;
         }
     }
     Keys.onRightPressed: event => {
-        if (!inPopup && (event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier)) {
+        if ((event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier)) {
             tasksRoot.tasksModel.move(task.index, task.index + 1);
         } else {
             event.accepted = false;
@@ -276,9 +245,7 @@ PlasmaCore.ToolTipArea {
     }
 
     function modelIndex(): var { // returns QModelIndex
-        return inPopup
-            ? tasksRoot.tasksModel.makeModelIndex(groupDialog.visualParent.index, index)
-            : tasksRoot.tasksModel.makeModelIndex(index);
+        return tasksRoot.tasksModel.makeModelIndex(index);
     }
 
     function showContextMenu(args: var): void {
@@ -535,7 +502,7 @@ PlasmaCore.ToolTipArea {
     // text color for the others, dimmer when minimized, and one more dot for a group. A pinned launcher shows nothing.
     Row {
         objectName: "pvcaRunningDot"
-        visible: (task.model.IsWindow || task.model.IsGroupParent) && !task.inPopup
+        visible: task.model.IsWindow || task.model.IsGroupParent
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 4
@@ -590,8 +557,15 @@ PlasmaCore.ToolTipArea {
 
         Kirigami.Icon {
             id: icon
-            width: tasksRoot.displayIconSize
-            height: tasksRoot.displayIconSize
+
+            // While magnified, rasterize at the peak size and scale back down, so the zoom shows pixels that exist
+            // instead of stretching the rest-size texture (measured 0.34 of a native render's sharpness at 1.5x).
+            // At rest it stays native. The size flips once per hover, never per frame: the zoom value is not bound.
+            width: task.zoomFactor > 1.001 ? Math.round(tasksRoot.displayIconSize * (1 + tasksRoot.effectiveMagnification))
+                : tasksRoot.displayIconSize
+            height: width
+            scale: tasksRoot.displayIconSize / width
+            transformOrigin: Item.Bottom
 
             smooth: true
             antialiasing: true
@@ -624,7 +598,7 @@ PlasmaCore.ToolTipArea {
     PlasmaComponents3.Label {
         id: label
 
-        visible: (task.inPopup || !task.tasksRoot.iconsOnly && !task.model.IsLauncher
+        visible: (!task.tasksRoot.iconsOnly && !task.model.IsLauncher
             && (parent.width - iconBox.height - Kirigami.Units.smallSpacing) >= LayoutMetrics.spaceRequiredToShowText())
 
         anchors {
@@ -694,11 +668,11 @@ PlasmaCore.ToolTipArea {
     ]
 
     Component.onCompleted: {
-        if (!inPopup && model.IsWindow) {
+        if (model.IsWindow) {
             updateAudioStreams({delay: false});
         }
 
-        if (!inPopup && !model.IsWindow) {
+        if (!model.IsWindow) {
             taskInitComponent.createObject(task);
         }
         completed = true;

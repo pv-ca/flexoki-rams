@@ -84,7 +84,6 @@ KCMUtils.SimpleKCM {
                 i18ndc("plasma_applet_org.kde.plasma.taskmanager", "@item:inlistbox Completes the sentence 'Clicking grouped task cycles through tasks' ", "Cycles through tasks"),
                 i18ndc("plasma_applet_org.kde.plasma.taskmanager", "@item:inlistbox Completes the sentence 'Clicking grouped task shows small window previews' ", "Shows small window previews"),
                 i18ndc("plasma_applet_org.kde.plasma.taskmanager", "@item:inlistbox Completes the sentence 'Clicking grouped task shows large window previews' ", "Shows large window previews"),
-                i18ndc("plasma_applet_org.kde.plasma.taskmanager", "@item:inlistbox Completes the sentence 'Clicking grouped task shows textual list' ", "Shows textual list"),
             ]
 
             Accessible.name: currentText
@@ -95,7 +94,7 @@ KCMUtils.SimpleKCM {
             Layout.fillWidth: true
             visible: groupedTaskVisualization.currentIndex === 2 && !effectWatcher.registered
             type: Kirigami.MessageType.Warning
-            text: i18ndc("plasma_applet_org.kde.plasma.taskmanager", "@info displayed as InlineMessage", "The compositor does not support displaying windows side by side, so a textual list will be displayed instead.")
+            text: i18nc("@info", "Windows cannot be shown side by side right now, so a click switches between them instead.")
         }
 
         Item {

@@ -1,5 +1,5 @@
 // Mouse and keyboard for a headless KWin (org_kde_kwin_fake_input; KWin needs KWIN_WAYLAND_NO_PERMISSION_CHECKS=1).
-// Reads lines from stdin and answers "ok" to each:  m X Y | c BUTTON | k CODE[+CODE...] | s MS   (any number, in order)
+// Reads lines from stdin and answers "ok" to each:  m X Y | c BUTTON | p BUTTON (press) | r BUTTON (release) | k CODE[+CODE...] | s MS   (any number, in order)
 // One process for the whole run, on purpose: when the last pointer leaves the seat while over a window, that window gets
 // no leave event and stays hovered.
 // Buttons are 272 left, 273 right, 274 middle; key codes are the kernel's (input-event-codes.h).
@@ -34,6 +34,9 @@ static int run(struct wl_display *display, char *line)
             WAIT(30);
         } else if (*op == 'c') {
             for (int down = 1; down >= 0; down--) { org_kde_kwin_fake_input_button(input, atoi(value), down); WAIT(60); }
+        } else if (*op == 'p' || *op == 'r') {
+            org_kde_kwin_fake_input_button(input, atoi(value), *op == 'p');
+            WAIT(60);
         } else if (*op == 'k') {
             uint32_t keys[8];
             int n = 0;

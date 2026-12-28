@@ -107,6 +107,9 @@ done
 { [ "$rc" = 2 ] && grep -q '^usage:' "$tmp/opcao-invalida.log"; } && ok "an unknown option exits 2 with usage" || bad "an unknown option did not exit 2 with usage (exit $rc)"
 "$repo/install.sh" >> "$log" 2>&1 || bad "install.sh failed after --sem-icones-de-apps"
 { [ -d "$i/apps" ] && [ -d "$i/places-color" ]; } && ok "a plain install after the option brings the app tiles and blue folders back" || bad "app tiles or blue folders did not come back"
+laf=$d/plasma/look-and-feel layout=contents/layouts/org.kde.plasma.desktop-layout.js
+cmp -s "$laf/org.pvca.flexoki-rams-dark.desktop/$layout" "$laf/org.pvca.flexoki-rams-light.desktop/$layout" \
+    && ok "both Global Themes lay out the same panels" || bad "the dark and light Global Themes have different panel layouts"
 grep -q '^widgetStyle=FlexokiRams' "$d/plasma/look-and-feel/org.pvca.flexoki-rams-dark.desktop/contents/defaults" \
     && ok "Global Theme selects the Flexoki-Rams style" || bad "Global Theme does not select the style (build failed?)"
 

@@ -22,4 +22,4 @@ the ones that start a headless KWin or a private D-Bus session never touch the r
 | `verificar-icones-estado.py` | the Plasma Style tray icons paint state marks with the color scheme, not Breeze's fixed hues |
 
 `ajudantes-de-teste.sh` and `galeria-gtk4.py` are helpers. A passing check does not certify the live desktop: how
-hover feels, sound badges and a real monitor and graphics card still need someone at the mouse.
+hover feels, real sound and a real monitor and graphics card still need someone at the mouse.

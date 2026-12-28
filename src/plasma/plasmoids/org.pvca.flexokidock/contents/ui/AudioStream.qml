@@ -25,6 +25,25 @@ Item {
 
     readonly property real indicatorScale: 1.2
 
+    // iconBox is z: 1 (100 when highlighted) in Task.qml; at the default z of 0 the app icon painted over this badge.
+    z: iconBox.z + 1
+
+    // Magnified with the icon, from the same point. Standing still, it ended up near the middle of the magnified icon,
+    // where a click meant for the app muted it.
+    transform: Scale {
+        origin.x: iconBox.x + iconBox.width / 2 - audioStreamIconBox.x
+        origin.y: iconBox.y + iconBox.height - audioStreamIconBox.y
+        xScale: task.zoomFactor
+        yScale: task.zoomFactor
+    }
+
+    // The whole plate answers the mouse, not only the speaker on it.
+    containmentMask: QtObject {
+        function contains(point: point): bool {
+            return Math.hypot(point.x - audioStreamIconBox.width / 2, point.y - audioStreamIconBox.height / 2) <= plate.width / 2;
+        }
+    }
+
     activeFocusOnTab: true
 
     // Using States rather than a simple Behavior we can apply different transitions,
@@ -55,7 +74,7 @@ Item {
              SequentialAnimation {
                  // Delay showing the play indicator so we don't flash it for brief sounds.
                  PauseAnimation {
-                     duration: !task.delayAudioStreamIndicator || inPopup ? 0 : 2000
+                     duration: !task.delayAudioStreamIndicator ? 0 : 2000
                  }
                  NumberAnimation {
                      property: "opacity"
@@ -105,6 +124,19 @@ Item {
         gesturePolicy: TapHandler.ReleaseWithinBounds // Exclusive grab
         enabled: Plasmoid.configuration.interactiveMute
         onTapped: (eventPoint, button) => toggleMuted()
+    }
+
+    // A symbolic icon is drawn in the text color, which disappears on a white app tile (Edge, Chrome). The shell plate
+    // behind it keeps the speaker readable on any icon, like a badge.
+    Rectangle {
+        id: plate
+        anchors.centerIn: audioStreamIcon
+        width: audioStreamIcon.width + 6
+        height: width
+        radius: width / 2
+        color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.92)
+        border.width: 1
+        border.color: Qt.alpha(Kirigami.Theme.textColor, ShellMaterial.borderOpacity)
     }
 
     PlasmaExtras.Highlight {

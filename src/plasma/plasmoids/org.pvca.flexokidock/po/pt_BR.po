@@ -84,3 +84,7 @@ msgstr "Mostrar controles de mídia nas prévias"
 msgctxt "action:inmenu"
 msgid "&Shade"
 msgstr "&Recolher"
+
+msgctxt "@info"
+msgid "Windows cannot be shown side by side right now, so a click switches between them instead."
+msgstr "Não é possível mostrar as janelas lado a lado agora, por isso o clique alterna entre elas."

@@ -3,12 +3,18 @@
 var top = new Panel
 top.location = "top"
 top.floating = false // a flush bar, like a menu bar
-top.height = 2 * Math.ceil(gridUnit * 1.4 / 2)
+top.height = 2 * Math.ceil(gridUnit * 1.3 / 2) // 24 px at the default font, the height of macOS's menu bar
 top.addWidget("org.kde.plasma.kickoff")
 top.addWidget("org.kde.plasma.appmenu")
 top.addWidget("org.kde.plasma.panelspacer")
 top.addWidget("org.kde.plasma.systemtray")
-top.addWidget("org.kde.plasma.digitalclock")
+// Like macOS: weekday, day and month beside the time, no year ("sex 20 nov 09:00").
+var clock = top.addWidget("org.kde.plasma.digitalclock")
+clock.currentConfigGroup = ["Appearance"]
+clock.writeConfig("showDate", "true")
+clock.writeConfig("dateDisplayFormat", "BesideTime")
+clock.writeConfig("dateFormat", "custom")
+clock.writeConfig("customDateFormat", "ddd d MMM")
 
 // Without the dock (build dependencies missing) fall back to Breeze's icon task manager.
 var hasDock = knownWidgetTypes.indexOf("org.pvca.flexokidock") !== -1
