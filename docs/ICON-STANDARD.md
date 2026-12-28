@@ -9,6 +9,7 @@ For a transparent square canvas of side S:
 - Measure the bounding box at alpha ≥ 128: [L, L, L + T, L + T].
 - At 48 px, the plate is 46 × 46 px at [1, 1, 47, 47].
 - Use consistent rounding when opposite margins differ by one pixel.
+- Corners bend in gradually (decided 2026-12-27): straight sides, then each corner is a superellipse of exponent 3.26 over 34.3% of T (169 px of the 492 px plate at S = 512). Its diagonal matches a circular corner of 0.225 T. `scripts/receita_de_icones.py` draws it (`outline`).
 
 Preserve the proportions and identity of the internal symbol. Equal plate geometry does not prove equal perceived size; review visual weight and position beside the reference at actual display size.
 

@@ -40,7 +40,8 @@ NUM = r"(-?[\d.]+)"
 def write_theme(src):
     for need in [os.path.join(src, c, "scalable") for c in CONTEXTS] + [os.path.join(src, "LICENSE-Lucide")]:
         assert os.path.exists(need), f"missing in the source theme: {need}"
-    shutil.rmtree(THEME, ignore_errors=True)  # no stale icons from an older source
+    for ctx in CONTEXTS:  # no stale icons from an older source; apps/SIZE holds finished pictures nothing here can redraw
+        shutil.rmtree(os.path.join(THEME, ctx), ignore_errors=True)
     count = 0
     for ctx in CONTEXTS:
         shutil.copytree(os.path.join(src, ctx, "scalable"), os.path.join(THEME, ctx, "scalable"),

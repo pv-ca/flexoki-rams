@@ -115,13 +115,16 @@ fi
 install_package Plasma/Theme "$repo/src/plasma/desktoptheme/flexoki-rams" \
     "$data/plasma/desktoptheme/flexoki-rams"
 
-# Without the built decoration and style, the Global Themes must not select them.
+# Without the built decoration and style, or without our application icons, the Global Themes must not select them.
 for pkg in "$repo"/src/plasma/look-and-feel/org.pvca.flexoki-rams-*.desktop; do
     src=$pkg
-    if ! $have_breeze; then
+    if ! $have_breeze || ! $app_icons; then
         src=$repo/build/$(basename "$pkg")
         rm -rf "${src:?}"
         cp -r "$pkg" "$src"
+    fi
+    $app_icons || sed -i 's/^Theme=flexoki-rams-dark$/Theme=flexoki-rams/' "$src/contents/defaults"
+    if ! $have_breeze; then
         sed -i 's/^widgetStyle=FlexokiRams$/widgetStyle=Breeze/; s/^library=org.pvca.flexokirams$/library=org.kde.breeze/; s/^theme=FlexokiRams$/theme=Breeze/' "$src/contents/defaults"
     fi
     install_package Plasma/LookAndFeel "$src" "$data/plasma/look-and-feel/$(basename "$pkg")"
@@ -135,8 +138,8 @@ done
 # icons stay; Breeze covers the rest.
 icons=$data/icons/flexoki-rams
 current=$(kreadconfig6 --file kdeglobals --group Icons --key Theme)
-case $current in "" | flexoki-rams) current=$(kreadconfig6 --file kdeglobals --group Icons --key FlexokiRamsInherits) ;; esac
-rm -rf "${icons:?}"
+case $current in "" | flexoki-rams | flexoki-rams-dark) current=$(kreadconfig6 --file kdeglobals --group Icons --key FlexokiRamsInherits) ;; esac
+rm -rf "${icons:?}" "${icons:?}-dark"
 mkdir -p "$data/icons"
 cp -r "$repo/src/icons/flexoki-rams" "$icons"
 sed -i "s/^Inherits=breeze,hicolor$/Inherits=${current:+$current,}breeze,hicolor/" "$icons/index.theme"
@@ -177,16 +180,25 @@ keep_neighbours() {
     done < <(sed -n 's/^Inherits=//p' "$index" | tr ',' '\n' | grep .)
 }
 if $app_icons; then
-    for file in "$icons"/*/scalable/*.svg; do name=${file##*/}; shipped[${name%.svg}]=1; done
-    own=$(for file in "$icons"/{apps,places-color}/scalable/*.svg; do basename "$file" .svg; done | paste -sd '|')
+    for file in "$icons"/*/*/*.*; do name=${file##*/}; shipped[${name%.*}]=1; done
+    own=$(for file in "$icons"/{apps,places-color}/*/*.*; do name=${file##*/}; echo "${name%.*}"; done | sort -u | paste -sd '|')
     [ -z "$current" ] || keep_neighbours "$current"
     keep_neighbours breeze
+    # The dark desktop's icon theme: only the application icons that change, over the one above.
+    cp -r "$repo/src/icons/flexoki-rams-dark" "$icons-dark"
+    icons=$icons-dark shipped=() neighbour_of=() visited=()
+    for file in "$icons"/apps/*/*.png; do name=${file##*/}; shipped[${name%.png}]=1; done
+    own=$(IFS='|'; echo "${!shipped[*]}")
+    keep_neighbours flexoki-rams
+    icons=${icons%-dark}
 else
+    # A desktop on the dark icon theme, removed above, moves to the one that stays.
+    [ "$(kreadconfig6 --file kdeglobals --group Icons --key Theme)" != flexoki-rams-dark ] || kwriteconfig6 --file kdeglobals --group Icons --key Theme flexoki-rams
     # Drop the app tiles and the blue folders, with their index.theme entries: the Inherits line above then serves these
     # names from the user's theme. The folder line twins are not app icons: keep them under places (symbols stay ours).
     mv "$icons"/apps-symbolic/scalable/folder-*-symbolic.svg "$icons"/apps-symbolic/scalable/{inode-directory,network-workgroup}-symbolic.svg "$icons/places/scalable/"
     rm -rf "${icons:?}/apps" "${icons:?}/apps-symbolic" "${icons:?}/places-color" "${icons:?}/places-small"
-    sed -i 's|,apps/scalable||; s|,apps-symbolic/scalable||; s|,places-color/scalable||; s|,places-small/scalable||; /^\[apps\/scalable\]/,/^$/d; /^\[apps-symbolic\/scalable\]/,/^$/d; /^\[places-color\/scalable\]/,/^$/d; /^\[places-small\/scalable\]/,/^$/d' "$icons/index.theme"
+    sed -i 's|,apps/scalable||; s|,apps-symbolic/scalable||; s|,apps/[0-9]*||g; s|,places-color/scalable||; s|,places-small/scalable||; /^\[apps\/scalable\]/,/^$/d; /^\[apps-symbolic\/scalable\]/,/^$/d; /^\[places-color\/scalable\]/,/^$/d; /^\[places-small\/scalable\]/,/^$/d; /^\[apps\/[0-9]*\]/,/^$/d' "$icons/index.theme"
 fi
 [ -n "$current" ] && kwriteconfig6 --file kdeglobals --group Icons --key FlexokiRamsInherits "$current"
 echo "installed $icons (over ${current:-breeze})"

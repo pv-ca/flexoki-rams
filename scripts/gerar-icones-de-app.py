@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Draw the Flexoki-Rams application tiles and folders (the "Eden geometry" of DESIGN.md Q5).
+"""Draw the Flexoki-Rams folders, the Kate tile and the line twins (the "Eden geometry" of DESIGN.md Q5).
 
-Application tiles: a rounded square on a 64 px grid, a vertical gradient from the Flexoki 400 to the 600
-tone of one hue, and one Lucide glyph in paper white. Folders: a flat Flexoki blue folder with the glyph of
+The other KDE applications have finished pictures in apps/SIZE (src/icons/README.md), which this script only lists in
+index.theme. Kate has none yet: its tile is a rounded square on a 64 px grid, a vertical gradient from the Flexoki 400 to
+the 600 tone of one hue, and one Lucide glyph in paper white. Folders: a flat Flexoki blue folder with the glyph of
 its kind from 32 px up, the glyph alone as a line icon below that (sidebars). Brand apps (Firefox and the like) keep their own icons.
 
 Writes into src/icons/flexoki-rams/: apps/scalable/, places-color/scalable/, places-small/scalable/ and the matching sections of
@@ -18,29 +19,12 @@ import re
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 THEME = os.path.join(REPO, "src/icons/flexoki-rams")
 PAPER = "#FFFCF0"
-# Flexoki 400 / 600 tones (https://stephango.com/flexoki) and a neutral pair.
-HUES = {
-    "red": ("#D14D41", "#AF3029"), "orange": ("#DA702C", "#BC5215"),
-    # Yellow and cyan 400 give the white glyph under 3:1, so these start at the 600 tone and end 18% darker.
-    "yellow": ("#AD8301", "#8E6B01"),
-    "green": ("#879A39", "#66800B"), "cyan": ("#24837B", "#1E6C66"), "blue": ("#4385BE", "#205EA6"),
-    "purple": ("#8B7EC8", "#5E409D"), "magenta": ("#CE5D97", "#A02F6F"), "gray": ("#878580", "#575653"),
-    "ink": ("#403E3C", "#1C1B1A"),
-}
+# Flexoki 400 / 600 tones (https://stephango.com/flexoki).
+HUES = {"green": ("#879A39", "#66800B"), "blue": ("#4385BE", "#205EA6")}
 # Lucide glyphs the committed set lacks, 24 px grid, drawn with stroke-width 2 like upstream.
 LUCIDE = {
     "terminal": '<path d="M12 19h8"/><path d="m4 17 6-6-6-6"/>',
-    "mail": '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
-    "file-text": ('<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12'
-                  'a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/>'
-                  '<path d="M16 17H8"/>'),
-    "shopping-bag": ('<path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 '
-                     '1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/>'),
     "download": '<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>',
-    "activity": '<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>',
-    "calculator": ('<rect width="16" height="20" x="4" y="2" rx="2"/><path d="M8 6h8"/><path d="M16 14v4"/><path d="M16 10h.01"/>'
-                   '<path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/>'
-                   '<path d="M8 18h.01"/>'),
     "network": '<rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/>',
     "globe": '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
     "clock": '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
@@ -48,23 +32,14 @@ LUCIDE = {
 }
 # Glyphs reused from the committed symbolic icons: name -> icon name (looked up in every context folder).
 FROM_SET = {
-    "cog": "configure", "music": "applications-multimedia", "camera": "camera-photo", "book": "applications-office",
+    "music": "applications-multimedia", "camera": "camera-photo", "book": "applications-office",
     "film": "video-mp4", "home": "user-home", "monitor": "computer", "folder": "folder",
     "trash": "user-trash",
 }
 # App tiles: icon names (what the .desktop files ask for) -> (hue, glyph). KIconLoader shortens a missing name to its
 # prefix inside one theme, so a tile named N also answers N-anything that Breeze has and we lack. install.sh links those
 # neighbours beside ours (keep_neighbours); the -symbolic names of the tiles below get a line twin (SYMBOLIC_TWINS).
-APPS = {
-    "org.kde.dolphin": ("blue", "folder"), "org.kde.kate": ("green", "code"), "gwenview": ("magenta", "camera"),
-    "okular": ("yellow", "book"), "utilities-system-monitor": ("cyan", "activity"),
-    "accessories-calculator": ("orange", "calculator"),
-    "preferences-system": ("gray", "cog"),
-    "plasmadiscover": ("cyan", "shopping-bag"), "system-file-manager": ("blue", "folder"),
-    "utilities-terminal": ("ink", "terminal"), "konsole": ("ink", "terminal"),
-    "kwrite": ("orange", "file-text"), "kate": ("green", "code"),
-    "org.kde.spectacle": ("red", "camera"), "spectacle": ("red", "camera"),
-}
+APPS = {"org.kde.kate": ("green", "code"), "kate": ("green", "code")}
 # Folders: icon name -> glyph on the front.
 FOLDERS = {
     "folder-documents": "book", "folder-download": "download", "folder-music": "music",
@@ -140,6 +115,8 @@ def symbolic_twin(name):
 def patch_index():
     path = os.path.join(THEME, "index.theme")
     text = open(path).read()
+    text = re.sub(r"\n\[apps/\d+\]\n(?:[^\[\n].*\n?)*", "\n", re.sub(r",apps/\d+(?=,|$)", "", text, flags=re.M))
+    sizes = sorted(int(d) for d in os.listdir(os.path.join(THEME, "apps")) if d.isdigit())
     dirs = ["apps/scalable", "places-color/scalable", "places-small/scalable", "apps-symbolic/scalable"]
     for d in dirs:  # drop an earlier copy first, so a changed size takes effect
         text = re.sub(rf"\n\[{re.escape(d)}\]\n(?:[^\[\n].*\n?)*", "\n", text)
@@ -150,6 +127,9 @@ def patch_index():
                            "places-small/scalable": (22, 16, 31), "apps-symbolic/scalable": (22, 16, 64)}[d]
         text = re.sub(r"^(Directories=.*)$", lambda m: m.group(1) + "," + d, text, count=1, flags=re.M)
         text = text.rstrip("\n") + f"\n\n[{d}]\nSize={size}\nMinSize={low}\nMaxSize={high}\nContext={ctx}\nType=Scalable\n"
+    text = re.sub(r"^(Directories=.*)$", lambda m: m.group(1) + "".join(f",apps/{n}" for n in sizes), text, count=1, flags=re.M)
+    text += "".join(f"\n[apps/{n}]\nSize={n}\nType=Fixed\nContext=Applications\n" for n in sizes)
+    text = re.sub(r"\n{3,}", "\n\n", text)
     open(path, "w").write(text)
 
 

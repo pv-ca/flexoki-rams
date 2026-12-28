@@ -596,7 +596,8 @@ def an_app_has_one_icon(variant):
         x, y, w, _ = next(r for _, r in accessible("table cell", name))
         in_launcher = look(image, (x + w // 2 - 21, y + 11, 42, 42))
         x, y, w, h = dock_rect(name)
-        distance = difference(in_launcher, look(image, (x + w // 2 - 21, y + h - 14 - 45, 42, 42)))
+        distance = min(difference(in_launcher, look(image, (x + w // 2 - 21 + i, y + h - 14 - 45 + j, 42, 42)))
+                       for i in range(-2, 3) for j in range(-2, 3))  # where each one rounds its position
         return [(f"distância média {distance:.1f} entre os dois ícones", image)] if distance > LIMITS["mesmo-icone"] else []
 
 
