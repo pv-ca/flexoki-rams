@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.1.0 (2026-12-28)
+
+First release.
+
 - Glass icons for six more KDE programs: Ghostwriter, the KMail import wizard, KTnef, Icon Explorer, the GnuPG log viewer and Sieve Editor.
 - The row under the mouse or the keyboard in the desktop's popups, and today in the calendar, are filled in blue instead of a faint gray.
 - A new top bar in the Global Themes' layout: a little taller and translucent, the theme's own launcher mark away from the screen's corner, the active app's name beside its menu, and more room between the tray icons. "Add Panel" offers a two-island version, and the launcher can use a disc instead of the squares. Reset the layout to get it; applying the theme alone does not touch your panels.
