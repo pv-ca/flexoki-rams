@@ -1,25 +1,38 @@
 #!/usr/bin/env python3
-"""Draw the Flexoki-Rams folders and the line twins (the "Eden geometry" of DESIGN.md Q5).
+"""Draw the Flexoki-Rams folders, the file type sheets and the line twins (the "Eden geometry" of DESIGN.md Q5).
 
 The KDE applications have finished pictures in apps/SIZE (src/icons/README.md), which this script only lists in
 index.theme. Folders: a Flexoki blue glass folder with the glyph of
 its kind from 32 px up, the glyph alone as a line icon below that (sidebars). Brand apps (Firefox and the like) keep their own icons.
+File types: a sheet of colored glass with the glyph of its family (scripts/tipos_de_arquivo.py), under every name
+Breeze answers for, and the glyph alone below 32 px. The names come from the installed Breeze.
 
-Writes into src/icons/flexoki-rams/: places-color/scalable/, places-small/scalable/ and the matching sections of
-index.theme (kept idempotent). scripts/gerar-icones.py calls this after it rebuilds the theme, because it
+Writes into src/icons/flexoki-rams/: places-color/, places-small/, mimetypes-color/, mimetypes-small/ and the
+matching sections of index.theme (kept idempotent). scripts/gerar-icones.py calls this after it rebuilds the theme, because it
 removes the folder first. Glyphs come from the committed symbolic icons, plus a few Lucide (ISC) paths below
 that the set lacks; the Lucide ones were typed from the upstream icons and checked on a contact sheet only.
 
 Usage: scripts/gerar-icones-de-app.py
 """
+import json
 import os
 import re
+import sys
+
+sys.dont_write_bytecode = True
+from tipos_de_arquivo import FAMILIES, GLYPHS
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 THEME = os.path.join(REPO, "src/icons/flexoki-rams")
 PAPER, INK = "#FFFCF0", "#100F0F"
 # Flexoki blues (https://stephango.com/flexoki).
 BLUE = {200: "#92BFDB", 400: "#4385BE", 500: "#3171B2", 600: "#205EA6", 800: "#163B66"}
+BREEZE_TYPES = "/usr/share/icons/breeze/mimetypes"
+STEPS = os.path.join(REPO, "scripts/dados/flexoki-estendido.json")
+with open(STEPS) as steps:
+    CORES = json.load(steps)["cores"]
+# The base scale, which the extended palette leaves out.
+BASE = {200: "#CECDC3", 500: "#878580", 700: "#575653", 800: "#403E3C"}
 # Lucide glyphs the committed set lacks, 24 px grid, drawn with stroke-width 2 like upstream.
 LUCIDE = {
     "terminal": '<path d="M12 19h8"/><path d="m4 17 6-6-6-6"/>',
@@ -104,12 +117,73 @@ def folder(name):
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><defs>{defs}</defs>{body}</svg>\n'
 
 
+def sheet(hue, inner):
+    """A file: one sheet of colored glass with a folded corner. Gradients only, like folder()."""
+    c = BASE if hue == "base" else {n: "#" + CORES[f"{hue}-{n}"] for n in (200, 400, 500, 600, 700, 800)}
+    # The lightest end still has to hold a paper-white glyph at 3:1: blue as the folder, yellow one step darker.
+    top, bottom = {"blue": (400, 600), "yellow": (700, 800)}.get(hue, (500, 700))
+    defs = (gradient("front", (0, c[top], .95), (1, c[bottom], .99)) + gradient("sheen", (0, PAPER, .06), (1, PAPER, 0))
+            + f'<radialGradient id="ground"><stop offset="0" stop-color="{INK}" stop-opacity=".34"/><stop offset=".7" stop-color="{INK}" '
+              f'stop-opacity=".16"/><stop offset="1" stop-color="{INK}" stop-opacity="0"/></radialGradient>')
+    edge = f'fill="none" stroke="{PAPER}" stroke-opacity=".3" stroke-width=".9"'
+    body = ('<ellipse cx="32" cy="57.6" rx="24" ry="3.8" fill="url(#ground)"/>'
+            '<path d="M15 5h23l15 15v34a4 4 0 0 1-4 4H15a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4z" fill="url(#front)"/>'
+            + box(11, 20, 42, 14, 0, 'fill="url(#sheen)"')
+            + f'<path d="M15 5.5h22.8L52.5 20.2" {edge}/><path d="M11.5 50V9A3.5 3.5 0 0 1 15 5.5" {edge}/>'
+            f'<path d="M38 20h15v5z" fill="{INK}" opacity=".18"/><path d="M38 5l15 15H42a4 4 0 0 1-4-4z" fill="{c[200]}"/>')
+    line = 'fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"'
+    body += (f'<g transform="translate(18.8 27.3) scale(1.1)" stroke="{c[800]}" opacity=".35" {line}>{inner.replace("currentColor", c[800])}</g>'
+             f'<g transform="translate(18.8 26.4) scale(1.1)" stroke="{PAPER}" {line}>{inner.replace("currentColor", PAPER)}</g>')
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><defs>{defs}</defs>{body}</svg>\n'
+
+
+def file_types():
+    """Every file type name Breeze has, with the drawing it shows for it (the 64 px one where sizes differ)."""
+    names = {}
+    for size in sorted(os.listdir(BREEZE_TYPES), key=lambda d: (d != "64", d)):
+        for f in os.listdir(os.path.join(BREEZE_TYPES, size)):
+            path = os.path.realpath(os.path.join(BREEZE_TYPES, size, f))
+            if f.endswith(".svg") and "/mimetypes/" in path:  # inode-directory is a folder, drawn above
+                names.setdefault(f[:-4], os.path.basename(path)[:-4])
+    return names
+
+
+def draw_file_types():
+    """One drawing per family; every other name of the family links to it."""
+    names = file_types()
+    family = {drawing: key for key, (_, _, drawings) in FAMILIES.items() for drawing in drawings.split()}
+    if unmapped := sorted(set(names.values()) - set(family)):
+        sys.exit(f"Breeze drawings with no family in scripts/tipos_de_arquivo.py: {unmapped}")
+    color, small = (os.path.join(THEME, f"mimetypes-{kind}/scalable") for kind in ("color", "small"))
+    for d in (color, small):
+        os.makedirs(d, exist_ok=True)
+        for f in os.listdir(d):
+            os.remove(os.path.join(d, f))
+    for key, (hue, g, drawings) in FAMILIES.items():
+        first = drawings.split()[0]
+        for d, svg in ((color, sheet(hue, GLYPHS[g])), (small, line_icon(GLYPHS[g]))):
+            open(os.path.join(d, f"{first}.svg"), "w").write(svg)
+            for name, drawing in sorted(names.items()):
+                if family[drawing] == key and name != first:
+                    os.symlink(f"{first}.svg", os.path.join(d, f"{name}.svg"))
+    for name in names:  # a line drawing of the same name would beat the sheet from 16 to 64 px
+        for context in ("actions", "categories", "devices", "places", "status"):
+            if os.path.exists(line := os.path.join(THEME, context, "scalable", f"{name}.svg")):
+                os.remove(line)
+    return len(names)
+
+
 def symbolic_twin(name):
+    return line_icon(glyph(name))
+
+
+def line_icon(inner):
     """A 22 px line icon in the committed set's own wrapper (currentColor), so it follows the color scheme."""
     template = open(os.path.join(THEME, "places/scalable/folder-symbolic.svg")).read()
-    inner = glyph(name)
-    return re.sub(r'(<g transform="scale\(\.916666667\)"[^>]*>).*(</g></g>)', lambda m: m.group(1) + inner + m.group(2),
-                  template, flags=re.S)
+    svg, found = re.subn(r'(<g transform="scale\(\.916666667\)"[^>]*>).*(</g></g>)', lambda m: m.group(1) + inner + m.group(2),
+                         template, flags=re.S)
+    assert found == 1, "unexpected format in places/scalable/folder-symbolic.svg"
+    return svg
 
 
 def patch_index():
@@ -117,13 +191,15 @@ def patch_index():
     text = open(path).read()
     text = re.sub(r"\n\[apps/\d+\]\n(?:[^\[\n].*\n?)*", "\n", re.sub(r",apps/\d+(?=,|$)", "", text, flags=re.M))
     sizes = sorted(int(d) for d in os.listdir(os.path.join(THEME, "apps")) if d.isdigit())
-    dirs = ["places-color/scalable", "places-small/scalable", "apps-symbolic/scalable"]
+    color = (64, 32, 512)
+    small = (22, 16, 31)
+    dirs = {"places-color/scalable": ("Places", color), "places-small/scalable": ("Places", small),
+            "mimetypes-color/scalable": ("MimeTypes", color), "mimetypes-small/scalable": ("MimeTypes", small),
+            "apps-symbolic/scalable": ("Applications", (22, 16, 64))}
     for d in dirs:  # drop an earlier copy first, so a changed size takes effect
         text = re.sub(rf"\n\[{re.escape(d)}\]\n(?:[^\[\n].*\n?)*", "\n", text)
         text = re.sub(rf",{re.escape(d)}(?=,|$)", "", text, flags=re.M)
-    for d in dirs:
-        ctx = "Places" if d.startswith("places") else "Applications"
-        size, low, high = {"places-color/scalable": (64, 32, 512), "places-small/scalable": (22, 16, 31), "apps-symbolic/scalable": (22, 16, 64)}[d]
+    for d, (ctx, (size, low, high)) in dirs.items():
         text = re.sub(r"^(Directories=.*)$", lambda m: m.group(1) + "," + d, text, count=1, flags=re.M)
         text = text.rstrip("\n") + f"\n\n[{d}]\nSize={size}\nMinSize={low}\nMaxSize={high}\nContext={ctx}\nType=Scalable\n"
     text = re.sub(r"^(Directories=.*)$", lambda m: m.group(1) + "".join(f",apps/{n}" for n in sizes), text, count=1, flags=re.M)
@@ -146,15 +222,11 @@ def main():
         for context in ("actions", "places"):  # gerar-icones.py draws some for every size up to 64 px: they would beat the folder
             if os.path.exists(line := os.path.join(THEME, context, "scalable", f"{name}.svg")):
                 os.remove(line)
-    # File types the source draws as lines at every size: Dolphin showed them among Breeze's colored sheets. The
-    # -symbolic twins stay, for the folders above and for menus.
-    for name in ("application-octet-stream", "audio-mpeg", "video-mp4"):
-        if os.path.exists(line := os.path.join(THEME, "actions/scalable", f"{name}.svg")):
-            os.remove(line)
     for name, g in SYMBOLIC_TWINS.items():
         open(os.path.join(twins, f"{name}.svg"), "w").write(symbolic_twin(g))
+    types = draw_file_types()
     patch_index()
-    print(f"wrote {len(FOLDERS)} folders and {len(SYMBOLIC_TWINS)} symbolic twins")
+    print(f"wrote {len(FOLDERS)} folders, {types} file type names in {len(FAMILIES)} families and {len(SYMBOLIC_TWINS)} symbolic twins")
 
 
 if __name__ == "__main__":

@@ -16,7 +16,7 @@
 - The blue folders are glass too: a paper sheet behind a translucent front, with the same symbols. `tests/verificar-icones-de-app.py` measures the symbol against the lightest part of the glass.
 - The Global Themes bring the project's own wallpaper, dark or light with the color scheme, on the desktop and the lock screen. A wallpaper the user has picked stays.
 - KWrite and Kate take Flexoki colors, background included, through two editor themes they pick on their own (`scripts/gerar-tema-do-editor.py`).
-- Music, video and unknown files no longer show as large line drawings among the colored file icons.
+- File types have their own icons: a sheet of colored glass with the symbol of its family (34 families, under the 520 names Breeze answers for), and the symbol alone as a line icon below 32 px. `--sem-icones-de-apps` leaves them out too.
 - Dock: the speaker on an app that plays sound stays sharp while the icon is magnified.
 - New pictures of the whole desktop, half dark and half light, in the README and as the previews of both Global Themes, over the project's own wallpapers.
 - Replace `scripts/capturar-desktop.sh`, which picked up the user's own theme, with `tests/verificar-tela.sh vitrine`.

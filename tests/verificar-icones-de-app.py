@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Check the application icons, and the folders written by scripts/gerar-icones-de-app.py.
+"""Check the application icons, and the folders and file sheets written by scripts/gerar-icones-de-app.py.
 
-No screen needed. Fails when: an SVG does not parse or draws outside its 64 px grid; a folder's glyph (paper white)
-has less than 3:1 contrast against the lightest part of the glass it lies on (WCAG 1.4.11 for graphics); index.theme does not
+No screen needed. Fails when: an SVG does not parse or draws outside its 64 px grid; a folder's or file's glyph (paper
+white) has less than 3:1 contrast against the lightest part of the glass it lies on (WCAG 1.4.11 for graphics); index.theme does not
 list a folder that exists, or the line install.sh edits (Inherits=breeze,hicolor) changed; an icon name the KDE
-apps ask for is missing; a folder has no line icon for small sizes (sidebars), or either section reaches into the
+apps ask for is missing; a file type name Breeze has is missing, or a line drawing of it would beat the sheet; a folder
+or file has no line icon for small sizes (sidebars), or either section reaches into the
 other's sizes; an application picture is missing in a size, is not that size, or has a corner or a plate edge out of the
 family; or the dark theme has other sizes than the light one, or a name it lacks. That our names do not answer for longer ones is checked in verificar-instalacao.sh.
 """
@@ -85,9 +86,6 @@ if extra := pictures[DARK] - pictures[THEME]:
     bad(f"only in the dark theme: {sorted(extra)}")
 if "\nInherits=flexoki-rams\n" not in open(os.path.join(DARK, "index.theme")).read():
     bad("the dark theme does not inherit the light one")
-for name in ("application-octet-stream", "audio-mpeg", "video-mp4"):
-    if os.path.exists(os.path.join(THEME, "actions/scalable", f"{name}.svg")):
-        bad(f"{name}: a line drawing would stand among the colored file icons")
 for name in NEEDED_APPS:
     if name + ".png" not in pictures[THEME]:
         bad(f"missing app icon {name}")
@@ -106,21 +104,55 @@ for name in os.listdir(places):
     if twice := [c for c in ("actions", "categories", "devices", "places", "status") if os.path.exists(os.path.join(THEME, c, "scalable", name))]:
         bad(f"{twice[0]}/{name} would beat the folder at 32 to 64 px")
 
+sheets = os.path.join(THEME, "mimetypes-color/scalable")
+lines = os.path.join(THEME, "mimetypes-small/scalable")
+typed = set(os.listdir(sheets))
+if set(os.listdir(lines)) != typed:
+    bad(f"mimetypes-small and mimetypes-color differ: {sorted(set(os.listdir(lines)) ^ typed)[:10]}")
+breeze = "/usr/share/icons/breeze/mimetypes"
+if os.path.isdir(breeze):  # inode-directory links out of mimetypes: it is a folder, checked above
+    wanted = {f for size in os.listdir(breeze) for f in os.listdir(os.path.join(breeze, size))
+              if f.endswith(".svg") and "/mimetypes/" in os.path.realpath(os.path.join(breeze, size, f))}
+    if missing := sorted(wanted - typed):
+        bad(f"{len(missing)} file type names of Breeze have no sheet: {missing[:10]}")
+else:
+    print("skip: Breeze is not installed, file type names not compared")
+if folders := sorted(typed & set(os.listdir(places))):
+    bad(f"drawn both as folder and as file sheet: {folders}")
+for f in sorted(os.listdir(lines)):
+    if os.path.isfile(path := os.path.join(lines, f)) and not os.path.islink(path):
+        try:
+            ET.parse(path)
+        except ET.ParseError as e:
+            bad(f"mimetypes-small/{f}: does not parse ({e})")
+for d in (sheets, lines):
+    if broken := sorted(f for f in os.listdir(d) if not os.path.isfile(os.path.join(d, f))):
+        bad(f"{os.path.basename(os.path.dirname(d))}: links to nothing: {broken[:10]}")
+for c in ("actions", "categories", "devices", "places", "status"):
+    if twice := sorted(f for f in typed if os.path.exists(os.path.join(THEME, c, "scalable", f))):
+        bad(f"{c}: line drawings would beat the file sheets: {twice[:10]}")
+
+
 def over(top, opacity, below):
     """The color of a translucent layer over an opaque one."""
     mix = (round(int(top[i:i + 2], 16) * opacity + int(below[i:i + 2], 16) * (1 - opacity)) for i in (1, 3, 5))
     return "#" + "".join(f"{v:02X}" for v in mix)
 
 
-for f in sorted(os.listdir(places)):
-    root = check_svg(os.path.join(places, f))
+drawn = [os.path.join(places, f) for f in sorted(os.listdir(places))]
+drawn += sorted(p for f in typed if os.path.isfile(p := os.path.join(sheets, f)) and not os.path.islink(p))
+for path in drawn:
+    root = check_svg(path)
     if root is None:
         continue
+    with open(path) as svg:  # no stylesheet in these files, so Qt would draw it black
+        if "currentColor" in svg.read():
+            bad(f"{os.path.relpath(path, THEME)}: uses currentColor")
     first = {g.get("id"): (g[0].get("stop-color"), float(g[0].get("stop-opacity"))) for g in root.iter() if g.tag.endswith("Gradient")}
     # The lightest the glass front gets under the glyph: its top, over the paper sheet and below the sheen.
     front = over(*first["sheen"], over(*first["front"], PAPER))
     if contrast(PAPER, front) < 3:
-        bad(f"places-color/{f}: glyph contrast {contrast(PAPER, front):.2f}:1 against {front} is under 3:1")
+        bad(f"{os.path.relpath(path, THEME)}: glyph contrast {contrast(PAPER, front):.2f}:1 against {front} is under 3:1")
 
 index = open(os.path.join(THEME, "index.theme")).read()
 if "\nInherits=breeze,hicolor\n" not in index:
@@ -129,16 +161,17 @@ dirs = re.search(r"^Directories=(.*)$", index, re.M).group(1).split(",")
 for d in dirs:
     if not os.path.isdir(os.path.join(THEME, d)):
         bad(f"index.theme: lists {d}, which does not exist")
-for d in ("places-color/scalable", "places-small/scalable", "apps-symbolic/scalable"):
+for d in ("places-color/scalable", "places-small/scalable", "mimetypes-color/scalable", "mimetypes-small/scalable",
+          "apps-symbolic/scalable"):
     if d not in dirs:
         bad(f"index.theme: {d} is not in Directories")
     section = re.search(rf"\[{re.escape(d)}\]\n((?:.+\n?)*)", index)
     if not section:
         bad(f"index.theme: no [{d}] section")
-    elif d == "places-color/scalable" and int(re.search(r"MinSize=(\d+)", section.group(1)).group(1)) < 32:
-        bad("index.theme: the folder section allows sizes under 32 px, which would replace the symbolic sidebar icons")
-    elif d == "places-small/scalable" and int(re.search(r"MaxSize=(\d+)", section.group(1)).group(1)) > 31:
-        bad("index.theme: the small section reaches 32 px, where the blue folders start")
+    elif d.endswith("-color/scalable") and int(re.search(r"MinSize=(\d+)", section.group(1)).group(1)) < 32:
+        bad(f"index.theme: [{d}] allows sizes under 32 px, which would replace the line icons")
+    elif d.endswith("-small/scalable") and int(re.search(r"MaxSize=(\d+)", section.group(1)).group(1)) > 31:
+        bad(f"index.theme: [{d}] reaches 32 px, where the glass drawings start")
 
-print("FAIL" if failures else f"ok: {len(pictures[THEME])} app icon names, {len(pictures[DARK])} of them redrawn for the dark, {len(os.listdir(places))} folders")
+print("FAIL" if failures else f"ok: {len(pictures[THEME])} app icon names, {len(pictures[DARK])} of them redrawn for the dark, {len(os.listdir(places))} folders, {len(typed)} file type names")
 sys.exit(1 if failures else 0)

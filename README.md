@@ -48,7 +48,7 @@ Most dark themes are a grey with a bright accent. [Flexoki](https://github.com/k
 | **Plasma Style** | Panels, popups and tooltips with 12 px frames; follows the active color scheme | `src/plasma/desktoptheme/` |
 | **Global Themes** | `flexoki-rams-dark` and `flexoki-rams-light`: one click applies all of the above | `src/plasma/look-and-feel/` |
 | **GTK** | GTK 4 (libadwaita) takes the active scheme's colors; GTK 3 follows through Breeze-GTK | `src/gtk/` |
-| **Icons** | Symbolic icons from [Lucide](https://lucide.dev), recolored, plus Flexoki folders and glass icons for the KDE apps, in a light and a dark version; falls back to the icon theme you already use | `src/icons/` |
+| **Icons** | Symbolic icons from [Lucide](https://lucide.dev), recolored, plus Flexoki folders, file types in colored glass, and glass icons for the KDE apps in a light and a dark version; falls back to the icon theme you already use | `src/icons/` |
 | **Cursor** | [WhiteSur](https://github.com/vinceliuice/WhiteSur-cursors), 24 px | `src/cursores/` |
 | **Dock** | A floating dock that follows the color scheme, with a running-app dot and hover magnification, optional | `src/plasma/plasmoids/` |
 | **Wallpapers** | Dark and light, generated from the palette alone, no photos; one you picked yourself stays | `src/fundos/` |
