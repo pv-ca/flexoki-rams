@@ -34,7 +34,7 @@ Most dark themes are a grey with a bright accent. [Flexoki](https://github.com/k
 |---|---|
 | Good design is unobtrusive | Scroll bars are a 4 px flat handle that widens under the mouse, with no separator line. Dolphin's address bar has no box. |
 | Good design is thorough, down to the last detail | Windows, panels and popups have 12 px corners; buttons and fields in KDE applications have 9 px, as in Darkly. |
-| Good design is honest | Every color is a real Flexoki value, measured and documented ([color analysis](docs/CORES.md)). Nothing here claims more than it was tested for. |
+| Good design is honest | Every color is a real Flexoki value, measured. Nothing here claims more than it was tested for. |
 | Good design is as little design as possible | Depth comes from even steps of lightness, not shadows or gradients. |
 | Good design is long-lasting | It stays close to Breeze's code, so a Plasma update asks for a rebuild and little else; a login warning tells you when. |
 
@@ -128,7 +128,7 @@ Both schemes use only Flexoki values. Dark is Flexoki Coeso with a few documente
 | Secondary text on the window | 5.2 : 1 | 5.0 : 1 |
 | Focus ring on the window | 4.9 : 1 | 6.4 : 1 |
 
-Every text color of every KDE color group is at least 4.5 : 1 (secondary text 3 : 1), checked by [`tests/verificar-contraste.py`](tests/verificar-contraste.py). For comparison, Breeze Dark and Breeze Light fail the same check 140 times. The [color analysis](docs/CORES.md) goes further, in perceptual color space: surface steps, hue relationships, the APCA contrast model and color-blind simulation, with what was changed and what is still open.
+Every text color of every KDE color group is at least 4.5 : 1 (secondary text 3 : 1), checked by [`tests/verificar-contraste.py`](tests/verificar-contraste.py). For comparison, Breeze Dark and Breeze Light fail the same check 140 times.
 
 ## GTK
 
@@ -153,7 +153,7 @@ Details in [`tests/README.md`](tests/README.md). Every change also goes through 
 
 **Not verified yet,** and not claimed: a complete `install.sh` run on a daily desktop (it has run only in throwaway homes; on the author's desktop the parts were put in place one by one), hover and tooltip feel, login time against Breeze, X11, other distributions, and a plugin that loads but crashes after a Plasma ABI change.
 
-**Weight against Breeze** ([measured](docs/MEDICAO.md#against-breeze-in-isolated-sessions-2026-12-28) in isolated sessions): without the dock, the same memory and processor use. With it, about 10 MiB more in `plasmashell` (+5.7% on average, over this project's own +5% limit), nothing more at rest, and more processor while the pointer moves over the icons, with no frame over 16 ms.
+**Weight against Breeze** (measured in isolated sessions on 2026-12-28): without the dock, the same memory and processor use. With it, about 10 MiB more in `plasmashell` (+5.7% on average, over this project's own +5% limit), nothing more at rest, and more processor while the pointer moves over the icons, with no frame over 16 ms.
 
 **Known problems.** `tests/verificar-tela.sh` still accuses these:
 
@@ -183,11 +183,11 @@ The decoration and style are compiled against Plasma, Qt and KDecoration. When o
 
 **Can I use only the colors?** Yes: copy `src/color-schemes/FlexokiRamsDark.colors` to `~/.local/share/color-schemes/` and run `plasma-apply-colorscheme FlexokiRamsDark`.
 
-**Are the status colors safe for color blindness?** Only partly. Red, yellow and green need the same lightness to pass contrast on both backgrounds, so hue alone separates them, and color blindness removes hue. That is true of every theme; applications need a second cue. See [the analysis](docs/CORES.md#limits-that-color-cannot-fix).
+**Are the status colors safe for color blindness?** Only partly. Red, yellow and green need the same lightness to pass contrast on both backgrounds, so hue alone separates them, and color blindness removes hue. That is true of every theme; applications need a second cue.
 
 ## Roadmap
 
-The next steps are in [`docs/ROADMAP.md`](docs/ROADMAP.md): full-desktop previews, the performance baseline, checking the light GTK variant, and a first tagged release. Design decisions and their reasons are in [`docs/DESIGN.md`](docs/DESIGN.md).
+Still to come before a first tagged release: checking the light GTK variant.
 
 ## Contributing
 

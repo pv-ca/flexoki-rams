@@ -3,7 +3,7 @@
 
 Breeze draws a row (Kickoff, tray lists, Bluetooth, calendar) with a 5 px corner, a 1 px outline and a blue fill,
 and marks an open panel icon with a 2 px underline. Here a row is a borderless 6 px rounded fill (the popup's 12 px
-minus its 6 px padding, DESIGN.md Q11) and an open icon sits on a 6 px pill. The element IDs stay the ones Plasma's
+minus its 6 px padding) and an open icon sits on a 6 px pill. The element IDs stay the ones Plasma's
 FrameSvg reads (tests/verificar-molduras.py compares them with Breeze's files); the content margins stay Breeze's,
 so no row or icon moves.
 

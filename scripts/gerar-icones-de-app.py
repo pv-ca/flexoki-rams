@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw the Flexoki-Rams folders, file type sheets, glass plates and line twins (the "Eden geometry" of DESIGN.md Q5).
+"""Draw the Flexoki-Rams folders, file type sheets, glass plates and line twins (the "Eden geometry").
 
 The KDE applications have finished pictures in apps/SIZE (src/icons/README.md), which this script only lists in
 index.theme. Folders: a Flexoki blue glass folder with the glyph of

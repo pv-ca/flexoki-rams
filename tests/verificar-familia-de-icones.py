@@ -2,7 +2,7 @@
 """Reject application icons that break the Flexoki-Rams object family (icons written by scripts/receita_de_icones.py).
 
 The family: large glass layers on one clean plate, objects on the same keylines, colors from the Flexoki palette, and the
-plate on whole pixels in all sizes (docs/ICON-STANDARD.md). A scene that reaches the plate's edge has no keyline to
+plate on whole pixels in all sizes. A scene that reaches the plate's edge has no keyline to
 follow. It cannot tell whether an app is recognizable or an icon is beautiful: a person judges that.
 
 Usage: tests/verificar-familia-de-icones.py OUT_DIR   (OUT_DIR/SIZE/name.png and OUT_DIR/simbolos/name.png)

@@ -76,7 +76,7 @@ for theme in (THEME, DARK):
                 bad(f"missing {os.path.relpath(path, REPO)}")
                 continue
             alpha = Image.open(path).convert("RGBA").getchannel("A")
-            low, high = round(n * 10 / 512), round(n * 502 / 512)  # the plate, docs/ICON-STANDARD.md
+            low, high = round(n * 10 / 512), round(n * 502 / 512)  # the plate
             box = alpha.point(lambda a: 255 * (a >= 128)).getbbox()
             if alpha.size != (n, n) or not box or max(abs(a - b) for a, b in zip(box, (low, low, high, high))) > 1 or alpha.getpixel((0, 0)) > 40:
                 bad(f"{os.path.relpath(path, REPO)}: {alpha.size}, plate at {box}")

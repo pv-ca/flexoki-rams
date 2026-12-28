@@ -487,7 +487,7 @@ PlasmaCore.ToolTipArea {
     }
 
     Rectangle {
-        // Concentric with the dock: its 24 px corners minus a 12 px inset leave 12 px here (DESIGN.md, Q11).
+        // Concentric with the dock: its 24 px corners minus a 12 px inset leave 12 px here.
         anchors.fill: frame
         radius: 12
         color: {

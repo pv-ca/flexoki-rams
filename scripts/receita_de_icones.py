@@ -126,7 +126,7 @@ def hue_of(logo):
 
 
 def outline():
-    """Coverage of the plate: straight sides and corners that bend in gradually (docs/ICON-STANDARD.md)."""
+    """Coverage of the plate: straight sides and corners that bend in gradually."""
     half, corner, power = (HIGH - LOW) / 2 * SS, 169 * SS, 3.26
     away = np.abs(np.arange(SIDE * SS) + .5 - SIDE * SS / 2)
     bend = np.clip((away - half + corner) / corner, 0, None) ** power
@@ -194,7 +194,7 @@ def compose(plate_name, layers):
 
 
 def sized(icon, size):
-    """The icon at one size with the plate on whole pixels, as docs/ICON-STANDARD.md asks."""
+    """The icon at one size with the plate on whole pixels."""
     side = round(size * .96)
     low, step = (size - side) // 2, (HIGH - LOW) / side
     wide = Image.new("RGBA", (SIDE + 64, SIDE + 64))

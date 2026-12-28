@@ -2,7 +2,7 @@
 
 KDE color schemes for both variants, with the same sections and keys as Breeze's `BreezeDark.colors`:
 
-- `FlexokiRamsDark.colors`: Flexoki Coeso with the changes listed in `docs/DESIGN.md`.
+- `FlexokiRamsDark.colors`: Flexoki Coeso with a few changes.
 - `FlexokiRamsLight.colors`: the same roles filled with the official Flexoki light scale.
 
 Check contrast after any change:

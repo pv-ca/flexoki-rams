@@ -19,7 +19,7 @@ KCMUtils.SimpleKCM {
     property alias cfg_interactiveMute: mute.checked
     property alias cfg_tooltipControls: media.checked
     property int cfg_iconSpacing: 0
-    // Live preview (ConfigurationPreview) waits until after the first release (DESIGN.md Q7).
+    // Live preview (ConfigurationPreview) waits until after the first release.
 
     Kirigami.FormLayout {
         RowLayout {
