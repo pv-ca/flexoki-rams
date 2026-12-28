@@ -2,7 +2,7 @@
 """Draw the Flexoki-Rams folders and the line twins (the "Eden geometry" of DESIGN.md Q5).
 
 The KDE applications have finished pictures in apps/SIZE (src/icons/README.md), which this script only lists in
-index.theme. Folders: a flat Flexoki blue folder with the glyph of
+index.theme. Folders: a Flexoki blue glass folder with the glyph of
 its kind from 32 px up, the glyph alone as a line icon below that (sidebars). Brand apps (Firefox and the like) keep their own icons.
 
 Writes into src/icons/flexoki-rams/: places-color/scalable/, places-small/scalable/ and the matching sections of
@@ -17,9 +17,9 @@ import re
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 THEME = os.path.join(REPO, "src/icons/flexoki-rams")
-PAPER = "#FFFCF0"
-# Flexoki 400 / 600 tones (https://stephango.com/flexoki).
-HUES = {"blue": ("#4385BE", "#205EA6")}
+PAPER, INK = "#FFFCF0", "#100F0F"
+# Flexoki blues (https://stephango.com/flexoki).
+BLUE = {200: "#92BFDB", 400: "#4385BE", 500: "#3171B2", 600: "#205EA6", 800: "#163B66"}
 # Lucide glyphs the committed set lacks, 24 px grid, drawn with stroke-width 2 like upstream.
 LUCIDE = {
     "terminal": '<path d="M12 19h8"/><path d="m4 17 6-6-6-6"/>',
@@ -71,9 +71,14 @@ def glyph(name):
     return LUCIDE[name] if name in LUCIDE else set_glyph(FROM_SET[name])
 
 
-def gradient(i, top, bottom):
-    return (f'<linearGradient id="g{i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{top}"/>'
-            f'<stop offset="1" stop-color="{bottom}"/></linearGradient>')
+def gradient(name, *stops):
+    """Top to bottom; each stop is (offset, color, opacity)."""
+    return (f'<linearGradient id="{name}" x1="0" y1="0" x2="0" y2="1">'
+            + "".join(f'<stop offset="{o}" stop-color="{c}" stop-opacity="{a}"/>' for o, c, a in stops) + '</linearGradient>')
+
+
+def box(x, y, w, h, r, paint):
+    return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" {paint}/>'
 
 
 def stroke_group(name, scale, x, y, color, width=2):
@@ -82,14 +87,21 @@ def stroke_group(name, scale, x, y, color, width=2):
 
 
 def folder(name):
-    top, bottom = HUES["blue"]
-    # Back plate with its tab, then the front panel; the front is lighter so the glyph reads on it.
-    body = ('<path d="M6 14a4 4 0 0 1 4-4h12.5a4 4 0 0 1 3.2 1.6L28 14.5h26a4 4 0 0 1 4 4V50a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z" '
-            f'fill="{bottom}"/><rect x="6" y="20" width="52" height="34" rx="4" fill="url(#g0)"/>')
-    if name:
-        body += stroke_group(name, 1.1, 18.8, 23.8, PAPER, 2.2)  # centered on the front panel (6..58 by 20..54)
-    return ('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><defs>'
-            + gradient(0, top, bottom) + '</defs>' + body + '</svg>\n')
+    """A dark back plate, a paper sheet and a blue glass front, like the application icons. Gradients only: Qt draws no blur."""
+    defs = (gradient("front", (0, BLUE[400], .94), (1, BLUE[600], .98)) + gradient("sheen", (0, PAPER, .06), (1, PAPER, 0))
+            + gradient("back", (0, BLUE[500], 1), (1, BLUE[800], 1)) + gradient("sheet", (0, PAPER, 1), (1, "#DAD8CE", 1))
+            + gradient("rim", (0, PAPER, .55), (.35, PAPER, .12), (1, PAPER, .22)) + gradient("cast", (0, INK, 0), (1, INK, .32))
+            + f'<radialGradient id="ground"><stop offset="0" stop-color="{INK}" stop-opacity=".34"/><stop offset=".7" stop-color="{INK}" '
+              f'stop-opacity=".16"/><stop offset="1" stop-color="{INK}" stop-opacity="0"/></radialGradient>')
+    body = ('<ellipse cx="32" cy="54.6" rx="29" ry="4.2" fill="url(#ground)"/>'
+            '<path d="M7 15.5a5 5 0 0 1 5-5h10.6a5 5 0 0 1 3.6 1.5l2.6 2.7a3 3 0 0 0 2.1.8H52a5 5 0 0 1 5 5V48a5 5 0 0 1-5 5H12a5 5 0 0 1-5-5z" fill="url(#back)"/>'
+            f'<path d="M7.6 16a4.6 4.6 0 0 1 4.6-4.9h10.2a4.6 4.6 0 0 1 3.4 1.4" fill="none" stroke="{BLUE[200]}" stroke-opacity=".6" stroke-width=".9" stroke-linecap="round"/>'
+            + box(12, 18.5, 40, 24, 2.6, 'fill="url(#sheet)"') + box(7, 20.5, 50, 4.5, 0, 'fill="url(#cast)"')
+            + box(4, 25, 56, 29.5, 5.5, 'fill="url(#front)"') + box(4, 25, 56, 13, 5.5, 'fill="url(#sheen)"')
+            + box(4.45, 25.45, 55.1, 28.6, 5.05, 'fill="none" stroke="url(#rim)" stroke-width=".9"'))
+    if name:  # centered on the front (4..60 by 25..54.5), over its own soft shadow
+        body += f'<g opacity=".35">{stroke_group(name, .96, 20.48, 29.1, BLUE[800], 2.3)}</g>' + stroke_group(name, .96, 20.48, 28.2, PAPER, 2.3)
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><defs>{defs}</defs>{body}</svg>\n'
 
 
 def symbolic_twin(name):

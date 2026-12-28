@@ -11,6 +11,7 @@
   - The Education and Utilities categories have their own icons.
   - One icon family in the dock, the launcher and the file dialogs: System Settings, the plain folder, home, trash, network, remote and recent now have Flexoki icons, as lines below 32 px. Names that start like them (`folder-new`, `preferences-system-network`) keep the drawing they had.
 - New application icons for the KDE apps, in glass, 46 drawings in 15 sizes. The dark Global Theme selects the new `flexoki-rams-dark` icon theme, where the paper plates become graphite. `install.sh` and `uninstall.sh` handle both, and `--sem-icones-de-apps` leaves both out.
+- The blue folders are glass too: a paper sheet behind a translucent front, with the same symbols. `tests/verificar-icones-de-app.py` measures the symbol against the lightest part of the glass.
 - New pictures of the whole desktop, half dark and half light, in the README and as the previews of both Global Themes, over the project's own wallpapers.
 - Replace `scripts/capturar-desktop.sh`, which picked up the user's own theme, with `tests/verificar-tela.sh vitrine`.
 - Draw the application style like Darkly 0.6.3, still on Breeze's code: 9 px corners, soft shadows instead of outlines, solid accent on focus, pill tabs, menu rows and selections, no lines between panels. `tests/comparar-estilos.py` measures the difference; the deliberate exceptions, mostly text Darkly leaves unreadable, are in `src/breeze-modificado/README.md`.

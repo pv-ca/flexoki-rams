@@ -2,7 +2,7 @@
 """Check the application icons, and the folders written by scripts/gerar-icones-de-app.py.
 
 No screen needed. Fails when: an SVG does not parse or draws outside its 64 px grid; a folder's glyph (paper white)
-has less than 3:1 contrast against the lighter end of its gradient (WCAG 1.4.11 for graphics); index.theme does not
+has less than 3:1 contrast against the lightest part of the glass it lies on (WCAG 1.4.11 for graphics); index.theme does not
 list a folder that exists, or the line install.sh edits (Inherits=breeze,hicolor) changed; an icon name the KDE
 apps ask for is missing; a folder has no line icon for small sizes (sidebars), or either section reaches into the
 other's sizes; an application picture is missing in a size, is not that size, or has a corner or a plate edge out of the
@@ -103,11 +103,21 @@ for name in os.listdir(places):
     if twice := [c for c in ("actions", "categories", "devices", "places", "status") if os.path.exists(os.path.join(THEME, c, "scalable", name))]:
         bad(f"{twice[0]}/{name} would beat the folder at 32 to 64 px")
 
+def over(top, opacity, below):
+    """The color of a translucent layer over an opaque one."""
+    mix = (round(int(top[i:i + 2], 16) * opacity + int(below[i:i + 2], 16) * (1 - opacity)) for i in (1, 3, 5))
+    return "#" + "".join(f"{v:02X}" for v in mix)
+
+
 for f in sorted(os.listdir(places)):
     root = check_svg(os.path.join(places, f))
-    stops = [s.get("stop-color") for s in root.iter() if s.tag.endswith("stop")] if root is not None else []
-    if stops and contrast(PAPER, stops[0]) < 3:  # stops[0] is the lighter end
-        bad(f"places-color/{f}: glyph contrast {contrast(PAPER, stops[0]):.2f}:1 against {stops[0]} is under 3:1")
+    if root is None:
+        continue
+    first = {g.get("id"): (g[0].get("stop-color"), float(g[0].get("stop-opacity"))) for g in root.iter() if g.tag.endswith("Gradient")}
+    # The lightest the glass front gets under the glyph: its top, over the paper sheet and below the sheen.
+    front = over(*first["sheen"], over(*first["front"], PAPER))
+    if contrast(PAPER, front) < 3:
+        bad(f"places-color/{f}: glyph contrast {contrast(PAPER, front):.2f}:1 against {front} is under 3:1")
 
 index = open(os.path.join(THEME, "index.theme")).read()
 if "\nInherits=breeze,hicolor\n" not in index:
