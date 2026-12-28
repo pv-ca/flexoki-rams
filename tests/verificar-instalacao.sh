@@ -68,7 +68,7 @@ d=$XDG_DATA_HOME
 for f in "$HOME/.local/lib64/plugins/styles/flexokirams6.so" \
     "$HOME/.local/lib64/plugins/org.kde.kdecoration3/org.pvca.flexokirams.so" \
     "$d/color-schemes/FlexokiRamsDark.colors" "$d/color-schemes/FlexokiRamsLight.colors" \
-    "$d/konsole/FlexokiRamsDark.colorscheme" "$d/icons/flexoki-rams/index.theme" "$d/icons/WhiteSur-cursors/.flexoki-rams" \
+    "$d/konsole/FlexokiRamsDark.colorscheme" "$d/icons/flexoki-rams/index.theme" "$d/icons/flexoki-rams-dark/index.theme" "$d/icons/WhiteSur-cursors/.flexoki-rams" \
     "$d/plasma/desktoptheme/flexoki-rams/metadata.json" \
     "$d/plasma/look-and-feel/org.pvca.flexoki-rams-dark.desktop/metadata.json" \
     "$d/plasma/look-and-feel/org.pvca.flexoki-rams-light.desktop/metadata.json" \
@@ -97,6 +97,7 @@ i=$d/icons/flexoki-rams
     && ok "--sem-icones-de-apps drops the app tiles and the blue folders, keeps the symbols and the user's theme" || bad "--sem-icones-de-apps left app tiles or blue folders, or lost the symbols"
 grep -qx 'Directories=actions/scalable,categories/scalable,devices/scalable,places/scalable,status/scalable' "$i/index.theme" \
     && grep -qx '\[places/scalable\]' "$i/index.theme" && grep -qx '\[status/scalable\]' "$i/index.theme" \
+    && [ ! -e "$i-dark" ] && ! grep -rqx 'Theme=flexoki-rams-dark' "$d/plasma/look-and-feel" \
     && ok "index.theme keeps the symbol sections only" || bad "index.theme Directories or sections are wrong after --sem-icones-de-apps"
 n=0
 for t in folder-documents folder-download folder-music folder-pictures folder-videos inode-directory; do
@@ -106,7 +107,7 @@ done
 "$repo/install.sh" --opcao-invalida > "$tmp/opcao-invalida.log" 2>&1; rc=$?
 { [ "$rc" = 2 ] && grep -q '^usage:' "$tmp/opcao-invalida.log"; } && ok "an unknown option exits 2 with usage" || bad "an unknown option did not exit 2 with usage (exit $rc)"
 "$repo/install.sh" >> "$log" 2>&1 || bad "install.sh failed after --sem-icones-de-apps"
-{ [ -d "$i/apps" ] && [ -d "$i/places-color" ]; } && ok "a plain install after the option brings the app tiles and blue folders back" || bad "app tiles or blue folders did not come back"
+{ [ -d "$i/apps" ] && [ -d "$i/places-color" ] && [ -d "$i-dark/apps" ] && grep -qx Theme=flexoki-rams-dark "$d/plasma/look-and-feel/org.pvca.flexoki-rams-dark.desktop/contents/defaults"; } && ok "a plain install after the option brings the app tiles and blue folders back" || bad "app tiles or blue folders did not come back"
 laf=$d/plasma/look-and-feel layout=contents/layouts/org.kde.plasma.desktop-layout.js
 cmp -s "$laf/org.pvca.flexoki-rams-dark.desktop/$layout" "$laf/org.pvca.flexoki-rams-light.desktop/$layout" \
     && ok "both Global Themes lay out the same panels" || bad "the dark and light Global Themes have different panel layouts"
@@ -130,14 +131,26 @@ backup=$(cat "$d/flexoki-rams/backup-original")
 [ "$(find "$HOME" -maxdepth 1 -name "tema-backup-*" | wc -l)" = 1 ] && ok "a run that changes nothing reuses the last backup instead of adding one" || bad "an identical run added another backup folder"
 # Ours must not answer for the names that start like them. Asked of KIconLoader itself, name by name, after a run that
 # found our own theme active.
-kwriteconfig6 --file kdeglobals --group Icons --key Theme flexoki-rams
-"$repo/install.sh" >> "$log" 2>&1 || bad "install.sh failed with our icon theme active"
-own=$(for f in "$i"/{apps,places-color}/scalable/*.svg; do basename "$f" .svg; done | paste -sd '|')
-names=$({ find /usr/share/icons/breeze -name '*.svg' -printf '%f\n'; echo folder-so-da-mae.svg; } | sed 's/\.svg$//' | sort -u | grep -E "^($own)-")
-# shellcheck disable=SC2016 # $1 belongs to the inner shell
-hidden=$(QT_QPA_PLATFORM=offscreen xargs -P4 -I{} sh -c 'p=$(kiconfinder6 "$1" 2> /dev/null); n=${p##*/}; [ "${n%.*}" = "$1" ] || echo "$1: $p"' _ {} <<< "$names")
-{ [ "$(wc -l <<< "$names")" -gt 200 ] && [ -z "$hidden" ]; } && ok "$(wc -l <<< "$names") names that start like ours keep their own drawings" || bad "names that start like ours lost their drawings: ${hidden:0:300}"
+for theme in flexoki-rams flexoki-rams-dark; do
+    kwriteconfig6 --file kdeglobals --group Icons --key Theme "$theme"
+    "$repo/install.sh" >> "$log" 2>&1 || bad "install.sh failed with $theme active"
+    grep -q '^Inherits=Papirus,breeze,hicolor' "$i/index.theme" && ok "a run with $theme active keeps the user's icon theme" || bad "a run with $theme active lost the user's icon theme"
+done
+for theme in flexoki-rams-dark flexoki-rams; do
+    kwriteconfig6 --file kdeglobals --group Icons --key Theme "$theme"
+    own=$(find "$d/icons/$theme"/{apps,places-color}/ -name '*.*' -printf '%f\n' 2> /dev/null | sed 's/\.[^.]*$//' | sort -u | paste -sd '|')
+    names=$({ find /usr/share/icons/breeze -name '*.svg' -printf '%f\n'; echo folder-so-da-mae.svg; } | sed 's/\.svg$//' | sort -u | grep -E "^($own)-")
+    # shellcheck disable=SC2016 # $1 belongs to the inner shell
+    hidden=$(QT_QPA_PLATFORM=offscreen xargs -P4 -I{} sh -c 'p=$(kiconfinder6 "$1" 2> /dev/null); n=${p##*/}; [ "${n%.*}" = "$1" ] || echo "$1: $p"' _ {} <<< "$names")
+    { [ -n "$names" ] && [ -z "$hidden" ]; } && ok "$theme: $(wc -l <<< "$names") names that start like ours keep their own drawings" || bad "$theme: names that start like ours lost their drawings: ${hidden:0:300}"
+    [[ "$(QT_QPA_PLATFORM=offscreen kiconfinder6 org.kde.dolphin 2> /dev/null)" = */"$theme"/apps/* ]] && ok "$theme: Dolphin's icon is its own" || bad "$theme: Dolphin's icon comes from elsewhere"
+done
 [[ "$(QT_QPA_PLATFORM=offscreen kiconfinder6 folder-git 2> /dev/null)" = */neighbours/Papirus/* ]] && ok "the user's theme comes before Breeze" || bad "folder-git does not come from the user's theme"
+# A dark desktop that drops the app icons must not stay on the theme that goes away with them.
+kwriteconfig6 --file kdeglobals --group Icons --key Theme flexoki-rams-dark
+"$repo/install.sh" --sem-icones-de-apps >> "$log" 2>&1 || bad "install.sh --sem-icones-de-apps failed on a dark desktop"
+[ "$(kr kdeglobals Icons Theme)" = flexoki-rams ] && ok "--sem-icones-de-apps moves a dark desktop to the icon theme that stays" || bad "--sem-icones-de-apps left the desktop on an icon theme it removed"
+"$repo/install.sh" >> "$log" 2>&1 || bad "install.sh failed after dropping the app icons on a dark desktop"
 # A dotfiles tool (stow, chezmoi) keeps gtk.css as a symlink: uninstall must not replace the link with a file.
 mkdir "$tmp/dotfiles"
 mv "$XDG_CONFIG_HOME/gtk-3.0/gtk.css" "$tmp/dotfiles/gtk3.css"
@@ -146,7 +159,7 @@ ln -s "$tmp/dotfiles/gtk3.css" "$XDG_CONFIG_HOME/gtk-3.0/gtk.css"
 # What the user does next: apply the theme (here by hand, as plasma-apply-lookandfeel needs a Plasma session).
 kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle FlexokiRams
 kwriteconfig6 --file kdeglobals --group General --key ColorScheme FlexokiRamsDark
-kwriteconfig6 --file kdeglobals --group Icons --key Theme flexoki-rams
+kwriteconfig6 --file kdeglobals --group Icons --key Theme flexoki-rams-dark
 kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library org.pvca.flexokirams
 kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme FlexokiRams
 kwriteconfig6 --file kcminputrc --group Mouse --key cursorTheme WhiteSur-cursors

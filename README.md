@@ -48,7 +48,7 @@ Most dark themes are a grey with a bright accent. [Flexoki](https://github.com/k
 | **Plasma Style** | Panels, popups and tooltips with 12 px frames; follows the active color scheme | `src/plasma/desktoptheme/` |
 | **Global Themes** | `flexoki-rams-dark` and `flexoki-rams-light`: one click applies all of the above | `src/plasma/look-and-feel/` |
 | **GTK** | GTK 4 (libadwaita) takes the active scheme's colors; GTK 3 follows through Breeze-GTK | `src/gtk/` |
-| **Icons** | Symbolic icons from [Lucide](https://lucide.dev), recolored, plus tiles for the KDE apps and Flexoki folders; falls back to the icon theme you already use | `src/icons/` |
+| **Icons** | Symbolic icons from [Lucide](https://lucide.dev), recolored, plus Flexoki folders and glass icons for the KDE apps, in a light and a dark version; falls back to the icon theme you already use | `src/icons/` |
 | **Cursor** | [WhiteSur](https://github.com/vinceliuice/WhiteSur-cursors), 24 px | `src/cursores/` |
 | **Dock** | A floating dock that follows the color scheme, with a running-app dot and hover magnification, optional | `src/plasma/plasmoids/` |
 | **Wallpapers** | Two generated from the palette alone, no photos | `src/fundos/` |
@@ -91,7 +91,7 @@ plasma-apply-lookandfeel -a org.pvca.flexoki-rams-dark.desktop    # or ...-light
 
 `install.sh` also points Quick Settings' dark-mode switch at the two variants.
 
-**Applying a Global Theme sets:** the color scheme, the Plasma Style, the `FlexokiRams` application style, the `FlexokiRams` window decoration, the `flexoki-rams` icon theme (which inherits the one you use now) and the WhiteSur cursor. It does not change fonts, and it does not touch your panels unless you ask to reset the layout (`plasma-apply-lookandfeel --resetLayout`).
+**Applying a Global Theme sets:** the color scheme, the Plasma Style, the `FlexokiRams` application style, the `FlexokiRams` window decoration, the `flexoki-rams` or `flexoki-rams-dark` icon theme (which inherits the one you use now) and the WhiteSur cursor. It does not change fonts, and it does not touch your panels unless you ask to reset the layout (`plasma-apply-lookandfeel --resetLayout`).
 
 **Safety.** Before changing anything, `install.sh` copies `kdeglobals`, `kwinrc`, `kcminputrc`, `plasmarc`, the panel layout and the GTK `gtk.css` files to `~/tema-backup-<date>-<id>/`, and keeps a pointer to your first backup. It refuses to overwrite a development symlink. If the build fails, the Global Themes still install and keep Breeze's decoration and style.
 

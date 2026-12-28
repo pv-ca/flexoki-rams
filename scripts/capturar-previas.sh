@@ -25,10 +25,10 @@ capturar() { # name (escuro|claro), color scheme, KDE icon theme
     mkdir -p "$d/config" "$d/data/color-schemes" "$d/data/icons" "$d/home"
     cp "$repo/src/color-schemes/$scheme.colors" "$d/data/color-schemes/"
     cp "$repo/src/color-schemes/$scheme.colors" "$d/config/kdeglobals" # what plasma-apply-colorscheme does: every group lands in kdeglobals
-    cp -r "$repo/src/icons/flexoki-rams" "$d/data/icons/flexoki-rams"
+    cp -r "$repo"/src/icons/flexoki-rams{,-dark} "$d/data/icons/"
     kwriteconfig6 --file "$d/config/kdeglobals" --group General --key ColorScheme "$scheme"
     kwriteconfig6 --file "$d/config/kdeglobals" --group KDE --key widgetStyle FlexokiRams
-    kwriteconfig6 --file "$d/config/kdeglobals" --group Icons --key Theme flexoki-rams
+    kwriteconfig6 --file "$d/config/kdeglobals" --group Icons --key Theme "$([ "$name" = escuro ] && echo flexoki-rams-dark || echo flexoki-rams)"
     kwriteconfig6 --file "$d/config/kdeglobals" --group KDE --key SingleClick false
     printf '[org.kde.kdecoration2]\nlibrary=org.pvca.flexokirams\ntheme=FlexokiRams\n' > "$d/config/kwinrc"
     # What Dolphin shows: folders and a few documents with believable names.

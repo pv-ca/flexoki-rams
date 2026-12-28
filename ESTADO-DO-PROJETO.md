@@ -28,7 +28,7 @@ Flexoki-Rams é um Global Theme para KDE Plasma 6.8 (Fedora 44), baseado no Bree
 ### Dock, ícones, cursor, login
 - Dock própria, com o `Backend` do gerenciador de tarefas compilado pelo `install.sh`; layout padrão com barra superior e dock flutuante.
 - Dock com placa que segue o esquema de cores (escuro e claro), ponto de app aberto sob o ícone e altura de 72 px (capturas sem tela nas duas variantes; o mouse ainda precisa conferir).
-- Tiles dos apps do KDE (Discover, Dolphin, Konsole, KWrite, Kate, Spectacle, Okular, Gwenview e outros; sem Configurações e Kontact, cujos nomes são prefixo de dezenas de ícones do Breeze) e pastas azuis Flexoki (`scripts/gerar-icones-de-app.py`, `tests/verificar-icones-de-app.py`). Apps de marca, como o Firefox, mantêm o ícone próprio.
+- Ícones de vidro dos apps do KDE, claros (`flexoki-rams`) e escuros (`flexoki-rams-dark`), e pastas azuis Flexoki; ver `src/icons/README.md` e `tests/verificar-icones-de-app.py`. O Kate ainda tem o tile antigo. Apps de marca, como o Firefox, mantêm o ícone próprio.
 - Ícones simbólicos Lucide (ISC) adaptados ao Flexoki, mais 15 ícones extras; cursor WhiteSur de 24 px (GPL-3.0, licença copiada do upstream).
 - Tela de login SDDM própria, opcional (`sudo scripts/instalar-tela-de-login.sh`).
 

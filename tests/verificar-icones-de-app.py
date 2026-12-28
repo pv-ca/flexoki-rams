@@ -1,22 +1,27 @@
 #!/usr/bin/env python3
-"""Check the application tiles and folders written by scripts/gerar-icones-de-app.py.
+"""Check the application icons, and the folders written by scripts/gerar-icones-de-app.py.
 
 No screen needed. Fails when: an SVG does not parse or draws outside its 64 px grid; a tile's glyph (paper white)
 has less than 3:1 contrast against the lighter end of its gradient (WCAG 1.4.11 for graphics); index.theme does not
 list a folder that exists, or the line install.sh edits (Inherits=breeze,hicolor) changed; an icon name the KDE
 apps ask for is missing; a folder has no line icon for small sizes (sidebars), or either section reaches into the
-other's sizes. That our names do not answer for longer ones is checked in verificar-instalacao.sh.
+other's sizes; an application picture is missing in a size, is not that size, or has a corner or a plate edge out of the
+family; or the dark theme has other sizes than the light one, or a name it lacks. That our names do not answer for longer ones is checked in verificar-instalacao.sh.
 """
 import os
 import re
 import sys
 import xml.etree.ElementTree as ET
 
+from PIL import Image
+
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 THEME = os.path.join(REPO, "src/icons/flexoki-rams")
+DARK = THEME + "-dark"
 PAPER = "#FFFCF0"
 # What the dock launchers and the file manager ask for (checked with the .desktop files on Fedora 44).
-NEEDED_APPS = ["preferences-system", "org.kde.dolphin", "plasmadiscover", "utilities-terminal", "kwrite"]
+NEEDED_APPS = ["preferences-system", "org.kde.dolphin", "plasmadiscover", "utilities-terminal", "kwrite",
+               "org.kde.konsole", "org.kde.spectacle", "okular", "gwenview", "utilities-system-monitor"]
 NEEDED_TWINS = ["utilities-terminal-symbolic", "kate-symbolic", "folder-music-symbolic", "folder-documents-symbolic"]
 NEEDED_PLACES = ["folder-documents", "folder-download", "folder-music", "folder-pictures", "folder-videos",
                  "user-desktop", "inode-directory", "folder", "user-home", "user-trash", "folder-remote"]
@@ -56,9 +61,34 @@ def check_svg(path):
 
 apps = os.path.join(THEME, "apps/scalable")
 places = os.path.join(THEME, "places-color/scalable")
+pictures, sizes_of = {}, {}
+for theme in (THEME, DARK):
+    index = open(os.path.join(theme, "index.theme")).read()
+    sizes = sorted(int(d) for d in os.listdir(os.path.join(theme, "apps")) if d.isdigit())
+    sizes_of[theme] = sizes
+    names = pictures[theme] = {f for n in sizes for f in os.listdir(os.path.join(theme, f"apps/{n}"))}
+    for n in sizes:
+        if f"apps/{n}" not in re.search(r"^Directories=(.*)$", index, re.M).group(1).split(",") or f"[apps/{n}]\nSize={n}\n" not in index:
+            bad(f"{os.path.basename(theme)}: index.theme does not list apps/{n}")
+        for f in sorted(names):
+            path = os.path.join(theme, f"apps/{n}", f)
+            if not os.path.exists(path):  # or a link to nothing
+                bad(f"missing {os.path.relpath(path, REPO)}")
+                continue
+            alpha = Image.open(path).convert("RGBA").getchannel("A")
+            low, high = round(n * 10 / 512), round(n * 502 / 512)  # the plate, docs/ICON-STANDARD.md
+            box = alpha.point(lambda a: 255 * (a >= 128)).getbbox()
+            if alpha.size != (n, n) or not box or max(abs(a - b) for a, b in zip(box, (low, low, high, high))) > 1 or alpha.getpixel((0, 0)) > 40:
+                bad(f"{os.path.relpath(path, REPO)}: {alpha.size}, plate at {box}")
+if sizes_of[DARK] != sizes_of[THEME]:
+    bad(f"sizes differ: light {sizes_of[THEME]}, dark {sizes_of[DARK]}")
+if extra := pictures[DARK] - pictures[THEME]:
+    bad(f"only in the dark theme: {sorted(extra)}")
+if "\nInherits=flexoki-rams\n" not in open(os.path.join(DARK, "index.theme")).read():
+    bad("the dark theme does not inherit the light one")
 for name in NEEDED_APPS:
-    if not os.path.exists(os.path.join(apps, name + ".svg")):
-        bad(f"missing app tile {name}")
+    if name + ".png" not in pictures[THEME]:
+        bad(f"missing app icon {name}")
 for name in NEEDED_PLACES:
     if not os.path.exists(os.path.join(places, name + ".svg")):
         bad(f"missing folder {name}")
@@ -102,5 +132,5 @@ for d in ("apps/scalable", "places-color/scalable", "places-small/scalable", "ap
     elif d == "places-small/scalable" and int(re.search(r"MaxSize=(\d+)", section.group(1)).group(1)) > 31:
         bad("index.theme: the small section reaches 32 px, where the blue folders start")
 
-print("FAIL" if failures else f"ok: {len(os.listdir(apps))} app tiles, {len(os.listdir(places))} folders")
+print("FAIL" if failures else f"ok: {len(pictures[THEME])} app icon names, {len(pictures[DARK])} of them redrawn for the dark, {len(os.listdir(places))} folders")
 sys.exit(1 if failures else 0)

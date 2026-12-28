@@ -5,7 +5,7 @@ widgetStyle=FlexokiRams
 ColorScheme=FlexokiRamsDark
 
 [kdeglobals][Icons]
-Theme=flexoki-rams
+Theme=flexoki-rams-dark
 
 [kcminputrc][Mouse]
 cursorTheme=WhiteSur-cursors

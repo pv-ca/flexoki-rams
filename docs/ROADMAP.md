@@ -8,7 +8,7 @@ Work order decided on 2026-11-13 (Q9 in `DESIGN.md`), revised the same day: the 
 - [x] Create the local repository structure and initial documentation.
 - [x] Record the design decisions and performance budget (`DESIGN.md`).
 - [x] Per-file licensing records: KDE Licensing Policy with REUSE (`REUSE.toml`, `LICENSES/`), `reuse lint` passes (2026-11-13).
-- [x] Application tiles and folders in the Flexoki style, generated and tested (`scripts/gerar-icones-de-app.py`, 2026-11-14). More apps are added by name in that script.
+- [x] Application tiles and folders in the Flexoki style, generated and tested (`scripts/gerar-icones-de-app.py`, 2026-11-14). The application tiles gave way to finished icons on 2026-12-28 (`src/icons/README.md`).
 - [ ] Select publishable sources and editable artwork (icons, previews over a project-owned wallpaper).
 - [x] Project-owned wallpapers (`scripts/gerar-fundo.py`, `src/fundos/`), used behind the login screen (2026-11-14).
 - [x] README with real captures of Dolphin in both variants, the palettes and the widget states (`assets/readme/`, 2026-11-14); the full-desktop capture (panel, dock, launcher, lock screen) runs from `tests/verificar-tela.sh --fotos <dir> vitrine` over the project wallpaper, with this machine's disks and mounts hidden (2026-12-27); it is not yet in the README, and the launcher picture still shows this machine's user.
@@ -76,7 +76,7 @@ Work order decided on 2026-11-13 (Q9 in `DESIGN.md`), revised the same day: the 
 
 ## 7. Icons
 
-- [ ] Decide the icon scope (Eden-format app icons and folders, or a full family).
+- [x] Icon scope (2026-12-28): the KDE applications in the glass family, light and dark, shipped in `src/icons/`; other applications keep the user's icon theme. Still to draw: Kate.
 - [ ] Consolidate Eden, Waydroid, PCSX2, DuckStation and Settings artwork.
 - [ ] Complete icon aliases, resolution/scale metadata and native lookup checks.
 

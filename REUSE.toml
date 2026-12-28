@@ -84,6 +84,12 @@ SPDX-FileCopyrightText = ["2026 Lucide Icons and Contributors", "2026 Paulo V."]
 SPDX-License-Identifier = "ISC"
 
 [[annotations]]
+path = ["src/icons/flexoki-rams/apps/*/*.png", "src/icons/flexoki-rams-dark/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Paulo V."
+SPDX-License-Identifier = "LGPL-2.1-or-later"
+
+[[annotations]]
 path = "src/plasma/desktoptheme/flexoki-rams/icons/*.svgz"
 precedence = "override"
 SPDX-FileCopyrightText = ["Breeze authors (KDE)", "2026 Lucide Icons and Contributors", "2026 Paulo V."]
