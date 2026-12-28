@@ -6,6 +6,10 @@ Reserved for reviewed QML, configuration and the focused Qt native module. Keep 
 
 Imported on 2026-11-13 from the working local install of `org.pvca.flexokidock` 8.0 (identical to the 2026-11-04 backup). It adapts [PlasmaDock](https://github.com/tylerwagler/PlasmaDock) by Tyler Wagler and Victor Calles, licensed GPL-2.0-or-later; see `metadata.json`.
 
+## Translations
+
+Texts that also exist in KDE's task manager use its translations (`i18ndc("plasma_applet_org.kde.plasma.taskmanager", …)`), so the dock speaks every language Plasma does. The few texts only this dock has are English in the source, with Portuguese in `po/pt_BR.po`; `install.sh` compiles every `po/*.po`.
+
 ## Native modules: removed (2026-11-13)
 
 The old `.so` modules had no source. They are no longer needed:
@@ -18,7 +22,7 @@ The old `.so` modules had no source. They are no longer needed:
 
 The dock needs Plasma's task manager `Backend` (jump lists, places, recent documents, window geometry for minimize animations) and `SmartLauncherItem` (badges, progress). Plasma ships them only inside its own `org.kde.plasma.taskmanager.so`, registered as `plasma.applet.org.kde.plasma.taskmanager` after a stock task manager has loaded, so a session whose only task manager is this dock could not load it.
 
-`native/` builds them as a QML module that lives in the package, `contents/ui/backend/`, imported as `import "backend"`. No `QT_PLUGIN_PATH` or `QML_IMPORT_PATH` change is needed. The C++ files are unmodified copies from plasma-desktop 6.8.2 (`applets/taskmanager`, `kcms/recentFiles`); update them together with Plasma. The built module is not committed.
+`native/` builds them as a QML module that lives in the package, `contents/ui/backend/`, imported as `import "backend"`. No `QT_PLUGIN_PATH` or `QML_IMPORT_PATH` change is needed. The C++ files are copies from plasma-desktop 6.8.2 (`applets/taskmanager`, `kcms/recentFiles`); update them together with Plasma and keep the one change: `Backend::setupShortcuts()` also listens to the Meta+number actions a previous task manager left in the shell, which kept the shortcuts dead after applying the Global Theme. The built module is not committed.
 
 Build (the build dependencies are `plasma-workspace-devel`, `plasma-activities-devel`, `plasma-activities-stats-devel`, `libksysguard-devel`, `kf6-kitemmodels-devel` plus the KF6 and Qt development packages):
 

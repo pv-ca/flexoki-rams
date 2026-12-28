@@ -102,13 +102,13 @@ PlasmaExtras.Menu {
 
         if (placesActions.length > 0) {
             sections.push({
-                title: i18nc("@title:group for section of menu items", "Places"),
+                title: i18ndc("plasma_applet_org.kde.plasma.taskmanager", "@title:group for section of menu items", "Places"),
                 group: "places",
                 actions: placesActions
             });
         } else {
             sections.push({
-                title:  i18nc("@title:group for section of menu items", "Recent Files"),
+                title:  i18ndc("plasma_applet_org.kde.plasma.taskmanager", "@title:group for section of menu items", "Recent Files"),
                 group:   "recents",
                 actions: backend.recentDocumentActions(launcherUrl, menu)
             });
@@ -118,7 +118,7 @@ PlasmaExtras.Menu {
         sections = sections.filter(section => section.actions.length > 0);
 
         sections.push({
-            title: i18nc("@title:group for section of menu items", "Actions"),
+            title: i18ndc("plasma_applet_org.kde.plasma.taskmanager", "@title:group for section of menu items", "Actions"),
             group: "actions",
             actions: backend.jumpListActions(launcherUrl, menu)
         });
@@ -165,7 +165,7 @@ PlasmaExtras.Menu {
         if (playerData && playerData.canControl && !(get(TaskManager.AbstractTasksModel.WinIdList) !== undefined && get(TaskManager.AbstractTasksModel.WinIdList).length > 1)) {
             const playing = playerData.playbackStatus === Mpris.PlaybackStatus.Playing;
             let menuItem = menu.newMenuItem(menu);
-            menuItem.text = i18nc("Play previous track", "Previous Track");
+            menuItem.text = i18ndc("plasma_applet_org.kde.plasma.taskmanager", "Play previous track", "Previous Track");
             menuItem.icon = "media-skip-backward";
             menuItem.enabled = Qt.binding(() => {
                 return playerData.canGoPrevious;
@@ -179,7 +179,7 @@ PlasmaExtras.Menu {
             // PlasmaCore Menu doesn't actually handle icons or labels changing at runtime...
             menuItem.text = Qt.binding(() => {
                 // if CanPause, toggle the menu entry between Play & Pause, otherwise always use Play
-                return playing && playerData.canPause ? i18nc("Pause playback", "Pause") : i18nc("Start playback", "Play");
+                return playing && playerData.canPause ? i18ndc("plasma_applet_org.kde.plasma.taskmanager", "Pause playback", "Pause") : i18ndc("plasma_applet_org.kde.plasma.taskmanager", "Start playback", "Play");
             });
             menuItem.icon = Qt.binding(() => {
                 return playing && playerData.canPause ? "media-playback-pause" : "media-playback-start";
@@ -197,7 +197,7 @@ PlasmaExtras.Menu {
             menu.addMenuItem(menuItem, startNewInstanceItem);
 
             menuItem = menu.newMenuItem(menu);
-            menuItem.text = i18nc("Play next track", "Next Track");
+            menuItem.text = i18ndc("plasma_applet_org.kde.plasma.taskmanager", "Play next track", "Next Track");
             menuItem.icon = "media-skip-forward";
             menuItem.enabled = Qt.binding(() => {
                 return playerData.canGoNext;
@@ -208,7 +208,7 @@ PlasmaExtras.Menu {
             menu.addMenuItem(menuItem, startNewInstanceItem);
 
             menuItem = menu.newMenuItem(menu);
-            menuItem.text = i18nc("Stop playback", "Stop");
+            menuItem.text = i18ndc("plasma_applet_org.kde.plasma.taskmanager", "Stop playback", "Stop");
             menuItem.icon = "media-playback-stop";
             menuItem.enabled = Qt.binding(() => {
                 return playerData.canStop;
@@ -228,7 +228,7 @@ PlasmaExtras.Menu {
             // it through MPRIS we'll offer a "Quit" option instead of "Close"
             if (!closeWindowItem.visible && playerData.canQuit) {
                 menuItem = menu.newMenuItem(menu);
-                menuItem.text = i18nc("Quit media player app", "Quit");
+                menuItem.text = i18ndc("plasma_applet_org.kde.plasma.taskmanager", "Quit media player app", "Quit");
                 menuItem.icon = "application-exit";
                 menuItem.visible = Qt.binding(() => {
                     return !closeWindowItem.visible;
@@ -243,7 +243,7 @@ PlasmaExtras.Menu {
             // it through MPRIS we'll offer a "Restore" option
             if (get(TaskManager.AbstractTasksModel.IsLauncher) && !startNewInstanceItem.visible && playerData.canRaise) {
                 menuItem = menu.newMenuItem(menu);
-                menuItem.text = i18nc("Open or bring to the front window of media player app", "Restore");
+                menuItem.text = i18ndc("plasma_applet_org.kde.plasma.taskmanager", "Open or bring to the front window of media player app", "Restore");
                 menuItem.icon = playerData.iconName;
                 menuItem.visible = Qt.binding(() => {
                     return !startNewInstanceItem.visible;
@@ -268,7 +268,7 @@ PlasmaExtras.Menu {
             muteItem.clicked.connect(() => {
                 menu.visualParent.toggleMuted();
             });
-            muteItem.text = i18nc("@option:check inmenu, no separate unmute action", "Mute");
+            muteItem.text = i18ndc("plasma_applet_org.kde.plasma.taskmanager", "@option:check inmenu, no separate unmute action", "Mute");
             muteItem.icon = "audio-volume-muted" + (Application.layoutDirection === Qt.RightToLeft ? "-rtl" : "");
             menu.addMenuItem(muteItem, startNewInstanceItem);
 
@@ -279,7 +279,7 @@ PlasmaExtras.Menu {
     PlasmaExtras.MenuItem {
         id: startNewInstanceItem
         visible: menu.get(TaskManager.AbstractTasksModel.CanLaunchNewInstance)
-        text: i18nc("action:inmenu", "Open New Window")
+        text: i18ndc("plasma_applet_org.kde.plasma.taskmanager", "action:inmenu", "Open New Window")
         icon: "window-new"
 
         onClicked: menu.tasksModel.requestNewInstance(menu.modelIndex)
@@ -295,7 +295,7 @@ PlasmaExtras.Menu {
 
         enabled: visible
 
-        text: i18nc("action:inmenu", "Move to &Desktop")
+        text: i18ndc("plasma_applet_org.kde.plasma.taskmanager", "action:inmenu", "Move to &Desktop")
         icon: "virtual-desktops"
 
         readonly property Connections virtualDesktopsMenuConnections: Connections {
@@ -325,7 +325,7 @@ PlasmaExtras.Menu {
                 }
 
                 let menuItem = menu.newMenuItem(virtualDesktopsMenu);
-                menuItem.text = i18nc("action:inmenu", "Move &To Current Desktop");
+                menuItem.text = i18ndc("plasma_applet_org.kde.plasma.taskmanager", "action:inmenu", "Move &To Current Desktop");
                 menuItem.enabled = Qt.binding(() => {
                     return menu.visualParent && menu.get(TaskManager.AbstractTasksModel.VirtualDesktops).indexOf(menu.virtualDesktopInfo.currentDesktop) === -1;
                 });
@@ -334,7 +334,7 @@ PlasmaExtras.Menu {
                 });
 
                 menuItem = menu.newMenuItem(virtualDesktopsMenu);
-                menuItem.text = i18nc("action:inmenu", "&All Desktops");
+                menuItem.text = i18ndc("plasma_applet_org.kde.plasma.taskmanager", "action:inmenu", "&All Desktops");
                 menuItem.checkable = true;
                 menuItem.checked = Qt.binding(() => {
                     return menu.visualParent && menu.get(TaskManager.AbstractTasksModel.IsOnAllVirtualDesktops);
@@ -362,7 +362,7 @@ PlasmaExtras.Menu {
                 menu.newSeparator(virtualDesktopsMenu);
 
                 menuItem = menu.newMenuItem(virtualDesktopsMenu);
-                menuItem.text = i18nc("action:inmenu", "&New Desktop");
+                menuItem.text = i18ndc("plasma_applet_org.kde.plasma.taskmanager", "action:inmenu", "&New Desktop");
                 menuItem.icon = "list-add";
                 menuItem.clicked.connect(() => {
                     menu.tasksModel.requestNewVirtualDesktop(menu.modelIndex);
@@ -382,7 +382,7 @@ PlasmaExtras.Menu {
 
         enabled: visible
 
-        text: i18nc("action:inmenu", "Show in &Activities")
+        text: i18ndc("plasma_applet_org.kde.plasma.taskmanager", "action:inmenu", "Show in &Activities")
         icon: "activities"
 
         readonly property Connections activityInfoConnections: Connections {
@@ -406,7 +406,7 @@ PlasmaExtras.Menu {
                 }
 
                 let menuItem = menu.newMenuItem(activitiesDesktopsMenu);
-                menuItem.text = i18nc("action:inmenu", "Add To Current Activity");
+                menuItem.text = i18ndc("plasma_applet_org.kde.plasma.taskmanager", "action:inmenu", "Add To Current Activity");
                 menuItem.enabled = Qt.binding(() => {
                     return menu.visualParent && menu.get(TaskManager.AbstractTasksModel.Activities).length > 0 &&
                            menu.get(TaskManager.AbstractTasksModel.Activities).indexOf(menu.activityInfo.currentActivity) < 0;
@@ -416,7 +416,7 @@ PlasmaExtras.Menu {
                 });
 
                 menuItem = menu.newMenuItem(activitiesDesktopsMenu);
-                menuItem.text = i18nc("action:inmenu", "All Activities");
+                menuItem.text = i18ndc("plasma_applet_org.kde.plasma.taskmanager", "action:inmenu", "All Activities");
                 menuItem.checkable = true;
                 menuItem.checked = Qt.binding(() => {
                     return menu.visualParent && menu.get(TaskManager.AbstractTasksModel.Activities).length === 0;
@@ -472,7 +472,7 @@ PlasmaExtras.Menu {
                     }
 
                     menuItem = menu.newMenuItem(activitiesDesktopsMenu);
-                    menuItem.text = i18nc("action:inmenu", "Move to %1", menu.activityInfo.activityName(activityId))
+                    menuItem.text = i18ndc("plasma_applet_org.kde.plasma.taskmanager", "action:inmenu", "Move to %1", menu.activityInfo.activityName(activityId))
                     menuItem.icon = menu.activityInfo.activityIcon(activityId)
                     menuItem.clicked.connect((activityId => {
                         return () => menu.tasksModel.requestActivities(menu.modelIndex, [activityId]);
@@ -498,7 +498,7 @@ PlasmaExtras.Menu {
 
         enabled: menu.visualParent && menu.get(TaskManager.AbstractTasksModel.LauncherUrlWithoutIcon).toString() !== ""
 
-        text: i18nc("action:inmenu", "&Pin to Task Manager")
+        text: i18ndc("plasma_applet_org.kde.plasma.taskmanager", "action:inmenu", "&Pin to Task Manager")
         icon: "window-pin"
 
         function doesBelongToCurrentActivity(): bool {
@@ -514,7 +514,7 @@ PlasmaExtras.Menu {
     PlasmaExtras.MenuItem {
         id: showLauncherInActivitiesItem
 
-        text: i18nc("action:inmenu", "&Pin to Task Manager")
+        text: i18ndc("plasma_applet_org.kde.plasma.taskmanager", "action:inmenu", "&Pin to Task Manager")
         icon: "window-pin"
 
         visible: menu.visualParent
@@ -566,13 +566,13 @@ PlasmaExtras.Menu {
 
                 const activities = menu.tasksModel.launcherActivities(url);
 
-                createNewItem(menu.activityInfo.nullUuid, i18nc("action:inmenu", "On All Activities"), "", url, activities);
+                createNewItem(menu.activityInfo.nullUuid, i18ndc("plasma_applet_org.kde.plasma.taskmanager", "action:inmenu", "On All Activities"), "", url, activities);
 
                 if (menu.activityInfo.numberOfRunningActivities <= 1) {
                     return;
                 }
 
-                createNewItem(menu.activityInfo.currentActivity, i18nc("action:inmenu", "On The Current Activity"), menu.activityInfo.activityIcon(menu.activityInfo.currentActivity), url, activities);
+                createNewItem(menu.activityInfo.currentActivity, i18ndc("plasma_applet_org.kde.plasma.taskmanager", "action:inmenu", "On The Current Activity"), menu.activityInfo.activityIcon(menu.activityInfo.currentActivity), url, activities);
 
                 menu.newSeparator(activitiesLaunchersMenu);
 
@@ -596,7 +596,7 @@ PlasmaExtras.Menu {
                 && !launcherToggleAction.visible
                 && menu.activityInfo.numberOfRunningActivities < 2)
 
-        text: i18nc("action:inmenu", "Unpin from Task Manager")
+        text: i18ndc("plasma_applet_org.kde.plasma.taskmanager", "action:inmenu", "Unpin from Task Manager")
         icon: "window-unpin"
 
         onClicked: {
@@ -611,7 +611,7 @@ PlasmaExtras.Menu {
 
         enabled: visible
 
-        text: i18nc("item:inmenu opens submenu", "More")
+        text: i18ndc("plasma_applet_org.kde.plasma.taskmanager", "item:inmenu opens submenu", "More")
         icon: "view-more-symbolic"
 
         readonly property PlasmaExtras.Menu moreMenu: PlasmaExtras.Menu {
@@ -620,7 +620,7 @@ PlasmaExtras.Menu {
             PlasmaExtras.MenuItem {
                 enabled: menu.visualParent && menu.get(TaskManager.AbstractTasksModel.IsMovable)
 
-                text: i18nc("action:inmenu", "&Move")
+                text: i18ndc("plasma_applet_org.kde.plasma.taskmanager", "action:inmenu", "&Move")
                 icon: "transform-move"
 
                 onClicked: menu.tasksModel.requestMove(menu.modelIndex)
@@ -629,7 +629,7 @@ PlasmaExtras.Menu {
             PlasmaExtras.MenuItem {
                 enabled: menu.visualParent && menu.get(TaskManager.AbstractTasksModel.IsResizable)
 
-                text: i18nc("action:inmenu", "Re&size")
+                text: i18ndc("plasma_applet_org.kde.plasma.taskmanager", "action:inmenu", "Re&size")
                 icon: "transform-scale"
 
                 onClicked: menu.tasksModel.requestResize(menu.modelIndex)
@@ -643,7 +643,7 @@ PlasmaExtras.Menu {
                 checkable: true
                 checked: menu.visualParent && menu.get(TaskManager.AbstractTasksModel.IsMaximized)
 
-                text: i18nc("action:inmenu", "Ma&ximize")
+                text: i18ndc("plasma_applet_org.kde.plasma.taskmanager", "action:inmenu", "Ma&ximize")
                 icon: "window-maximize"
 
                 onClicked: menu.tasksModel.requestToggleMaximized(menu.modelIndex)
@@ -657,7 +657,7 @@ PlasmaExtras.Menu {
                 checkable: true
                 checked: menu.visualParent && menu.get(TaskManager.AbstractTasksModel.IsMinimized)
 
-                text: i18nc("action:inmenu", "Mi&nimize")
+                text: i18ndc("plasma_applet_org.kde.plasma.taskmanager", "action:inmenu", "Mi&nimize")
                 icon: "window-minimize"
 
                 onClicked: menu.tasksModel.requestToggleMinimized(menu.modelIndex)
@@ -667,7 +667,7 @@ PlasmaExtras.Menu {
                 checkable: true
                 checked: menu.visualParent && menu.get(TaskManager.AbstractTasksModel.IsKeepAbove)
 
-                text: i18nc("action:inmenu", "Keep &Above Others")
+                text: i18ndc("plasma_applet_org.kde.plasma.taskmanager", "action:inmenu", "Keep &Above Others")
                 icon: "window-keep-above"
 
                 onClicked: menu.tasksModel.requestToggleKeepAbove(menu.modelIndex)
@@ -677,7 +677,7 @@ PlasmaExtras.Menu {
                 checkable: true
                 checked: menu.visualParent && menu.get(TaskManager.AbstractTasksModel.IsKeepBelow)
 
-                text: i18nc("action:inmenu", "Keep &Below Others")
+                text: i18ndc("plasma_applet_org.kde.plasma.taskmanager", "action:inmenu", "Keep &Below Others")
                 icon: "window-keep-below"
 
                 onClicked: menu.tasksModel.requestToggleKeepBelow(menu.modelIndex)
@@ -689,7 +689,7 @@ PlasmaExtras.Menu {
                 checkable: true
                 checked: menu.visualParent && menu.get(TaskManager.AbstractTasksModel.IsFullScreen)
 
-                text: i18nc("action:inmenu", "&Fullscreen")
+                text: i18ndc("plasma_applet_org.kde.plasma.taskmanager", "action:inmenu", "&Fullscreen")
                 icon: "view-fullscreen"
 
                 onClicked: menu.tasksModel.requestToggleFullScreen(menu.modelIndex)
@@ -714,7 +714,7 @@ PlasmaExtras.Menu {
                 checkable: true
                 checked: menu.visualParent && menu.get(TaskManager.AbstractTasksModel.HasNoBorder)
 
-                text: i18nc("@action:inmenu", "&No Titlebar and Frame")
+                text: i18ndc("plasma_applet_org.kde.plasma.taskmanager", "@action:inmenu", "&No Titlebar and Frame")
                 icon: "edit-none-border"
 
                 onClicked: menu.tasksModel.requestToggleNoBorder(menu.modelIndex)
@@ -727,7 +727,7 @@ PlasmaExtras.Menu {
                 checked: menu.visualParent && menu.get(TaskManager.AbstractTasksModel.IsExcludedFromCapture)
                 visible: Qt.platform.pluginName === "wayland"
 
-                text: i18nc("@action:inmenu", "&Hide from Screencast")
+                text: i18ndc("plasma_applet_org.kde.plasma.taskmanager", "@action:inmenu", "&Hide from Screencast")
                 icon: "view-private"
 
                 onClicked: menu.tasksModel.requestToggleExcludeFromCapture(menu.modelIndex)
@@ -743,7 +743,7 @@ PlasmaExtras.Menu {
                 checkable: true
                 checked: menu.visualParent && menu.get(TaskManager.AbstractTasksModel.IsGroupable)
 
-                text: i18nc("@option:check inmenu", "Allow this program to be grouped")
+                text: i18ndc("plasma_applet_org.kde.plasma.taskmanager", "@option:check inmenu", "Allow this program to be grouped")
                 icon: "view-group"
 
                 onClicked: menu.tasksModel.requestToggleGrouping(menu.modelIndex)
@@ -789,7 +789,7 @@ PlasmaExtras.Menu {
 
         enabled: menu.visualParent && menu.get(TaskManager.AbstractTasksModel.IsClosable)
 
-        text: menu.get(TaskManager.AbstractTasksModel.IsGroupParent) ? i18nc("@action:inmenu", "&Close All") : i18nc("@action:inmenu", "&Close")
+        text: menu.get(TaskManager.AbstractTasksModel.IsGroupParent) ? i18ndc("plasma_applet_org.kde.plasma.taskmanager", "@action:inmenu", "&Close All") : i18ndc("plasma_applet_org.kde.plasma.taskmanager", "@action:inmenu", "&Close")
         icon: "window-close"
 
         onClicked: {

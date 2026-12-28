@@ -40,7 +40,6 @@ class TabBarData;
 namespace Breeze
 {
 class Animations;
-class FrameShadowFactory;
 class Helper;
 class MdiWindowShadowFactory;
 class Mnemonics;
@@ -180,6 +179,16 @@ private:
     QRect progressBarContentsRect(const QStyleOption *, const QWidget *) const;
     QRect progressBarLabelRect(const QStyleOption *, const QWidget *) const;
     QRect frameContentsRect(const QStyleOption *, const QWidget *) const;
+
+    //* true if the scrollarea has the rounded frame of drawFramePrimitive
+    bool hasRoundedFrame(const QAbstractScrollArea *) const;
+
+    //* edges at which a header meets the margin inside the frame of its view
+    Qt::Edges headerMargins(const QWidget *header) const;
+
+    //* extend the headers of a view to the edge of its frame
+    void renderHeaderMargins(QPainter *, const QAbstractScrollArea *) const;
+
     QRect headerArrowRect(const QStyleOption *, const QWidget *) const;
     QRect headerLabelRect(const QStyleOption *, const QWidget *) const;
     QRect tabBarTabLeftButtonRect(const QStyleOption *, const QWidget *) const;
@@ -246,7 +255,6 @@ private:
     bool drawFrameMenuPrimitive(const QStyleOption *, QPainter *, const QWidget *) const;
     bool drawFrameGroupBoxPrimitive(const QStyleOption *, QPainter *, const QWidget *) const;
     bool drawFrameTabWidgetPrimitive(const QStyleOption *, QPainter *, const QWidget *) const;
-    bool drawFrameTabBarBasePrimitive(const QStyleOption *, QPainter *, const QWidget *) const;
     bool drawFrameWindowPrimitive(const QStyleOption *, QPainter *, const QWidget *) const;
 
     bool drawIndicatorArrowUpPrimitive(const QStyleOption *option, QPainter *painter, const QWidget *widget) const
@@ -277,6 +285,7 @@ private:
     bool drawPanelScrollAreaCornerPrimitive(const QStyleOption *, QPainter *, const QWidget *) const;
     bool drawPanelMenuPrimitive(const QStyleOption *, QPainter *, const QWidget *) const;
     bool drawPanelTipLabelPrimitive(const QStyleOption *, QPainter *, const QWidget *) const;
+    bool drawPanelItemViewRowPrimitive(const QStyleOption *, QPainter *, const QWidget *) const;
     bool drawPanelItemViewItemPrimitive(const QStyleOption *, QPainter *, const QWidget *) const;
     bool drawIndicatorCheckBoxPrimitive(const QStyleOption *, QPainter *, const QWidget *) const;
     bool drawIndicatorRadioButtonPrimitive(const QStyleOption *, QPainter *, const QWidget *) const;
@@ -286,8 +295,6 @@ private:
     bool drawIndicatorToolBarHandlePrimitive(const QStyleOption *, QPainter *, const QWidget *) const;
     bool drawIndicatorToolBarSeparatorPrimitive(const QStyleOption *, QPainter *, const QWidget *) const;
     bool drawIndicatorBranchPrimitive(const QStyleOption *, QPainter *, const QWidget *) const;
-    bool drawDockWidgetResizeHandlePrimitive(const QStyleOption *, QPainter *, const QWidget *) const;
-    bool drawPanelStatusBarPrimitive(const QStyleOption *, QPainter *, const QWidget *) const;
     bool drawWidgetPrimitive(const QStyleOption *, QPainter *, const QWidget *) const;
 
     //@}
@@ -324,7 +331,6 @@ private:
     bool drawToolBoxTabLabelControl(const QStyleOption *, QPainter *, const QWidget *) const;
     bool drawToolBoxTabShapeControl(const QStyleOption *, QPainter *, const QWidget *) const;
     bool drawDockWidgetTitleControl(const QStyleOption *, QPainter *, const QWidget *) const;
-    bool drawSplitterControl(const QStyleOption *, QPainter *, const QWidget *) const;
 
     //*@}
 
@@ -498,7 +504,6 @@ private:
     std::unique_ptr<Mnemonics> _mnemonics;
     std::unique_ptr<BlurHelper> _blurHelper;
     std::unique_ptr<WindowManager> _windowManager;
-    std::unique_ptr<FrameShadowFactory> _frameShadowFactory;
     std::unique_ptr<MdiWindowShadowFactory> _mdiWindowShadowFactory;
     std::unique_ptr<SplitterFactory> _splitterFactory;
     std::unique_ptr<ToolsAreaManager> _toolsAreaManager;

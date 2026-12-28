@@ -4,8 +4,8 @@ ColorAmount=0
 ColorEffect=0
 ContrastAmount=0.65
 ContrastEffect=1
-IntensityAmount=0.1
-IntensityEffect=2
+IntensityAmount=0
+IntensityEffect=0
 
 [ColorEffects:Inactive]
 ChangeSelectionColor=true
@@ -62,7 +62,7 @@ ForegroundVisited=94,64,157
 
 [Colors:Header][Inactive]
 BackgroundAlternate=242,240,229
-BackgroundNormal=255,252,240
+BackgroundNormal=242,240,229
 DecorationFocus=32,94,166
 DecorationHover=32,94,166
 ForegroundActive=28,108,102

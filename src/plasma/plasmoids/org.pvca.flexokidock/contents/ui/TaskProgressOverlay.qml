@@ -7,43 +7,35 @@
 import QtQuick
 import QtQuick.Templates as T
 
-import org.kde.ksvg as KSvg
-import org.kde.plasma.plasmoid
+import org.kde.kirigami as Kirigami
 
-import "code/TaskTools.js" as TaskTools
-
+// A thin bar with a track of its own, so it reads over any icon.
 T.ProgressBar {
     id: control
 
-    implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
-                            implicitContentWidth + leftPadding + rightPadding)
-    implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
-                             implicitContentHeight + topPadding + bottomPadding)
-
+    implicitHeight: 6
     hoverEnabled: false
-    padding: 0
+    padding: 1
 
     from: 0
     to: 100
     value: task.smartLauncherItem.progress
 
-    contentItem: Item {
-        LayoutMirroring.enabled: Application.layoutDirection === Qt.RightToLeft
-        LayoutMirroring.childrenInherit: false
-
-        clip: true
-
-        KSvg.FrameSvgItem {
-            id: progressFrame
-
-            anchors.left: parent.left
-            width: parent.width * control.position
-            height: parent.height
-
-            imagePath: "widgets/tasks"
-            prefix: TaskTools.taskPrefix("progress", Plasmoid.location).concat(TaskTools.taskPrefix("hover", Plasmoid.location))
-        }
+    background: Rectangle {
+        radius: height / 2
+        color: Kirigami.Theme.backgroundColor
     }
 
-    background: null
+    contentItem: Item {
+        LayoutMirroring.enabled: Application.layoutDirection === Qt.RightToLeft
+        LayoutMirroring.childrenInherit: true
+
+        Rectangle {
+            anchors.left: parent.left
+            width: Math.max(height, parent.width * control.position)
+            height: parent.height
+            radius: height / 2
+            color: Kirigami.Theme.highlightColor
+        }
+    }
 }

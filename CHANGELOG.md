@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- Fix what the 2026-12-27 design review found on the desktop; `tests/verificar-tela.sh` accuses each defect on the version before and checks both variants:
+  - Dock: the right click no longer gets lost after a menu closed with Esc; menus and settings follow the system's language (KDE's own translations, plus Portuguese for the texts only this dock has); the settings page fits its window; progress is a thin bar on the icon; the keyboard focus has a ring; the active app has a dash and the open ones a dot; every point between two icons belongs to one of them; icons that arrive several at once react to the pointer; an app's description wraps instead of being cut.
+  - The layout's dock gets out of the way of windows (`dodgewindows`), so a maximized window uses the whole screen.
+  - Windows: an inactive title bar now differs from the active one. Plasma ignores the inactive title color of a color scheme, so the decoration takes care of it.
+  - Light scheme: disabled fields and bars are no longer yellow.
+  - Popups and tooltips have the dock's 1 px edge. GTK 3 windows have the same edge as the others and clean corners below the header bar; maximized GTK windows are square.
+  - The Education and Utilities categories have their own icons.
+  - One icon family in the dock, the launcher and the file dialogs: System Settings, the plain folder, home, trash, network, remote and recent now have Flexoki icons, as lines below 32 px. Names that start like them (`folder-new`, `preferences-system-network`) keep the drawing they had.
+- Replace `scripts/capturar-desktop.sh`, which picked up the user's own theme, with `tests/verificar-tela.sh vitrine`.
+- Draw the application style like Darkly 0.6.3, still on Breeze's code: 9 px corners, soft shadows instead of outlines, solid accent on focus, pill tabs, menu rows and selections, no lines between panels. `tests/comparar-estilos.py` measures the difference; the deliberate exceptions, mostly text Darkly leaves unreadable, are in `src/breeze-modificado/README.md`.
+- Compute the dock's magnification once per frame instead of once per icon that moves, with the same motion. Sweeping a 16-icon dock takes 28 to 30% less of the shell's main thread; at rest nothing runs. `tests/verificar-tela.sh ampliacao` checks both.
+- Show the keyboard focus everywhere in the application style: the line under the current row of a list is now in the accent color (it was the background's), and read-only texts, dials and check boxes or radio buttons without text get a ring of at least 3:1. `tests/estados-do-estilo.py` checks it.
+- Draw the application style's shadows from a small cached picture, so buttons and fields take about as long as Breeze's.
 - Add `install.sh --sem-icones-de-apps`, which installs the symbolic icons but not the application tiles (Dolphin, Konsole and others) or the blue folders, so those names keep coming from the icon theme the user already uses.
 - Add the Flexoki-Rams login screen, an SDDM theme in plain QtQuick (clock, date, user, password; no blur or video), and `scripts/instalar-tela-de-login.sh` to switch Fedora from Plasma Login to SDDM with it, or back with `--remover`.
 - Add Flexoki-Rams symbolic icons (Paulo's Lucide set adapted to Flexoki) for apps and the tray, installed over the user's icon theme, and the WhiteSur cursor; both Global Themes select them.

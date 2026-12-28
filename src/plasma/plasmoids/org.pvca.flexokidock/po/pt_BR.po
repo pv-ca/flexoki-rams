@@ -1,0 +1,86 @@
+# Texts of the dock that KDE's task manager does not have; the others come translated from its catalog.
+msgid ""
+msgstr ""
+"Language: pt_BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgctxt "Invalid number of new messages, overlay, keep short"
+msgid "—"
+msgstr "—"
+
+msgctxt "Over 99 new messages, overlay, keep short"
+msgid "99+"
+msgstr "99+"
+
+msgctxt "@label:slider"
+msgid "Dock height:"
+msgstr "Altura da barra:"
+
+msgctxt "@label size in pixels"
+msgid "%1 px"
+msgstr "%1 px"
+
+msgctxt "@label:slider"
+msgid "Icon size:"
+msgstr "Tamanho dos ícones:"
+
+msgctxt "@label:slider"
+msgid "Magnification under the pointer:"
+msgstr "Ampliação sob o mouse:"
+
+msgctxt "@label magnification"
+msgid "Off"
+msgstr "Desligada"
+
+msgctxt "@label magnification"
+msgid "%1%"
+msgstr "%1%"
+
+msgctxt "@info"
+msgid "Changes take effect with Apply or OK. On small screens the size and the magnification shrink so that no icon is cut."
+msgstr "Os ajustes valem ao clicar em Aplicar ou OK. Em telas menores, tamanho e ampliação diminuem para nenhum ícone ficar cortado."
+
+msgctxt "@action:button"
+msgid "Restore Default Size"
+msgstr "Restaurar tamanho padrão"
+
+msgctxt "@label:listbox"
+msgid "Space between icons:"
+msgstr "Espaço entre os ícones:"
+
+msgctxt "@item:inlistbox space"
+msgid "Compact"
+msgstr "Compacto"
+
+msgctxt "@item:inlistbox space"
+msgid "Normal"
+msgstr "Normal"
+
+msgctxt "@item:inlistbox space"
+msgid "Wide"
+msgstr "Amplo"
+
+msgctxt "@option:check"
+msgid "Show window previews"
+msgstr "Mostrar prévias das janelas"
+
+msgctxt "@option:check"
+msgid "Highlight the window under its preview"
+msgstr "Destacar a janela ao passar pela prévia"
+
+msgctxt "@option:check"
+msgid "Show audio indicator"
+msgstr "Mostrar indicador de áudio"
+
+msgctxt "@option:check"
+msgid "Mute by clicking the indicator"
+msgstr "Silenciar ao clicar no indicador"
+
+msgctxt "@option:check"
+msgid "Show media controls in the previews"
+msgstr "Mostrar controles de mídia nas prévias"
+
+msgctxt "action:inmenu"
+msgid "&Shade"
+msgstr "&Recolher"

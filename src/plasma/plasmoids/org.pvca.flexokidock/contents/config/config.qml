@@ -10,12 +10,12 @@ import org.kde.plasma.configuration
 
 ConfigModel {
     ConfigCategory {
-         name: "Aparência"
+         name: i18ndc("plasma_applet_org.kde.plasma.taskmanager", "@title:group for configuration dialog page", "Appearance")
          icon: "preferences-desktop-color"
          source: "ConfigAppearance.qml"
     }
     ConfigCategory {
-         name: "Comportamento"
+         name: i18ndc("plasma_applet_org.kde.plasma.taskmanager", "@title:group for configuration dialog page", "Behavior")
          icon: "preferences-desktop"
          source: "ConfigBehavior.qml"
     }

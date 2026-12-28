@@ -16,6 +16,7 @@ var bottom = new Panel
 bottom.location = "bottom"
 bottom.floating = true
 bottom.lengthMode = "fit"
+bottom.hiding = "dodgewindows" // a maximized window gets the whole screen, not a gap the height of a magnified icon
 bottom.alignment = "center"
 bottom.height = 2 * Math.ceil(gridUnit * 2.5 / 2) // the dock sets its own thickness
 bottom.addWidget(hasDock ? "org.pvca.flexokidock" : "org.kde.plasma.icontasks")

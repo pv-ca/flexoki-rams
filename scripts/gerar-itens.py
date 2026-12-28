@@ -22,7 +22,7 @@ MARGIN = 5        # Breeze's content margin for viewitem; keeps the rows where t
 # Breeze's tab content margins (left, right, top, bottom), read from its tabbar.svgz: the calendar and other tab bars
 # use this element too, and they move if the margins change.
 TAB_MARGINS = {"north": (6, 6, 10, 10), "south": (6, 6, 10, 10), "east": (8, 4, 6, 6), "west": (4, 8, 6, 6)}
-PAD = 2           # transparent inset of the open-icon pill, so it does not touch the bar's edges
+PAD = 2           # transparent inset of the open-icon pill from the bar's edges; none sideways, where the clock's text has no room
 HOVER = 0.12      # opacity of the neutral (text color) hover fill
 OPEN = 0.30       # opacity of the open-icon pill (selection color)
 MID = 10          # stretchable middle of every tile row and column
@@ -38,20 +38,20 @@ def num(v):
     return f"{v:g}"
 
 
-def tiles(prefix, ox, cls, opacity, r, pad=0):
-    """Nine tiles of a rounded fill at (ox, 0): corners T x T with a quarter disc of radius r, T = r + pad."""
-    t = r + pad
+def tiles(prefix, ox, cls, opacity, r, px=0, py=0):
+    """Nine tiles of a rounded fill at (ox, 0): corners W x H with a quarter disc of radius r, W = r + px, H = r + py."""
+    tw, t = r + px, r + py
     fill = f'class="{cls}" fill="currentColor" opacity="{num(opacity)}"' if cls else None
     shape = {  # name: (x, y, w, h, path)
-        "topleft":     (0, 0, t, t, f"M{t},{pad} A{r},{r} 0 0 0 {pad},{t} L{t},{t} Z"),
-        "top":         (t, 0, MID, t, f"M0,{pad} H{MID} V{t} H0 Z"),
-        "topright":    (t + MID, 0, t, t, f"M0,{pad} A{r},{r} 0 0 1 {r},{t} L0,{t} Z"),
-        "left":        (0, t, t, MID, f"M{pad},0 H{t} V{MID} H{pad} Z"),
-        "center":      (t, t, MID, MID, f"M0,0 H{MID} V{MID} H0 Z"),
-        "right":       (t + MID, t, t, MID, f"M0,0 H{r} V{MID} H0 Z"),
-        "bottomleft":  (0, t + MID, t, t, f"M{pad},0 A{r},{r} 0 0 0 {t},{r} L{t},0 Z"),
-        "bottom":      (t, t + MID, MID, t, f"M0,0 H{MID} V{r} H0 Z"),
-        "bottomright": (t + MID, t + MID, t, t, f"M0,{r} A{r},{r} 0 0 0 {r},0 L0,0 Z"),
+        "topleft":     (0, 0, tw, t, f"M{tw},{py} A{r},{r} 0 0 0 {px},{t} L{tw},{t} Z"),
+        "top":         (tw, 0, MID, t, f"M0,{py} H{MID} V{t} H0 Z"),
+        "topright":    (tw + MID, 0, tw, t, f"M0,{py} A{r},{r} 0 0 1 {r},{t} L0,{t} Z"),
+        "left":        (0, t, tw, MID, f"M{px},0 H{tw} V{MID} H{px} Z"),
+        "center":      (tw, t, MID, MID, f"M0,0 H{MID} V{MID} H0 Z"),
+        "right":       (tw + MID, t, tw, MID, f"M0,0 H{r} V{MID} H0 Z"),
+        "bottomleft":  (0, t + MID, tw, t, f"M{px},0 A{r},{r} 0 0 0 {tw},{r} L{tw},0 Z"),
+        "bottom":      (tw, t + MID, MID, t, f"M0,0 H{MID} V{r} H0 Z"),
+        "bottomright": (tw + MID, t + MID, tw, t, f"M0,{r} A{r},{r} 0 0 0 {r},0 L0,0 Z"),
     }
     out = []
     for name, (x, y, w, h, d) in shape.items():
@@ -92,7 +92,7 @@ def tabbar():
     body = []
     for i, side in enumerate(["north", "south", "east", "west"]):
         name = f"{side}-active-tab"
-        body += tiles(name, i * (block + 8), "ColorScheme-ButtonFocus", OPEN, R, PAD)
+        body += tiles(name, i * (block + 8), "ColorScheme-ButtonFocus", OPEN, R, *((0, PAD) if side in ("north", "south") else (PAD, 0)))
         body += hints(f"{name}-", i * (block + 8), block + 8, *TAB_MARGINS[side])
     body.append(f'<rect id="hint-tile-center" x="0" y="{block + 20}" width="{MID}" height="{MID}" fill="none"/>')
     return svg(body, 4 * (block + 8), block + 40)

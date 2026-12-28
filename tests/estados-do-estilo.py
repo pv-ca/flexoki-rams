@@ -6,7 +6,8 @@
 Rows are widgets; columns are normal, hover, focus and disabled, for each style. Hover is simulated by moving Qt's own
 mouse to the widget (offscreen platform). The output is for eyes (phone review) and for numbers: the script prints
 how many pixels differ between FlexokiRams and Breeze per cell, and fails if a state draws exactly like the normal one
-(a state that looks the same is a state nobody designed), unless Breeze looks the same too.
+(a state that looks the same is a state nobody designed), unless Breeze looks the same too or it is in ON_PURPOSE.
+The widgets of FOCUS_ONLY have no other sign of the keyboard focus than a line or a ring, so it must also be easy to see.
 """
 import os
 import sys
@@ -20,12 +21,12 @@ assert (plugins / "styles/flexokirams6.so").is_file(), f"build it first: scripts
 os.environ["QT_PLUGIN_PATH"] = str(plugins)
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
-from PySide6.QtCore import QPoint, Qt  # noqa: E402
+from PySide6.QtCore import QItemSelectionModel, QPoint, Qt  # noqa: E402
 from PySide6.QtGui import QColor, QImage, QPainter, QPalette  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
-    QApplication, QCheckBox, QComboBox, QLineEdit, QProgressBar, QPushButton, QRadioButton, QScrollBar, QSlider,
-    QSpinBox, QTabBar, QToolButton, QWidget, QVBoxLayout)
+    QApplication, QCheckBox, QComboBox, QDial, QGroupBox, QLineEdit, QListWidget, QPlainTextEdit, QProgressBar, QPushButton,
+    QRadioButton, QScrollBar, QSlider, QSpinBox, QTabBar, QTextEdit, QToolButton, QWidget, QVBoxLayout)
 
 FLEXOKI = {  # base-950 / base-850 / base-200 / blue-400, and the light counterparts
     "dark": ("#100F0F", "#1C1B1A", "#CECDC3", "#4385BE"),
@@ -38,6 +39,7 @@ def palette():
     p = QPalette()
     for role, color in ((QPalette.Window, bg), (QPalette.Base, base), (QPalette.Button, base), (QPalette.Text, text),
                         (QPalette.WindowText, text), (QPalette.ButtonText, text), (QPalette.Highlight, accent),
+                        (QPalette.Accent, accent),  # KDE sets it too; without it Qt's own blue shows
                         (QPalette.HighlightedText, bg if variant == "dark" else QColor("#FFFCF0")),
                         (QPalette.AlternateBase, bg)):
         p.setColor(role, color)
@@ -86,20 +88,41 @@ def make(kind):
         w.setRange(0, 100)
         w.setPageStep(40)
         w.setFixedHeight(60)
+    elif kind == "check-bare":
+        w = QCheckBox()
+    elif kind == "radio-bare":
+        w = QRadioButton()
+    elif kind == "dial":
+        w = QDial()
+    elif kind == "group":
+        w = QGroupBox("Group")
+        w.setCheckable(True)
+    elif kind in ("read-only", "read-only-plain"):
+        w = QTextEdit("Text") if kind == "read-only" else QPlainTextEdit("Text")
+        w.setReadOnly(True)
+        w.setFixedHeight(60)
+    elif kind == "list":  # the current row is not the selected one, as after Ctrl+Down
+        w = QListWidget()
+        w.addItems(["One", "Two"])
+        w.setCurrentRow(1, QItemSelectionModel.NoUpdate)
+        w.setFixedHeight(60)
     w.setMinimumWidth(110)
     return w
 
 
 KINDS = ["button", "tool", "line", "check", "radio", "combo", "spin", "slider", "progress", "tabs", "hscroll", "vscroll"]
 STATES = ["normal", "hover", "focus", "disabled"]
+FOCUS_ONLY = ["check-bare", "radio-bare", "dial", "group", "read-only", "read-only-plain", "list"]
+# Fields do not change under the mouse, as in Darkly, whose drawing Paulo chose for this style on 2026-12-27.
+ON_PURPOSE = {"line/hover", "spin/hover"}
 
 
-def render(app, style_key):
+def render(app, style_key, kinds=KINDS, states=STATES):
     app.setStyle(style_key)
     app.setPalette(palette())
     cells = {}
-    for kind in KINDS:
-        for state in STATES:
+    for kind in kinds:
+        for state in states:
             host = QWidget()
             host.setAutoFillBackground(True)
             lay = QVBoxLayout(host)
@@ -124,9 +147,31 @@ def render(app, style_key):
                 QTest.mouseMove(host.windowHandle(), w.mapTo(host, QPoint(w.width() // 2, w.height() // 2)))
             app.processEvents()
             QTest.qWait(250)  # style animations
-            cells[(kind, state)] = host.grab().toImage().convertToFormat(QImage.Format_RGB32)
+            # Not the whole window: the holder changes too when it loses the focus.
+            cells[(kind, state)] = host.grab(w.geometry().adjusted(-4, -4, 4, 4)).toImage().convertToFormat(QImage.Format_RGB32)
             host.close()
     return cells
+
+
+def leaves_ring(kind, change):
+    """Whether a widget that stops needing the ring while it has the focus looks different from when it takes the focus again."""
+    host = QWidget()
+    lay = QVBoxLayout(host)
+    holder = QPushButton("")
+    w = make(kind)
+    lay.addWidget(holder)
+    lay.addWidget(w)
+    host.show()
+    host.activateWindow()
+    QTest.qWaitForWindowActive(host, 1000)
+    w.setFocus(Qt.TabFocusReason)
+    change(w)
+    QTest.qWait(250)
+    after = host.grab(w.geometry().adjusted(-4, -4, 4, 4)).toImage()
+    holder.setFocus()
+    w.setFocus(Qt.TabFocusReason)
+    QTest.qWait(250)
+    return diff_pixels(after, host.grab(w.geometry().adjusted(-4, -4, 4, 4)).toImage()) > 0
 
 
 def diff_pixels(a, b):
@@ -134,8 +179,31 @@ def diff_pixels(a, b):
     return sum(1 for y in range(h) for x in range(w) if a.pixel(x, y) != b.pixel(x, y))
 
 
+def luminance(pixel):
+    r, g, b = (v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in QColor(pixel).getRgbF()[:3])
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def strongest_change(a, b):
+    """The highest contrast between a pixel and the same pixel in the other picture."""
+    pairs = {(a.pixel(x, y), b.pixel(x, y)) for y in range(a.height()) for x in range(a.width())}
+    return max((max(p, q) + 0.05) / (min(p, q) + 0.05) for p, q in ((luminance(p), luminance(q)) for p, q in pairs))
+
+
 app = QApplication([])
+app.setCursorFlashTime(0)  # a blinking cursor would be a difference
 mine = render(app, "FlexokiRams")
+rings = [kind for kind, change in (
+    ("check-bare", lambda w: w.setText("Text")), ("radio-bare", lambda w: w.setText("Text")),
+    ("read-only", lambda w: w.setReadOnly(False)), ("read-only-plain", lambda w: w.setReadOnly(False)))
+    if leaves_ring(kind, change)]
+faint = []
+focus = render(app, "FlexokiRams", FOCUS_ONLY, ["normal", "focus"])
+for kind in FOCUS_ONLY:
+    contrast = strongest_change(focus[(kind, "normal")], focus[(kind, "focus")])
+    print(f"focus of {kind:16} {contrast:4.1f}:1")
+    if contrast < 3:  # WCAG 2.2, 2.4.13
+        faint.append(kind)
 base = render(app, "Breeze")
 
 cw = max(i.width() for i in list(mine.values()) + list(base.values())) + 6
@@ -164,7 +232,15 @@ for i, kind in enumerate(KINDS):
 p.end()
 sheet.save(str(out))
 print("sheet:", out)
-if failures:
-    print("states that draw exactly like normal:", ", ".join(failures))
+missing, stale = sorted(set(failures) - ON_PURPOSE), sorted(ON_PURPOSE - set(failures))
+if missing:
+    print("states that draw exactly like normal:", ", ".join(missing))
+if stale:
+    print("no longer true, take it out of ON_PURPOSE:", ", ".join(stale))
+if faint:
+    print("keyboard focus below 3:1:", ", ".join(faint))
+if rings:
+    print("focus ring left behind when the widget no longer needs it:", ", ".join(rings))
+if missing or stale or faint or rings:
     sys.exit(1)
-print("ok: every state differs from normal")
+print("ok: every state differs from normal, but", ", ".join(sorted(ON_PURPOSE)), "on purpose")

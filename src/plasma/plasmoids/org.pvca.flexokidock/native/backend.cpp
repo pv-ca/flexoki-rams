@@ -572,6 +572,7 @@ void Backend::setupShortcuts()
 {
     static std::once_flag once;
     std::call_once(once, [] {
+        const auto siblings = QCoreApplication::instance()->findChildren<KActionCollection *>(Qt::FindDirectChildrenOnly);
         auto *collection = new KActionCollection(QCoreApplication::instance());
 
         auto *activatePreviousTaskAction = collection->addAction(QStringLiteral("activate previous task manager entry"));
@@ -608,9 +609,19 @@ void Backend::setupShortcuts()
             const int entryNumber = i + 1;
             const auto key = static_cast<Qt::Key>(Qt::Key_0 + (entryNumber % 10));
 
-            QAction *action = collection->addAction(QStringLiteral("activate task manager entry %1").arg(QString::number(entryNumber)));
-            action->setText(i18n("Activate Task Manager Entry %1", entryNumber));
-            KGlobalAccel::setGlobalShortcut(action, entryNumber < 10 ? QKeySequence(Qt::META | key) : QKeySequence());
+            const QString name = QStringLiteral("activate task manager entry %1").arg(QString::number(entryNumber));
+
+            // KDE's own task manager, if a panel had it first, left actions with these names in this process, and
+            // KGlobalAccel calls the oldest one: listen to it, so that Meta+number works before the shell restarts.
+            QAction *action = nullptr;
+            for (auto *other : siblings) {
+                action = action ? action : other->action(name);
+            }
+            if (!action) {
+                action = collection->addAction(name);
+                action->setText(i18n("Activate Task Manager Entry %1", entryNumber));
+                KGlobalAccel::setGlobalShortcut(action, entryNumber < 10 ? QKeySequence(Qt::META | key) : QKeySequence());
+            }
             QObject::connect(action, &QAction::triggered, collection, [i](bool) {
                 dispatchActivateTaskAtIndex(i);
             });

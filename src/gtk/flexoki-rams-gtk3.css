@@ -1,0 +1,20 @@
+
+/* GTK 3 only: install.sh adds this after flexoki-rams.css in ~/.config/gtk-3.0. */
+
+/* GTK 3 paints the window's background only below the header bar, so its upper corners stay square. */
+window.csd:not(.maximized):not(.tiled):not(.fullscreen) {
+    border-radius: 0 0 12px 12px;
+}
+
+/* Breeze's 5 px corners would cover the line. shortcut: two header bars side by side in one window keep them, no app here does it. */
+window.csd:not(.maximized):not(.tiled):not(.fullscreen) .titlebar {
+    border-radius: 12px 12px 0 0;
+}
+
+/* The line around the window is the window decoration's (a fifth of the text color); the shadows are Breeze's, in Flexoki
+   black. GTK 3 draws the later ones on top, so the line comes last. */
+window.csd:not(.maximized):not(.tiled):not(.fullscreen) decoration {
+    border-radius: 12px;
+    box-shadow: 0 0 16px alpha(#100F0F, 0.5), 0 2px 8px alpha(#100F0F, 0.3),
+                0 0 0 1px mix(@theme_bg_color_breeze, @theme_fg_color_breeze, 0.2);
+}

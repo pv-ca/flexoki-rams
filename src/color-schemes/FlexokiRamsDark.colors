@@ -62,7 +62,7 @@ ForegroundVisited=196,185,224
 
 [Colors:Header][Inactive]
 BackgroundAlternate=28,27,26
-BackgroundNormal=16,15,15
+BackgroundNormal=28,27,26
 DecorationFocus=67,133,190
 DecorationHover=67,133,190
 ForegroundActive=58,169,159

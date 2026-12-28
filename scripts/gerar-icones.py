@@ -72,6 +72,9 @@ EXTRA = {
     "input-mouse": ("devices", "mouse"), "printer": ("devices", "printer"),
     "camera-photo": ("devices", "camera"),
 }
+# Categories the source draws like another one (Education as Office, Utilities as System), told apart here.
+OWN_CATEGORY = {"applications-education": "graduation-cap", "applications-utilities": "wrench",
+                "applications-accessories": "wrench"}
 # The wrapper of every source icon: 22 px cell, Lucide's 24 px drawing scaled to it, 1.5 px strokes.
 WRAPPER = ('<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22"><defs>'
            '<style id="current-color-scheme">.ColorScheme-Text{color:#CECDC3;} .ColorScheme-Highlight{color:#4385BE;}'
@@ -103,6 +106,14 @@ def add_extra(lucide_dir):
                 fh.write(svg)
         added += 1
     return added
+
+
+def redraw_categories(lucide_dir):
+    for name, lucide in OWN_CATEGORY.items():
+        svg = WRAPPER.replace("{body}", lucide_elements(os.path.join(lucide_dir, lucide + ".js")))
+        for suffix in ("", "-symbolic"):
+            with open(os.path.join(THEME, "categories/scalable", name + suffix + ".svg"), "w") as fh:
+                fh.write(svg)
 
 
 def add_symbolic_twins():
@@ -206,7 +217,11 @@ if __name__ == "__main__":
         print(f"{add_symbolic_twins()} symbolic twins added")
         sys.exit()
     count = write_theme(sys.argv[1])
-    extra = add_extra(sys.argv[sys.argv.index("--lucide") + 1]) if "--lucide" in sys.argv else 0
+    extra = 0
+    if "--lucide" in sys.argv:
+        lucide_dir = sys.argv[sys.argv.index("--lucide") + 1]
+        extra = add_extra(lucide_dir)
+        redraw_categories(lucide_dir)
     twins = add_symbolic_twins()
     subprocess.run([sys.executable, os.path.join(REPO, "scripts/gerar-icones-de-app.py")], check=True)  # write_theme wiped the tiles
     print(f"icon theme: {count} icons + {extra} extra + {twins} symbolic twins; Plasma Style: {write_style_icons()} elements")

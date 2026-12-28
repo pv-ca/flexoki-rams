@@ -49,8 +49,7 @@
 @define-color scrollbar_outline_color transparent;
 
 /* Shape: 6 px controls, 12 px windows and popups, as the Qt style and the window decoration. */
-window.csd,
-window.csd decoration {
+window.csd:not(.maximized):not(.tiled):not(.fullscreen) {
     border-radius: 12px;
 }
 

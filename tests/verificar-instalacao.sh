@@ -41,6 +41,14 @@ kr() { kreadconfig6 --file "$1" --group "$2" --key "$3"; }
 kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle Breeze
 kwriteconfig6 --file kdeglobals --group General --key ColorScheme BreezeDark
 kwriteconfig6 --file kdeglobals --group Icons --key Theme Papirus
+# A stand-in for it, with one folder of its own and one that only the theme it inherits has.
+for theme in Papirus Papirus-Mae; do
+    mkdir -p "$XDG_DATA_HOME/icons/$theme/48x48/places"
+    printf '[Icon Theme]\nName=%s\nInherits=Papirus-Mae,hicolor\nDirectories=48x48/places,\n\n[48x48/places]\nSize=48\nType=Fixed\n' $theme \
+        > "$XDG_DATA_HOME/icons/$theme/index.theme"
+done
+cp /usr/share/icons/breeze/places/32/folder-git.svg "$XDG_DATA_HOME/icons/Papirus/48x48/places/"
+cp /usr/share/icons/breeze/places/32/folder-git.svg "$XDG_DATA_HOME/icons/Papirus-Mae/48x48/places/folder-so-da-mae.svg"
 kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library org.kde.breeze
 kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme Breeze
 kwriteconfig6 --file kcminputrc --group Mouse --key cursorTheme breeze_cursors
@@ -84,7 +92,7 @@ grep -q '^Inherits=Papirus,breeze,hicolor' "$d/icons/flexoki-rams/index.theme" &
 [ -d "$d/icons/flexoki-rams/apps" ] && ok "a plain install has the app tiles" || bad "a plain install lost the app tiles"
 "$repo/install.sh" --sem-icones-de-apps >> "$log" 2>&1 || bad "install.sh --sem-icones-de-apps failed"
 i=$d/icons/flexoki-rams
-{ [ ! -e "$i/apps" ] && [ ! -e "$i/apps-symbolic" ] && [ ! -e "$i/places-color" ] && ! grep -q 'apps\|places-color' "$i/index.theme" \
+{ [ ! -e "$i/apps" ] && [ ! -e "$i/apps-symbolic" ] && [ ! -e "$i/places-color" ] && [ ! -e "$i/places-small" ] && ! grep -q 'apps\|places-color\|places-small\|neighbours' "$i/index.theme" \
     && [ -d "$i/actions" ] && grep -q '^Inherits=Papirus,breeze,hicolor' "$i/index.theme"; } \
     && ok "--sem-icones-de-apps drops the app tiles and the blue folders, keeps the symbols and the user's theme" || bad "--sem-icones-de-apps left app tiles or blue folders, or lost the symbols"
 grep -qx 'Directories=actions/scalable,categories/scalable,devices/scalable,places/scalable,status/scalable' "$i/index.theme" \
@@ -117,6 +125,16 @@ rm -rf "$backup"
 backup=$(cat "$d/flexoki-rams/backup-original")
 [ -d "$backup" ] && ok "backup pointer moved to a folder that exists" || bad "backup-original points to a folder that is gone"
 [ "$(find "$HOME" -maxdepth 1 -name "tema-backup-*" | wc -l)" = 1 ] && ok "a run that changes nothing reuses the last backup instead of adding one" || bad "an identical run added another backup folder"
+# Ours must not answer for the names that start like them. Asked of KIconLoader itself, name by name, after a run that
+# found our own theme active.
+kwriteconfig6 --file kdeglobals --group Icons --key Theme flexoki-rams
+"$repo/install.sh" >> "$log" 2>&1 || bad "install.sh failed with our icon theme active"
+own=$(for f in "$i"/{apps,places-color}/scalable/*.svg; do basename "$f" .svg; done | paste -sd '|')
+names=$({ find /usr/share/icons/breeze -name '*.svg' -printf '%f\n'; echo folder-so-da-mae.svg; } | sed 's/\.svg$//' | sort -u | grep -E "^($own)-")
+# shellcheck disable=SC2016 # $1 belongs to the inner shell
+hidden=$(QT_QPA_PLATFORM=offscreen xargs -P4 -I{} sh -c 'p=$(kiconfinder6 "$1" 2> /dev/null); n=${p##*/}; [ "${n%.*}" = "$1" ] || echo "$1: $p"' _ {} <<< "$names")
+{ [ "$(wc -l <<< "$names")" -gt 200 ] && [ -z "$hidden" ]; } && ok "$(wc -l <<< "$names") names that start like ours keep their own drawings" || bad "names that start like ours lost their drawings: ${hidden:0:300}"
+[[ "$(QT_QPA_PLATFORM=offscreen kiconfinder6 folder-git 2> /dev/null)" = */neighbours/Papirus/* ]] && ok "the user's theme comes before Breeze" || bad "folder-git does not come from the user's theme"
 # A dotfiles tool (stow, chezmoi) keeps gtk.css as a symlink: uninstall must not replace the link with a file.
 mkdir "$tmp/dotfiles"
 mv "$XDG_CONFIG_HOME/gtk-3.0/gtk.css" "$tmp/dotfiles/gtk3.css"

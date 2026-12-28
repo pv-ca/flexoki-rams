@@ -156,15 +156,20 @@ void Decoration::setOpacity(qreal value)
 //________________________________________________________________
 QColor Decoration::titleBarColor() const
 {
+    const QColor active = window()->color(ColorGroup::Active, ColorRole::TitleBar);
+    QColor inactive = window()->color(ColorGroup::Inactive, ColorRole::TitleBar);
     if (hideTitleBar()) {
-        return window()->color(ColorGroup::Inactive, ColorRole::TitleBar);
-    } else if (m_animation->state() == QAbstractAnimation::Running) {
-        return KColorUtils::mix(window()->color(ColorGroup::Inactive, ColorRole::TitleBar),
-                                window()->color(ColorGroup::Active, ColorRole::TitleBar),
-                                m_opacity);
-    } else {
-        return window()->color(window()->isActive() ? ColorGroup::Active : ColorGroup::Inactive, ColorRole::TitleBar);
+        return inactive;
     }
+    // Plasma gives inactive title bars the window color, whatever the color scheme says. Where that is the active title
+    // bar's color too, as in Flexoki, the windows would look the same.
+    if (inactive == active) {
+        inactive = window()->palette().color(QPalette::AlternateBase);
+    }
+    if (m_animation->state() == QAbstractAnimation::Running) {
+        return KColorUtils::mix(inactive, active, m_opacity);
+    }
+    return window()->isActive() ? active : inactive;
 }
 
 //________________________________________________________________

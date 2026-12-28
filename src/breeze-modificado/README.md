@@ -22,10 +22,18 @@ app and translations are dropped.
 
 1. Window corners 12 px (`kdecoration/breeze.h`, `Frame_FrameRadius` 2.5 → 6 small-spacing units), matching panels and popups (DESIGN.md, Q11).
 2. Close, minimize and maximize are thin monochrome glyphs (cross, rounded square, dash) at Darkly Rounded's size and weight; hover lays a soft circle under them, Flexoki red for close; inactive windows dim them (`kdecoration/breezebutton.cpp`, `isTrafficLight`). The title is left-aligned by default (`breezesettingsdata.kcfg`).
-3. Controls 6 px (`kstyle/breezemetrics.h`, `Frame_FrameRadius` 5 → 6).
+3. The application style draws like Darkly 0.6.3 (GPL-2.0-or-later, like Breeze), since 2026-12-27. The code is still Breeze's: Darkly's shapes, shadows, sizes and colors were moved into Breeze's own functions, mostly `kstyle/breezehelper.cpp`, `kstyle/breezestyle.cpp` and `kstyle/breezemetrics.h`. Radius 9 px, soft shadows instead of outlines, solid accent for what has the focus, pills for tabs, selections and menu rows, no lines between panels. `tests/comparar-estilos.py <prefix> <out-dir> [dark|light]` draws 136 widget states with both styles and measures the difference.
 4. Dolphin's breadcrumb bar (`KUrlNavigator`) has no box, as in Darkly: `drawPanelLineEditPrimitive` and an early return in `drawFrameLineEditPrimitive` (`kstyle/breezestyle.cpp`). Its edit mode keeps the field.
 
-5. Scroll bars as in Darkly: a 4 px flat pill (`ScrollBar_SliderWidth` 8 → 4 in `kstyle/breezemetrics.h`; `Helper::renderScrollBarHandle` in `kstyle/breezehelper.cpp` fills it with the handle color, no outline) and no 1 px separator beside the bar (`drawScrollBarComplexControl` in `kstyle/breezestyle.cpp`). Handle colors come from `Helper::scrollBarHandleColor`: text color at 35% at rest, accent at 70% when the view has focus (the 0.7 factor now applies whatever the animation setting); they measure the same as Darkly's on the same palette.
+5. Scroll bars as in Darkly: a flat pill, 4 px wide at rest and 8 px under the mouse, with no outline and no 1 px separator beside the bar (`Helper::renderScrollBarHandle`, `drawScrollBarComplexControl`). Handle colors come from `Helper::scrollBarHandleColor`: text color at 35% at rest, accent at 70% when the view has focus (the 0.7 factor now applies whatever the animation setting); they measure the same as Darkly's on the same palette.
+
+Where the style leaves Darkly on purpose:
+
+- Darkly loses the text of some buttons: a focused or pressed flat button, a focused flat tool button or combo box, the dots of a half-checked box, a tool button that borrows another widget's focus. It also leaves the menu half of a checked button unpainted. Here the text always has the color made for what is behind it (`BreezePrivate::hasVisualFocus`, `BreezePrivate::isToolButtonHighlighted`).
+- Shortcuts in menus are easier to read (70% instead of 39%), and the tab strip of the light variant is neutral instead of yellow.
+- Dials, checkable group boxes, read-only texts and check boxes or radio buttons without text get a ring with the keyboard focus, at 3:1 or more against the window (`BreezePrivate::isBareIndicator`, `BreezePrivate::isReadOnlyText`, `drawFocusFrame`); Darkly shows nothing there.
+- Kept from Breeze: the mark on changed settings, the arrow on tool buttons that open a menu, mirrored details in right-to-left languages. Tooltips have a light edge in the dark variant.
+- Not brought over: translucent bars and menus, the press ripple, and Darkly's extras for Dolphin (floating status bar) and Konsole.
 
 Plugin key: `StylePlugin::create` (`kstyle/breezestyleplugin.cpp`) answers to `flexokirams`. It answered to `breeze` until 2026-11-14, so Qt got nothing for the style and every app fell back to Breeze; `tests/verificar-estilo.py <prefix>` now guards it.
 

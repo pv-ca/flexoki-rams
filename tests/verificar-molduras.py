@@ -37,6 +37,10 @@ for f in files:
         print(f"{rel}: no Breeze counterpart")
         fail = 1
         continue
+    # Plasma sizes a tile by its drawing, and a stroke makes that larger than the tile: seams in corners, gaps in edges.
+    if rel.parts[0] != "icons" and "stroke=" in gzip.decompress(f.read_bytes()).decode():
+        print(f"{rel}: a tile is stroked, draw the line as a filled shape")
+        fail = 1
     missing = ids(ref) - ids(f)
     if missing:
         print(f"{rel}: missing {' '.join(sorted(missing))}")

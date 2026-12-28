@@ -60,14 +60,6 @@ PlasmaCore.ToolTipArea {
     readonly property int pid: model.AppPid
     readonly property string appName: model.AppName
     readonly property string appId: model.AppId.replace(/\.desktop/, '')
-    // The icon theme cannot ship a System Settings tile under its own name (it would answer about 28 Breeze
-    // preferences-system-* names), so the dock swaps in a uniquely named tile for that app only. If the theme is not the
-    // active icon theme the tile is missing and Kirigami.Icon falls back to the original name.
-    readonly property var dockTiles: ({
-        "systemsettings": "preferences-system",
-        "org.kde.systemsettings": "preferences-system"
-    })
-    readonly property string dockTileOriginal: dockTiles[appId] ?? ""
     readonly property bool isIcon: tasksRoot.iconsOnly || model.IsLauncher
     property bool toolTipOpen: false
     property bool inPopup: false
@@ -105,6 +97,14 @@ PlasmaCore.ToolTipArea {
     // Disable clipping so zoom and reflection can extend outside bounds
     clip: false
 
+    // Clicks and hover reach the whole room the icon has on screen, magnified too, so no point between two icons is dead.
+    containmentMask: QtObject {
+        function contains(point: point): bool {
+            const reach = task.inPopup ? task.width / 2 : tasksRoot.cellWidth * task.zoomFactor / 2 + 1; // rounding would leave the border to neither
+            return Math.abs(point.x - task.width / 2) <= reach && point.y >= 0 && point.y <= task.height;
+        }
+    }
+
     property bool isHovered: false
 
     property Item dockRef: null
@@ -120,31 +120,19 @@ PlasmaCore.ToolTipArea {
     property real _dragStartSceneX: 0
     property real _dragStartTaskX: 0
 
-    // Zoom expansion translate — read from the shared precomputed array.
-    // Derived from animated zoomFactor values so it stays in sync with
-    // iconBox.scale without needing its own Behavior animation.
-    // Suppressed during drag so the dragged task follows the cursor cleanly.
-    readonly property real _zoomTranslateX: (!taskDragHandler.active && dockRef) ? (dockRef.zoomTranslates[index] ?? 0) : 0
-
     transform: Translate {
         x: taskDragHandler.active
             ? taskDragHandler.centroid.scenePosition.x - task._dragStartSceneX + task._dragStartTaskX - task.x
-            : task._zoomTranslateX
+            : task.zoomShift
     }
 
-    // macOS-style zoom effect using Gaussian curve.
-    // Drives iconBox.scale (visual only) — task width stays constant.
-    // Position expansion is handled by dockContainer.zoomTranslates (GPU transforms).
-    property real zoomFactor: !inPopup && dockRef && !taskDragActive
-        ? (dockRef.zoomTargets[index] ?? 1) : 1
+    // macOS-style zoom effect using a Gaussian curve. Visual only: zoomFactor scales iconBox, zoomShift makes room for the
+    // neighbors, and the task's width stays constant. dockContainer.stepZoom() in main.qml sets both, once per frame;
+    // a task in a group popup keeps these values.
+    property real zoomFactor: 1
+    property real zoomShift: 0
+    readonly property var zoomMotion: ({ from: 1, to: 1, since: 0 })
 
-    // Smooth transition when mouse leaves the dock
-    Behavior on zoomFactor {
-        NumberAnimation {
-            duration: Math.min(200, Kirigami.Units.longDuration)
-            easing.type: Easing.OutCubic
-        }
-    }
     Accessible.name: model.display
     Accessible.description: {
         if (!model.display) {
@@ -152,12 +140,12 @@ PlasmaCore.ToolTipArea {
         }
 
         if (model.IsLauncher) {
-            return i18nc("@info:usagetip %1 application name", "Launch %1", model.display)
+            return i18ndc("plasma_applet_org.kde.plasma.taskmanager", "@info:usagetip %1 application name", "Launch %1", model.display)
         }
 
         let smartLauncherDescription = "";
         if (iconBox.active) {
-            smartLauncherDescription += i18ncp("@info:tooltip", "There is %1 new message.", "There are %1 new messages.", task.smartLauncherItem.count);
+            smartLauncherDescription += i18ndcp("plasma_applet_org.kde.plasma.taskmanager", "@info:tooltip", "There is %1 new message.", "There are %1 new messages.", task.smartLauncherItem.count);
         }
 
         if (model.IsGroupParent) {
@@ -165,20 +153,20 @@ PlasmaCore.ToolTipArea {
             case 0:
                 break; // Use the default description
             case 1: {
-                return `${i18nc("@info:usagetip %1 task name", "Show Task tooltip for %1", model.display)}; ${smartLauncherDescription}`;
+                return `${i18ndc("plasma_applet_org.kde.plasma.taskmanager", "@info:usagetip %1 task name", "Show Task tooltip for %1", model.display)}; ${smartLauncherDescription}`;
             }
             case 2: {
                 if (effectWatcher.registered) {
-                    return `${i18nc("@info:usagetip %1 task name", "Show windows side by side for %1", model.display)}; ${smartLauncherDescription}`;
+                    return `${i18ndc("plasma_applet_org.kde.plasma.taskmanager", "@info:usagetip %1 task name", "Show windows side by side for %1", model.display)}; ${smartLauncherDescription}`;
                 }
                 // fallthrough
             }
             default:
-                return `${i18nc("@info:usagetip %1 task name", "Open textual list of windows for %1", model.display)}; ${smartLauncherDescription}`;
+                return `${i18ndc("plasma_applet_org.kde.plasma.taskmanager", "@info:usagetip %1 task name", "Open textual list of windows for %1", model.display)}; ${smartLauncherDescription}`;
             }
         }
 
-        return `${i18nc("@info:usagetip %1 task name", "Activate %1", model.display)}; ${smartLauncherDescription}`;
+        return `${i18ndc("plasma_applet_org.kde.plasma.taskmanager", "@info:usagetip %1 task name", "Activate %1", model.display)}; ${smartLauncherDescription}`;
     }
     Accessible.role: Accessible.Button
     Accessible.onPressAction: leftTapHandler.leftClick()
@@ -456,8 +444,9 @@ PlasmaCore.ToolTipArea {
     TapHandler {
         acceptedButtons: Qt.RightButton
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad | PointerDevice.Stylus
-        gesturePolicy: TapHandler.WithinBounds // Release grab when menu appears
-        onPressedChanged: if (pressed) contextMenuTimer.start()
+        gesturePolicy: TapHandler.WithinBounds // keeps the press from the panel, which would open its own menu
+        // On release: a menu opened on press takes the release with it, and the next right click does nothing.
+        onTapped: contextMenuTimer.start()
     }
 
     Timer {
@@ -542,29 +531,40 @@ PlasmaCore.ToolTipArea {
         Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
     }
 
-    // Running-app dot, centered under the icon in the 14 px below it: the accent for the active window, the text color
-    // for the others, dimmer when minimized. Pinned launchers with no window show nothing.
-    Rectangle {
+    // Running-app mark, centered in the 14 px below the icon: a dash in the accent for the active window, a dot in the
+    // text color for the others, dimmer when minimized, and one more dot for a group. A pinned launcher shows nothing.
+    Row {
         objectName: "pvcaRunningDot"
         visible: (task.model.IsWindow || task.model.IsGroupParent) && !task.inPopup
-        width: 4
-        height: 4
-        radius: 2
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 4
-        color: task.model.IsActive ? Kirigami.Theme.highlightColor
-            : Qt.alpha(Kirigami.Theme.textColor, task.model.IsMinimized ? 0.3 : 0.6)
+        spacing: 3
+
+        Rectangle {
+            width: task.model.IsActive ? 14 : 4
+            height: 4
+            radius: 2
+            color: task.model.IsActive ? Kirigami.Theme.highlightColor
+                : Qt.alpha(Kirigami.Theme.textColor, task.model.IsMinimized ? 0.3 : 0.6)
+            Behavior on width { NumberAnimation { duration: Kirigami.Units.shortDuration } }
+        }
+        Rectangle {
+            visible: task.model.IsGroupParent
+            width: 4
+            height: 4
+            radius: 2
+            color: Qt.alpha(Kirigami.Theme.textColor, 0.6)
+        }
     }
 
-    Loader {
-        id: taskProgressOverlayLoader
-
+    Rectangle { // keyboard focus; the pointer has the magnification
         anchors.fill: frame
-        asynchronous: true
-        active: task.smartLauncherItem && task.smartLauncherItem.progressVisible
-
-        source: "TaskProgressOverlay.qml"
+        visible: task.activeFocus && !task.containsMouse // hovering takes the focus too
+        radius: 12
+        color: "transparent"
+        border.width: 2
+        border.color: Kirigami.Theme.highlightColor
     }
 
     Loader {
@@ -595,11 +595,22 @@ PlasmaCore.ToolTipArea {
 
             smooth: true
             antialiasing: true
-            source: task.dockTileOriginal !== "" ? "flexoki-rams-" + task.dockTileOriginal : model.decoration
-            fallback: task.dockTileOriginal !== "" ? task.dockTileOriginal : "application-default-icon"
+            source: model.decoration
+            fallback: "application-default-icon"
 
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
+        }
+
+        Loader { // over the icon's lower edge, and magnified with it
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.margins: 4
+            anchors.bottomMargin: 2 // over the tile's edge, with no sliver of icon below
+            asynchronous: true
+            active: task.smartLauncherItem && task.smartLauncherItem.progressVisible
+            source: "TaskProgressOverlay.qml"
         }
 
         Loader {
@@ -684,9 +695,6 @@ PlasmaCore.ToolTipArea {
 
     Component.onCompleted: {
         if (!inPopup && model.IsWindow) {
-            const component = Qt.createComponent("GroupExpanderOverlay.qml");
-            component.createObject(task);
-            component.destroy();
             updateAudioStreams({delay: false});
         }
 
