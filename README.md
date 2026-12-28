@@ -7,7 +7,7 @@
 
 <p align="center">
   <img alt="Plasma 6.8" src="https://img.shields.io/badge/Plasma-6.8-4385BE?style=flat-square&labelColor=1C1B1A">
-  <img alt="Tested on Fedora 44 and 45" src="https://img.shields.io/badge/tested_on-Fedora_44_%7C_45-4385BE?style=flat-square&labelColor=1C1B1A">
+  <img alt="Tested on Fedora 45" src="https://img.shields.io/badge/tested_on-Fedora_45-4385BE?style=flat-square&labelColor=1C1B1A">
   <img alt="License: LGPL-2.1-or-later" src="https://img.shields.io/badge/license-LGPL--2.1--or--later-879A39?style=flat-square&labelColor=1C1B1A">
   <img alt="Status: early" src="https://img.shields.io/badge/status-early-D0A215?style=flat-square&labelColor=1C1B1A">
 </p>
@@ -68,7 +68,14 @@ Most dark themes are a grey with a bright accent. [Flexoki](https://github.com/k
 
 ## Install
 
-**Requirements.** KDE Plasma 6 (developed on 6.8.2). Checked only on Fedora 44 and 45, mostly in headless Wayland sessions; its parts are also in daily use on one desktop, the author's. The decoration and style are compiled from source, so you need the Breeze build dependencies once:
+**Supported versions.** KDE Plasma 6.8 on Wayland, checked mostly in headless sessions; parts of the theme are also in daily use on one desktop, the author's.
+
+| Fedora | Plasma | Qt | KDE Frameworks | Checked |
+|---|---|---|---|---|
+| 45 | 6.8.4 | 6.12.1 | 6.33 | release 0.1.0 (2026-12-28) |
+| 44 | 6.8.2 | | | during development, not again for 0.1.0 |
+
+**Requirements.** The decoration and style are compiled from source, so you need the Breeze build dependencies once:
 
 ```bash
 sudo dnf builddep plasma-breeze
@@ -91,6 +98,8 @@ plasma-apply-lookandfeel -a org.pvca.flexoki-rams-dark.desktop    # or ...-light
 ```
 
 `install.sh` also points Quick Settings' dark-mode switch at the two variants.
+
+The first time you apply the light variant, the minimize, maximize and close buttons of GTK apps may be white on white until you log out and back in (or apply the theme again): on that first apply KDE draws those pictures in the wrong color.
 
 **Applying a Global Theme sets:** the color scheme, the Plasma Style, the `FlexokiRams` application style, the `FlexokiRams` window decoration, the `flexoki-rams` or `flexoki-rams-dark` icon theme (which inherits the one you use now) and the WhiteSur cursor. It does not change fonts, and it does not touch your panels unless you ask to reset the layout (`plasma-apply-lookandfeel --resetLayout`).
 
@@ -132,7 +141,13 @@ Every text color of every KDE color group is at least 4.5 : 1 (secondary text 3 
 
 ## GTK
 
-GTK apps get one CSS file, [`src/gtk/flexoki-rams.css`](src/gtk/flexoki-rams.css), imported from `~/.config/gtk-3.0/gtk.css` and `gtk-4.0/gtk.css` after the `colors.css` that KDE writes for the active scheme. It maps libadwaita's named colors to those, so GTK 4 apps follow Dark, Light and the switch between them. GTK 3's built-in Adwaita ignores named colors; GTK 3 follows through the Breeze GTK theme that KDE selects. If a KDE color change ever rewrites `gtk.css`, a login notification tells you to run `install.sh` again. Not covered: apps with their own CSS, and Flatpak apps (they do not read `~/.config` without access).
+GTK apps get one CSS file, [`src/gtk/flexoki-rams.css`](src/gtk/flexoki-rams.css), imported from `~/.config/gtk-3.0/gtk.css` and `gtk-4.0/gtk.css` after the `colors.css` that KDE writes for the active scheme. It maps libadwaita's named colors to those, so GTK 4 apps follow Dark, Light and the switch between them. GTK 3's built-in Adwaita ignores named colors; GTK 3 follows through the Breeze GTK theme that KDE selects. If a KDE color change ever rewrites `gtk.css`, a login notification tells you to run `install.sh` again. Not covered: apps that paint with their own colors (Inkscape, GIMP), and Flatpak apps, which do not see the GTK files unless you allow it:
+
+```bash
+flatpak override --user --filesystem=xdg-config/gtk-3.0:ro --filesystem=xdg-config/gtk-4.0:ro
+```
+
+That lets every Flatpak app read your two GTK settings folders, not only the style: GTK also keeps the bookmarks of its file dialog there (folder names and server addresses). `flatpak override --user --reset` undoes it, along with any other global override you have added.
 
 ## How it is checked
 
@@ -187,7 +202,7 @@ The decoration and style are compiled against Plasma, Qt and KDecoration. When o
 
 ## Roadmap
 
-Still to come before a first tagged release: checking the light GTK variant.
+After 0.1.0: an edition that installs without compiling, and a KDE Store listing.
 
 ## Contributing
 
