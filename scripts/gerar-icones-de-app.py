@@ -3,9 +3,9 @@
 
 Application tiles: a rounded square on a 64 px grid, a vertical gradient from the Flexoki 400 to the 600
 tone of one hue, and one Lucide glyph in paper white. Folders: a flat Flexoki blue folder with the glyph of
-its kind. Brand apps (Firefox and the like) keep their own icons.
+its kind from 32 px up, the glyph alone as a line icon below that (sidebars). Brand apps (Firefox and the like) keep their own icons.
 
-Writes into src/icons/flexoki-rams/: apps/scalable/, places-color/scalable/ and the matching sections of
+Writes into src/icons/flexoki-rams/: apps/scalable/, places-color/scalable/, places-small/scalable/ and the matching sections of
 index.theme (kept idempotent). scripts/gerar-icones.py calls this after it rebuilds the theme, because it
 removes the folder first. Glyphs come from the committed symbolic icons, plus a few Lucide (ISC) paths below
 that the set lacks; the Lucide ones were typed from the upstream icons and checked on a contact sheet only.
@@ -41,42 +41,46 @@ LUCIDE = {
     "calculator": ('<rect width="16" height="20" x="4" y="2" rx="2"/><path d="M8 6h8"/><path d="M16 14v4"/><path d="M16 10h.01"/>'
                    '<path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/>'
                    '<path d="M8 18h.01"/>'),
+    "network": '<rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/>',
+    "globe": '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+    "clock": '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
     "code": '<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>',
 }
 # Glyphs reused from the committed symbolic icons: name -> icon name (looked up in every context folder).
 FROM_SET = {
     "cog": "configure", "music": "applications-multimedia", "camera": "camera-photo", "book": "applications-office",
     "film": "video-mp4", "home": "user-home", "monitor": "computer", "folder": "folder",
+    "trash": "user-trash",
 }
 # App tiles: icon names (what the .desktop files ask for) -> (hue, glyph). KIconLoader shortens a missing name to its
-# prefix inside one theme, so a tile named N also answers N-anything that Breeze has and we lack. That is why there is no
-# preferences-system tile (about 28 Breeze KCM icons start with it) and no kontact one (kontact-import-wizard), and why
-# the -symbolic names of the tiles below get a line twin (SYMBOLIC_TWINS).
+# prefix inside one theme, so a tile named N also answers N-anything that Breeze has and we lack. install.sh links those
+# neighbours beside ours (keep_neighbours); the -symbolic names of the tiles below get a line twin (SYMBOLIC_TWINS).
 APPS = {
     "org.kde.dolphin": ("blue", "folder"), "org.kde.kate": ("green", "code"), "gwenview": ("magenta", "camera"),
     "okular": ("yellow", "book"), "utilities-system-monitor": ("cyan", "activity"),
     "accessories-calculator": ("orange", "calculator"),
-    # Not named preferences-system (see above): the dock swaps this one in for System Settings (Task.qml, dockTiles).
-    "flexoki-rams-preferences-system": ("gray", "cog"),
+    "preferences-system": ("gray", "cog"),
     "plasmadiscover": ("cyan", "shopping-bag"), "system-file-manager": ("blue", "folder"),
     "utilities-terminal": ("ink", "terminal"), "konsole": ("ink", "terminal"),
     "kwrite": ("orange", "file-text"), "kate": ("green", "code"),
     "org.kde.spectacle": ("red", "camera"), "spectacle": ("red", "camera"),
 }
-# Folders: icon name -> glyph on the front. Not `folder` or `user-home`: KIconLoader shortens an unknown name such as
-# folder-network or folder-recent to `folder` inside the same theme, so a plain `folder` here would replace the sidebar's
-# Network and Recent icons (seen on 2026-11-14). `inode-directory` below covers ordinary directories.
+# Folders: icon name -> glyph on the front.
 FOLDERS = {
     "folder-documents": "book", "folder-download": "download", "folder-music": "music",
     "folder-pictures": "camera", "folder-videos": "film", "user-desktop": "monitor",
+    "folder": None, "user-home": "home", "user-trash": "trash", "user-trash-full": "trash", "folder-network": "network",
+    "network-workgroup": "network", "folder-remote": "globe", "folder-recent": "clock", "folder-open-recent": "clock",
+    "inode-directory": None,  # what Dolphin asks for; Breeze's alias would win without it
 }
-
 
 # Line twins for the -symbolic names Breeze has, so they never fall to a tile or a colored folder: name -> glyph.
 SYMBOLIC_TWINS = {
     "utilities-terminal-symbolic": "terminal", "kate-symbolic": "code", "system-file-manager-symbolic": "folder",
     "folder-documents-symbolic": "folder", "folder-download-symbolic": "folder", "folder-music-symbolic": "folder",
     "folder-pictures-symbolic": "folder", "folder-videos-symbolic": "folder", "inode-directory-symbolic": "folder",
+    "folder-network-symbolic": "network", "network-workgroup-symbolic": "network", "folder-remote-symbolic": "globe",
+    "folder-recent-symbolic": "clock", "folder-open-recent-symbolic": "clock",
 }
 
 
@@ -136,13 +140,14 @@ def symbolic_twin(name):
 def patch_index():
     path = os.path.join(THEME, "index.theme")
     text = open(path).read()
-    dirs = ["apps/scalable", "places-color/scalable", "apps-symbolic/scalable"]
+    dirs = ["apps/scalable", "places-color/scalable", "places-small/scalable", "apps-symbolic/scalable"]
     for d in dirs:  # drop an earlier copy first, so a changed size takes effect
         text = re.sub(rf"\n\[{re.escape(d)}\]\n(?:[^\[\n].*\n?)*", "\n", text)
         text = re.sub(rf",{re.escape(d)}(?=,|$)", "", text, flags=re.M)
     for d in dirs:
         ctx = "Places" if d.startswith("places") else "Applications"
-        size, low, high = (22, 16, 64) if "symbolic" in d else (64, 16 if d.startswith("apps") else 32, 512)
+        size, low, high = {"apps/scalable": (64, 16, 512), "places-color/scalable": (64, 32, 512),
+                           "places-small/scalable": (22, 16, 31), "apps-symbolic/scalable": (22, 16, 64)}[d]
         text = re.sub(r"^(Directories=.*)$", lambda m: m.group(1) + "," + d, text, count=1, flags=re.M)
         text = text.rstrip("\n") + f"\n\n[{d}]\nSize={size}\nMinSize={low}\nMaxSize={high}\nContext={ctx}\nType=Scalable\n"
     open(path, "w").write(text)
@@ -151,8 +156,9 @@ def patch_index():
 def main():
     apps = os.path.join(THEME, "apps/scalable")
     places = os.path.join(THEME, "places-color/scalable")
+    small = os.path.join(THEME, "places-small/scalable")
     twins = os.path.join(THEME, "apps-symbolic/scalable")
-    for d in (apps, places, twins):
+    for d in (apps, places, small, twins):
         os.makedirs(d, exist_ok=True)
         for f in os.listdir(d):
             os.remove(os.path.join(d, f))
@@ -160,12 +166,14 @@ def main():
         open(os.path.join(apps, f"{name}.svg"), "w").write(tile(hue, g))
     for name, g in FOLDERS.items():
         open(os.path.join(places, f"{name}.svg"), "w").write(folder(g))
+        open(os.path.join(small, f"{name}.svg"), "w").write(symbolic_twin(g or "folder"))
+        for context in ("actions", "places"):  # gerar-icones.py draws some for every size up to 64 px: they would beat the folder
+            if os.path.exists(line := os.path.join(THEME, context, "scalable", f"{name}.svg")):
+                os.remove(line)
     for name, g in SYMBOLIC_TWINS.items():
         open(os.path.join(twins, f"{name}.svg"), "w").write(symbolic_twin(g))
-    # Dolphin asks for the mime icon of a directory; Breeze's alias would win without this copy.
-    open(os.path.join(places, "inode-directory.svg"), "w").write(folder(None))
     patch_index()
-    print(f"wrote {len(APPS)} app tiles, {len(FOLDERS) + 1} folders and {len(SYMBOLIC_TWINS)} symbolic twins")
+    print(f"wrote {len(APPS)} app tiles, {len(FOLDERS)} folders and {len(SYMBOLIC_TWINS)} symbolic twins")
 
 
 if __name__ == "__main__":

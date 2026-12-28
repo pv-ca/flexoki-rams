@@ -13,7 +13,7 @@ extended 50–950 palette read from [stephango.com/flexoki](https://stephango.co
 
 ## What is right
 
-**Every color is a real Flexoki step.** All 31 colors of both schemes match an official value exactly, except two button greys (`#363430`, `#42413C`) that sit 0.6 and 1.1 from `base-850` and `base-800` (a warm shift inherited from Flexoki Coeso, below what an eye can tell apart). Status text is `red-200`, `yellow-200`, `green-200`, `cyan-200` and `purple-200` on dark, and the 600–800 steps on light. Nothing was invented.
+**Every color is a real Flexoki step.** Every color of both schemes matches an official value exactly, and `tests/verificar-paleta.py` fails if one does not. The dark button greys were `#363430` and `#42413C`, a warm shift inherited from Flexoki Coeso that sat 0.6 and 1.1 from `base-850` and `base-800`; since 2026-11-19 they are `#343331` and `#403E3C`, the official steps (the disabled and inactive effect tints, `#343331` and `#6F6E69`, follow the same rule). Status text is `red-200`, `yellow-200`, `green-200`, `cyan-200` and `purple-200` on dark, and the 600–800 steps on light. Nothing was invented.
 
 **The surfaces climb in even steps.** On dark, `black → base-950 → base-900 → base-850` rises by ΔL 0.053, 0.051 and 0.048, so each layer looks equally far from the one below. On light, `paper → base-50 → base-100` rises by 0.036 each. Depth comes from lightness alone, which matches the Rams-and-Ive intent: no gradients, no shadows doing the work of color.
 

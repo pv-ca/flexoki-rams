@@ -87,10 +87,6 @@ Q_SIGNALS:
     void showsOnlyCurrentScreenChanged();
 
     void activateTaskAtIndexRequested(int index);
-    void activatePreviousTaskRequested();
-    void activateNextTaskRequested();
-    void moveActiveTaskBackwardRequested();
-    void moveActiveTaskForwardRequested();
 
 private Q_SLOTS:
     void handleRecentDocumentAction() const;
@@ -99,10 +95,6 @@ private:
     static void setupShortcuts();
     static Backend *findTargetBackend();
     static void dispatchActivateTaskAtIndex(int index);
-    static void dispatchActivatePreviousTask();
-    static void dispatchActivateNextTask();
-    static void dispatchMoveActiveTaskBackward();
-    static void dispatchMoveActiveTaskForward();
 
     QVariantList systemSettingsActions(QObject *parent) const;
 

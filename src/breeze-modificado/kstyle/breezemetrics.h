@@ -39,28 +39,27 @@ struct Metrics {
 
     // frames
     static constexpr int Frame_FrameWidth = 2;
-    static constexpr int Frame_FrameRadius = 6; // Flexoki-Rams: 6 px controls, concentric with 12 px surfaces (Q11)
+    static constexpr int Frame_RightGap = 6; // Flexoki-Rams: Darkly's space beside framed views
+    static constexpr int Frame_ContentsMargin = 2; // keeps square contents out of the rounded corners
+    static constexpr int Frame_FrameRadius = 9; // Flexoki-Rams: Darkly's corner radius (Breeze: 5)
 
     // layout
     static constexpr int Layout_TopLevelMarginWidth = 10;
     static constexpr int Layout_ChildMarginWidth = 6;
-    static constexpr int Layout_DefaultSpacing = 6;
+    static constexpr int Layout_DefaultSpacing = 8;
 
     // line editors
-    static constexpr int LineEdit_FrameWidth = 6;
+    static constexpr int LineEdit_FrameWidth = 7;
 
     // menu items
-    static constexpr int Menu_FrameWidth = 0;
-    static constexpr int MenuItem_MarginWidth = 4;
-    static constexpr int MenuItem_HighlightGap = 4;
-    static constexpr int MenuItem_ExtraLeftMargin = 4;
+    static constexpr int Menu_FrameWidth = 4;
+    static constexpr int MenuItem_MarginWidth = 5;
     static constexpr int MenuItem_MarginHeight = 4;
-    static constexpr int MenuItem_ItemSpacing = 2;
+    static constexpr int MenuItem_ItemSpacing = 4;
     static constexpr int MenuItem_AcceleratorSpace = 16;
-    static constexpr int MenuItem_TextLeftMargin = 8;
 
     // combobox
-    static constexpr int ComboBox_FrameWidth = 6;
+    static constexpr int ComboBox_FrameWidth = 7;
     static constexpr int ComboBox_ItemMarginWidth = 3;
 
     // spinbox
@@ -73,21 +72,22 @@ struct Metrics {
     // buttons
     static constexpr int Button_MinWidth = 80;
     static constexpr int Button_MarginWidth = 6;
+    static constexpr int Button_ExtraWidth = 1; // Flexoki-Rams: Darkly's default button size
+    static constexpr int Button_ExtraHeight = 3;
     static constexpr int Button_ItemSpacing = 4;
 
     // tool buttons
     static constexpr int ToolButton_MarginWidth = 6;
     static constexpr int ToolButton_ItemSpacing = 4;
-    static constexpr int ToolButton_InlineIndicatorWidth = 12;
 
     // menu button indicator
     static constexpr int MenuButton_IndicatorWidth = 20;
 
     // checkboxes and radio buttons
-    static constexpr int CheckBox_Size = 20;
+    static constexpr int CheckBox_Size = 18;
     static constexpr int CheckBox_FocusMarginWidth = 2;
     static constexpr int CheckBox_ItemSpacing = 4;
-    static constexpr int CheckBox_Radius = Frame_FrameRadius - 1;
+    static constexpr int CheckBox_Radius = 5;
 
     // menubar items
     static constexpr int MenuBarItem_MarginWidth = 10;
@@ -95,25 +95,28 @@ struct Metrics {
 
     // scrollbars
     static constexpr int ScrollBar_Extend = 21;
-    static constexpr int ScrollBar_SliderWidth = 4; // Flexoki-Rams: Darkly's thin handle (Breeze: 8)
+    static constexpr int ScrollBar_SliderWidth = 8; // under the mouse; half of it at rest, as in Darkly
     static constexpr int ScrollBar_MinSliderHeight = 20;
-    static constexpr int ScrollBar_NoButtonHeight = 3;
+    static constexpr int ScrollBar_NoButtonHeight = (ScrollBar_Extend - ScrollBar_SliderWidth) / 2;
     static constexpr int ScrollBar_SingleButtonHeight = ScrollBar_Extend;
     static constexpr int ScrollBar_DoubleButtonHeight = 2 * ScrollBar_Extend;
 
+    // dock widgets
+    static constexpr int DockWidget_SideMargin = 5;
+
     // toolbars
-    static constexpr int ToolBar_FrameWidth = 0;
+    static constexpr int ToolBar_FrameWidth = 2;
     static constexpr int ToolBar_HandleExtent = 10;
     static constexpr int ToolBar_HandleWidth = 6;
     static constexpr int ToolBar_SeparatorWidth = 8;
     static constexpr int ToolBar_ExtensionWidth = 20;
-    static constexpr int ToolBar_ItemMargin = 6;
+    static constexpr int ToolBar_ItemMargin = 2;
     static constexpr int ToolBar_ItemSpacing = 0;
     static constexpr int ToolBar_SeparatorVerticalMargin = 2;
 
     // progressbars
     static constexpr int ProgressBar_BusyIndicatorSize = 14;
-    static constexpr int ProgressBar_Thickness = 6;
+    static constexpr int ProgressBar_Thickness = 4;
     static constexpr int ProgressBar_ItemSpacing = 4;
 
     // mdi title bar
@@ -122,22 +125,22 @@ struct Metrics {
     // sliders
     static constexpr int Slider_TickLength = 8;
     static constexpr int Slider_TickMarginWidth = 2;
-    static constexpr int Slider_GrooveThickness = 6;
+    static constexpr int Slider_GrooveThickness = 4;
     static constexpr int Slider_ControlThickness = 20;
 
     // tabbar
-    static constexpr int TabBar_TabMarginHeight = 4;
-    static constexpr int TabBar_TabMarginWidth = 8;
-    static constexpr int TabBar_TabMinWidth = 80;
-    static constexpr int TabBar_TabMinHeight = 30;
-    static constexpr int TabBar_StaticTabMinHeight = 34;
+    static constexpr int TabBar_TabMarginHeight = 8;
+    static constexpr int TabBar_TabMarginWidth = 12;
+    static constexpr int TabBar_TabMinWidth = 85;
+    static constexpr int TabBar_TabMinHeight = 36;
     static constexpr int TabBar_TabItemSpacing = 8;
-    static constexpr int TabBar_TabOverlap = 1;
+    static constexpr int TabBar_TabOverlap = 0;
+    static constexpr int TabBar_TabInset = 4; // Flexoki-Rams: from the strip to the selected tab
     static constexpr int TabBar_BaseOverlap = 2;
-    static constexpr int TabBar_ActiveEffectSize = 3;
+    static constexpr int TabBar_ScrollButtonWidth = 28;
 
     // tab widget
-    static constexpr int TabWidget_MarginWidth = 3;
+    static constexpr int TabWidget_MarginWidth = 4;
 
     // toolbox
     static constexpr int ToolBox_TabMinWidth = 80;
@@ -154,15 +157,7 @@ struct Metrics {
 
     // tree view
     static constexpr int ItemView_ArrowSize = ArrowSize;
-    static constexpr int ItemView_ItemMarginLeft = 2;
-    static constexpr int ItemView_ItemMarginRight = 2;
-    // Normal margin height is 2 to have rows spaced 4
-    // First and last items will have a bigger top/bottom margin for consistent borders with the outside frame
-    static constexpr int ItemView_FirstItemTopMarginHeight = 2;
-    static constexpr int ItemView_ItemMarginTop = 1;
-    static constexpr int ItemView_ItemMarginBottom = 1;
-    static constexpr int ItemView_ItemPaddingWidth = 2;
-    static constexpr int ItemView_ItemPaddingHeight = 2;
+    static constexpr int ItemView_ItemMarginWidth = 3;
     static constexpr int SidePanel_ItemMarginWidth = 4;
 
     // splitter

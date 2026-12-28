@@ -6,8 +6,9 @@ set -eu
 repo=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-mkdir "$tmp/bin" "$tmp/data" "$tmp/data/flexoki-rams"
-export XDG_DATA_HOME="$tmp/data" XDG_CONFIG_HOME="$tmp/config" PATH="$tmp/bin:$PATH"
+mkdir "$tmp/bin" "$tmp/data" "$tmp/data/flexoki-rams" "$tmp/xdg"
+# XDG_CONFIG_DIRS empty: inside a live Plasma session kreadconfig6 would read the real kdedefaults too.
+export XDG_DATA_HOME="$tmp/data" XDG_CONFIG_HOME="$tmp/config" XDG_CONFIG_DIRS="$tmp/xdg" PATH="$tmp/bin:$PATH"
 
 printf '#!/bin/sh\necho "plasmashell $PLASMA"\n' > "$tmp/bin/plasmashell"
 printf '#!/bin/sh\necho "qt6-qtbase $QT"\necho "kdecoration $KDECO"\n' > "$tmp/bin/rpm"
@@ -47,4 +48,27 @@ sh "$repo/scripts/verificar-dock-no-login.sh"
 printf "@import 'colors.css';" > "$tmp/config/gtk-4.0/gtk.css"
 sh "$repo/scripts/verificar-dock-no-login.sh"
 [ "$(avisos)" = 1 ] || { echo "FAIL: no warning when the GTK import is gone"; exit 1; }
-echo "ok: silent when unchanged; one warning each for Plasma, Qt, KDecoration and a lost GTK import"
+# A Flexoki-Rams Global Theme applied before the first login leaves no widgetStyle: warn; once it is there, stay silent.
+rm -f "$tmp/avisos"
+printf "@import 'colors.css';\n@import 'flexoki-rams.css';\n" > "$tmp/config/gtk-4.0/gtk.css"
+mkdir -p "$tmp/config/kdedefaults"
+printf '[KDE]\nLookAndFeelPackage=org.pvca.flexoki-rams-dark.desktop\n' > "$tmp/config/kdeglobals"
+printf '[General]\nColorScheme=FlexokiRamsDark\n' > "$tmp/config/kdedefaults/kdeglobals"
+sh "$repo/scripts/verificar-dock-no-login.sh"
+[ "$(avisos)" = 0 ] || { echo "FAIL: style warning without the build stamp"; exit 1; }
+"$tmp/data/flexoki-rams/versao-das-dependencias.sh" > "$tmp/data/flexoki-rams/breeze-versoes"
+sh "$repo/scripts/verificar-dock-no-login.sh"
+[ "$(avisos)" = 1 ] || { echo "FAIL: no warning when widgetStyle is missing"; exit 1; }
+printf '[General]\nColorScheme=FlexokiRamsDark\n\n[KDE]\nwidgetStyle=FlexokiRams\n' > "$tmp/config/kdedefaults/kdeglobals"
+rm -f "$tmp/avisos"
+sh "$repo/scripts/verificar-dock-no-login.sh"
+[ "$(avisos)" = 0 ] || { echo "FAIL: warned although widgetStyle is FlexokiRams"; exit 1; }
+# The style set in the user's own kdeglobals counts too, and another Global Theme is none of our business.
+printf '[General]\nColorScheme=FlexokiRamsDark\n' > "$tmp/config/kdedefaults/kdeglobals"
+printf '[KDE]\nLookAndFeelPackage=org.pvca.flexoki-rams-dark.desktop\nwidgetStyle=FlexokiRams\n' > "$tmp/config/kdeglobals"
+sh "$repo/scripts/verificar-dock-no-login.sh"
+[ "$(avisos)" = 0 ] || { echo "FAIL: warned although kdeglobals has widgetStyle=FlexokiRams"; exit 1; }
+printf '[KDE]\nLookAndFeelPackage=org.kde.breezedark.desktop\n' > "$tmp/config/kdeglobals"
+sh "$repo/scripts/verificar-dock-no-login.sh"
+[ "$(avisos)" = 0 ] || { echo "FAIL: warned about another Global Theme"; exit 1; }
+echo "ok: silent when unchanged; one warning each for Plasma, Qt, KDecoration, a lost GTK import and a missing widgetStyle"

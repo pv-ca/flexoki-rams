@@ -30,8 +30,7 @@ PlasmoidItem {
 
     // For making a bottom to top layout since qml flow can't do that.
     // We just hang the task manager upside down to achieve that.
-    // This mirrors the tasks and group dialog as well, so we un-rotate them
-    // to fix that (see Task.qml and GroupDialog.qml).
+    // This mirrors the tasks as well, so we un-rotate them to fix that (see Task.qml).
     rotation: Plasmoid.configuration.reverseMode && Plasmoid.formFactor === PlasmaCore.Types.Vertical ? 180 : 0
 
     readonly property bool shouldShrinkToZero: tasksModel.count === 0
@@ -140,12 +139,6 @@ PlasmoidItem {
       }
   }
 
-    Plasmoid.onUserConfiguringChanged: {
-        if (Plasmoid.userConfiguring && groupDialog !== null) {
-            groupDialog.visible = false;
-        }
-    }
-
     Layout.fillWidth: vertical ? true : Plasmoid.configuration.fill
     Layout.fillHeight: !vertical ? true : Plasmoid.configuration.fill
     Layout.minimumWidth: {
@@ -221,13 +214,11 @@ PlasmoidItem {
     Rectangle {
         id: glassPlate
         objectName: "pvcaGlassPlate"
-        // The plate follows the color scheme: a dark scheme lifts it a tenth of the way toward the text color so it
-        // separates from a dark wallpaper; a light scheme uses the paper color itself, lighter than the wallpaper.
+        // The plate is the same surface as the preview popups and menus (the Plasma Style frames): the window color at
+        // ShellMaterial.barOpacity. The 1 px border separates it from the wallpaper.
         Kirigami.Theme.colorSet: Kirigami.Theme.Window
         Kirigami.Theme.inherit: false
-        readonly property bool darkScheme: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark
-        color: Qt.alpha(darkScheme ? Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.1)
-                                   : Kirigami.Theme.backgroundColor, ShellMaterial.barOpacity)
+        color: Qt.alpha(Kirigami.Theme.backgroundColor, ShellMaterial.barOpacity)
         radius: ShellMaterial.barRadius
         border.width: 1
         border.color: Qt.alpha(Kirigami.Theme.textColor, ShellMaterial.borderOpacity)
@@ -252,6 +243,18 @@ PlasmoidItem {
         restoreMode: Binding.RestoreValue
     }
     property bool sizingPanel: true
+
+    // Plasma cuts the panel's click area from the size before a resize, so icons that came several at once took no clicks.
+    // Its own signal makes it measure again.
+    Connections {
+        target: tasks.Window.window
+        function onWidthChanged() {
+            Qt.callLater(() => tasks.Window.window?.contentItem.children[0]?.panelMaskChanged?.());
+        }
+        function onHeightChanged() {
+            onWidthChanged();
+        }
+    }
 
     property Item dragSource
 
@@ -402,8 +405,17 @@ PlasmoidItem {
     readonly property TaskManagerApplet.Backend backend: TaskManagerApplet.Backend {
         id: backend
 
+        // With more than one dock, these choose the one that answers Meta+number.
+        hasActiveTask: tasksModel.activeTask.valid
+        showsOnlyCurrentScreen: Plasmoid.configuration.showOnlyCurrentScreen
+
         onAddLauncher: url => {
             tasks.addLauncher(url);
+        }
+
+        // Meta+number: the backend registers the shortcuts and emits this; nothing else listens.
+        onActivateTaskAtIndexRequested: index => {
+            tasks.activateTaskAtIndex(index);
         }
     }
 
@@ -640,55 +652,65 @@ PlasmoidItem {
                     height: taskList.height
 
                     property int delegatesRevision: 0
-                    readonly property real visualExpansion: zoomLayout.expansion
+                    property real visualExpansion: 0
                     property real smoothMouseX: -1
                     property bool insideDock: false
                     property alias animating: taskList.animating
                     property int taskCount: taskRepeater.count
                     property alias taskRepeater: taskRepeater
-                    readonly property var zoomTargets: {
+
+                    // What the magnification depends on. A change starts the clock, which stops once every icon has
+                    // arrived, so a dock at rest costs nothing.
+                    readonly property var zoomInputs: [smoothMouseX, insideDock, delegatesRevision, taskRepeater.count, taskList.centerOffset,
+                        tasks.effectiveMagnification, tasks.displayIconSize, tasks.cellWidth, tasks.dragSource]
+                    onZoomInputsChanged: zoomClock.start()
+                    FrameAnimation {
+                        id: zoomClock
+                        onTriggered: dockContainer.stepZoom(elapsedTime * 1000, frameTime * 1000)
+                    }
+
+                    // Size and position of every icon, in one pass per frame. With an animation and a binding per icon,
+                    // each icon that moved made all the others be computed again.
+                    function stepZoom(now: real, frame: real): void {
                         const n = taskRepeater.count;
-                        const result = new Array(n);
-                        const amplitude = tasks.effectiveMagnification;
+                        const duration = Math.max(1, Math.min(200, Kirigami.Units.longDuration));
                         const sigma = tasks.displayIconSize * 1.8;
-                        const denominator = 2 * sigma * sigma;
+                        const items = [];
+                        let expansion = 0;
+                        let moving = false;
                         for (let i = 0; i < n; ++i) {
+                            const item = taskRepeater.itemAt(i);
+                            if (!item) continue;
                             const distance = Math.abs(smoothMouseX - (taskList.centerOffset + (i + .5) * tasks.cellWidth));
-                            result[i] = insideDock && smoothMouseX >= 0 && distance <= sigma * 3
-                                ? 1 + amplitude * Math.exp(-distance * distance / denominator) : 1;
+                            const target = insideDock && smoothMouseX >= 0 && !item.taskDragActive && distance <= sigma * 3
+                                ? 1 + tasks.effectiveMagnification * Math.exp(-distance * distance / (2 * sigma * sigma)) : 1;
+                            const motion = item.zoomMotion;
+                            if (motion.to !== target) {
+                                motion.from = item.zoomFactor;
+                                motion.to = target;
+                                motion.since = now - frame;
+                            }
+                            const left = Math.max(0, 1 - (now - motion.since) / duration);
+                            if (left > 0 && motion.from !== target) {
+                                item.zoomFactor = target - (target - motion.from) * left * left * left; // OutCubic
+                                moving = true;
+                            } else {
+                                motion.from = target;
+                                item.zoomFactor = target;
+                            }
+                            items.push(item);
+                            expansion += (item.zoomFactor - 1) * tasks.cellWidth;
                         }
-                        return result;
+                        // The row grows from its center, and each icon from its own.
+                        let shift = -expansion / 2;
+                        for (const item of items) {
+                            const own = (item.zoomFactor - 1) * tasks.cellWidth;
+                            item.zoomShift = shift + own / 2;
+                            shift += own;
+                        }
+                        visualExpansion = expansion;
+                        if (!moving) zoomClock.stop();
                     }
-
-
-                    // Precomputed per-task X translation for zoom visual expansion.
-                    // Reads each task's animated zoomFactor so translate and scale
-                    // stay perfectly in sync (no separate Behavior needed).
-                    // O(N) single pass, recomputed when any zoomFactor changes.
-                    readonly property var zoomLayout: {
-                        let baseWidth = tasks.cellWidth;
-                        let n = taskRepeater.count + 0 * dockContainer.delegatesRevision;
-                        let expansions = new Array(n);
-                        let totalExpansion = 0;
-                        for (let i = 0; i < n; ++i) {
-                            let item = taskRepeater.itemAt(i);
-                            let e = item ? (item.zoomFactor - 1) * baseWidth : 0;
-                            expansions[i] = e;
-                            totalExpansion += e;
-                        }
-                        let halfExpansion = totalExpansion / 2;
-                        let offsets = new Array(n);
-                        let cumulative = 0;
-                        for (let i = 0; i < n; ++i) {
-                            // Center the expansion: shift left by half, then add
-                            // cumulative expansion of all tasks before this one,
-                            // plus half this task's own expansion (center anchor).
-                            offsets[i] = -halfExpansion + cumulative + expansions[i] / 2;
-                            cumulative += expansions[i];
-                        }
-                        return { offsets: offsets, expansion: totalExpansion };
-                    }
-                    readonly property var zoomTranslates: zoomLayout.offsets
 
                     HoverHandler {
                         id: dockHoverHandler
@@ -735,6 +757,7 @@ PlasmoidItem {
                             dockRef: dockContainer
 
                             x: taskList.taskOffsets[index] ?? taskList.centerOffset
+                            onIndexChanged: zoomClock.start()
 
                             // Animate non-dragged tasks sliding into their new position during reorder
                             Behavior on x {
@@ -746,7 +769,7 @@ PlasmoidItem {
                             }
 
                             // Constant width — zoom is purely visual via iconBox.scale
-                            // and dockContainer.zoomTranslates (GPU transforms, no relayout)
+                            // and zoomShift (GPU transforms, no relayout)
                             width: tasks.cellWidth
                         }
                     }
@@ -754,9 +777,6 @@ PlasmoidItem {
             }
         }
     }
-
-    readonly property Component groupDialogComponent: Qt.createComponent("GroupDialog.qml")
-    property GroupDialog groupDialog
 
     readonly property bool supportsLaunchers: true
 

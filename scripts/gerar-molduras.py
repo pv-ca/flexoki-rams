@@ -19,6 +19,7 @@ FILES = ["dialogs/background", "widgets/panel-background", "widgets/tooltip"]
 VARIANTS = ["", "translucent/", "solid/"]
 # Concentric corners: 12 px outer minus 6 px padding = 6 px inner, the button radius (Q11).
 MARGIN = {"dialogs/background": 6, "widgets/tooltip": 6}
+EDGE = 0.22     # opacity of the text-color line around popups and tooltips, the dock plate's (ShellMaterial.qml)
 
 BREEZE = Path(sys.argv[1] if len(sys.argv) > 1 else "/usr/share/plasma/desktoptheme/default")
 OUT = Path(sys.argv[2] if len(sys.argv) > 2 else Path(__file__).resolve().parent.parent
@@ -63,6 +64,16 @@ def corner(name, r):
             f"V {cy + sy * R} Z")
 
 
+def corner_line(name):
+    """The 1 px line along a corner's arc, joining the lines of its two edges. A filled ring: a stroke would make the tile
+    larger than R x R for Plasma, and its inner sides would show as an L."""
+    left, top = "left" in name, name.startswith("top")
+    cx, cy, q = (R if left else 0), (R if top else 0), R - 1
+    sx, sy, turn = (-1 if left else 1), (-1 if top else 1), int(left == top)
+    return (f'<path d="M {cx + sx * R},{cy} A {R},{R} 0 0 {turn} {cx},{cy + sy * R} V {cy + sy * q} '
+            f'A {q},{q} 0 0 {1 - turn} {cx + sx * q},{cy} Z" class="ColorScheme-Text" fill="currentColor" opacity="{EDGE}"/>')
+
+
 def num(v):
     return f"{v:g}"
 
@@ -71,15 +82,15 @@ def hint(eid, w, h, x, y, color):
     return f'<rect id="{eid}" x="{num(x)}" y="{num(y)}" width="{num(w)}" height="{num(h)}" fill="{color}"/>'
 
 
-def frame(prefix, ox, oy, fill, lines, inset=0):
-    """Frame tiles at (ox, oy): corners R x R, edges R thick, center 32 x 32."""
+def frame(prefix, ox, oy, fill, lines, inset=0, outlined=False):
+    """Frame tiles at (ox, oy): corners R x R, edges R thick, center 32 x 32. Outlined: a 1 px text-color line around."""
     C = 32
     p = prefix
     out = []
     corners = {"topleft": (0, 0), "topright": (R + C, 0), "bottomleft": (0, R + C), "bottomright": (R + C, R + C)}
     for name, (x, y) in corners.items():
         out.append(f'<g id="{p}{name}" transform="translate({num(ox+x)},{num(oy+y)})">'
-                   f'<path d="{corner(name, R - inset)}" {fill}/></g>')
+                   f'<path d="{corner(name, R - inset)}" {fill}/>{corner_line(name) if outlined else ""}</g>')
     edges = {
         "top": (R, 0, C, R, f"M 0,0 H {C} V 1 H 0 Z"),
         "bottom": (R, R + C, C, R, f"M 0,{R-1} H {C} V {R} H 0 Z"),
@@ -88,8 +99,8 @@ def frame(prefix, ox, oy, fill, lines, inset=0):
     }
     for name, (x, y, w, h, d) in edges.items():
         op = lines.get(name)
-        edge_line = (f'<path d="{d}" class="ColorScheme-Background" fill="currentColor" opacity="{op}"/>'
-                     if op else "")
+        edge_line = (f'<path d="{d}" class="ColorScheme-Text" fill="currentColor" opacity="{EDGE}"/>' if outlined else
+                     f'<path d="{d}" class="ColorScheme-Background" fill="currentColor" opacity="{op}"/>' if op else "")
         out.append(f'<g id="{p}{name}" transform="translate({num(ox+x)},{num(oy+y)})">'
                    f'<rect width="{w}" height="{h}" {fill}/>{edge_line}</g>')
     out.append(f'<g id="{p}center" transform="translate({num(ox+R)},{num(oy+R)})">'
@@ -153,7 +164,7 @@ def build(src, rel):
     C = 32
     W = R + C + R
     body = []
-    body += frame("", 0, 0, fill, edge_lines(src))
+    body += frame("", 0, 0, fill, edge_lines(src), outlined=rel in MARGIN)
     # Masks are not antialiased; Breeze insets their corners 1 px so no pixel shows past the frame.
     body += frame("mask-", W + 8, 0, 'fill="#000"', {}, inset=1)
 

@@ -14,8 +14,9 @@ Flexoki-Rams é um Global Theme para KDE Plasma 6.8 (Fedora 44), baseado no Bree
 
 ### Decoração de janela e estilo de aplicativos (`src/breeze-modificado/`)
 - Fork do Breeze 6.8.2 com nomes próprios: decoração `org.pvca.flexokirams`, estilo `FlexokiRams`, config `flexokiramsrc`.
-- Cantos de 12 px nas janelas, controles de 6 px, botões finos como no Darkly Rounded.
-- Barra de endereço do Dolphin sem caixa e barras de rolagem finas (4 px, sem separador), medidas iguais às do Darkly.
+- Cantos de 12 px nas janelas, botões finos como no Darkly Rounded.
+- Estilo de aplicativos com o desenho do Darkly 0.6.3 sobre o código do Breeze (2026-12-27): controles de 9 px, sombras no lugar de contornos, abas e seleções em pílula. Medido por `tests/comparar-estilos.py`.
+- Barra de endereço do Dolphin sem caixa e barras de rolagem finas (4 px, 8 px sob o mouse, sem separador), medidas iguais às do Darkly.
 - Bug corrigido: o plugin só respondia à chave `breeze`, então todo app caía no Breeze. `tests/verificar-estilo.py` guarda isso.
 - `scripts/compilar-breeze.sh` compila em `~/.local`; o `install.sh` grava `QT_PLUGIN_PATH` em `~/.config/plasma-workspace/env/`. É preciso sair e entrar de novo.
 - Aviso no login quando Plasma, Qt ou KDecoration mudam e os plugins precisam ser recompilados.

@@ -45,11 +45,19 @@ capturar() { # name (escuro|claro), color scheme, KDE icon theme
     # places, then hide the Remote and Devices groups, so a shot made here shows nothing of the machine that took it.
     "${run[@]}" dolphin --new-window "$d/home" > "$d/dolphin-primeiro.log" 2>&1 &
     first=$!
-    sleep 6
+    for _ in $(seq 30); do # Dolphin writes the file once it has set up its places; wait for it instead of a fixed pause
+        grep -q 'GroupState-RemovableDevices-IsHidden' "$d/data/user-places.xbel" 2>/dev/null && break
+        sleep 0.5
+    done
     kill "$first" 2>/dev/null; wait "$first" 2>/dev/null
     [ -f "$d/data/user-places.xbel" ] || { echo "Dolphin wrote no user-places.xbel"; return 1; }
-    sed -i -E 's#<GroupState-(Remote|Devices|RemovableDevices)-IsHidden>false#<GroupState-\1-IsHidden>true#' "$d/data/user-places.xbel"
-    grep -q 'GroupState-Devices-IsHidden>true' "$d/data/user-places.xbel" || { echo "could not hide the Devices group"; return 1; }
+    sed -i -E 's#<GroupState-(Remote|Devices|RemovableDevices)-IsHidden>false#<GroupState-\1-IsHidden>true#g' "$d/data/user-places.xbel"
+    # All three groups must now be hidden, and none left visible.
+    { ! grep -qE 'GroupState-(Remote|Devices|RemovableDevices)-IsHidden>false' "$d/data/user-places.xbel" \
+        && grep -q 'GroupState-Remote-IsHidden>true' "$d/data/user-places.xbel" \
+        && grep -q 'GroupState-Devices-IsHidden>true' "$d/data/user-places.xbel" \
+        && grep -q 'GroupState-RemovableDevices-IsHidden>true' "$d/data/user-places.xbel"; } \
+        || { echo "could not hide the Remote, Devices and Removable devices groups"; return 1; }
     "${run[@]}" dolphin --new-window "$d/home" > "$d/dolphin.log" 2>&1 &
     pids+=($!)
     sleep 8
@@ -57,5 +65,5 @@ capturar() { # name (escuro|claro), color scheme, KDE icon theme
     echo "wrote $out/dolphin-$name.png"
 }
 
-capturar escuro FlexokiRamsDark
-capturar claro FlexokiRamsLight
+capturar escuro FlexokiRamsDark || exit 1
+capturar claro FlexokiRamsLight || exit 1

@@ -18,13 +18,12 @@ DropArea {
     property Item target
     property Item ignoredItem
     property Item hoveredItem
-    property bool isGroupDialog: false
     property bool moved: false
-    property Item tasks
 
-    property alias handleWheelEvents: wheelHandler.handleWheelEvents
-
+    // A file that only passed over the dock must not switch windows, and the next one may start over the same icon.
+    onExited: activationTimer.stop()
     onEntered: event => {
+        hoveredItem = null;
         if (event.formats.indexOf("text/x-plasmoidservicename") >= 0) {
             event.accepted = false;
         }
@@ -38,12 +37,8 @@ DropArea {
             return;
         }
 
-        let above;
-        if (isGroupDialog) {
-            above = target.itemAt(event.x, event.y);
-        } else {
-            above = target.childAt(event.x, event.y);
-        }
+        const point = mapToItem(target, event.x, event.y); // the icons are centered when the dock fills the panel
+        const above = target.childAt(point.x, point.y);
 
         if (!above) {
             hoveredItem = null;
@@ -72,12 +67,7 @@ DropArea {
             const insertAt = above.index;
 
             if (tasks.dragSource !== above && tasks.dragSource.index !== insertAt) {
-                if (tasks.groupDialog) {
-                    tasks.tasksModel.move(tasks.dragSource.index, insertAt,
-                        tasks.tasksModel.makeModelIndex(tasks.groupDialog.visualParent.index));
-                } else {
-                    tasks.tasksModel.move(tasks.dragSource.index, insertAt);
-                }
+                tasks.tasksModel.move(tasks.dragSource.index, insertAt);
 
                 ignoredItem = above;
                 ignoreItemTimer.restart();
@@ -137,7 +127,7 @@ DropArea {
 
         onTriggered: {
             if (parent.hoveredItem.model.IsGroupParent) {
-                TaskTools.createGroupDialog(parent.hoveredItem, tasks);
+                TaskTools.cycleGroup(parent.hoveredItem, tasks);
             } else if (!parent.hoveredItem.model.IsLauncher) {
                 tasks.tasksModel.requestActivate(parent.hoveredItem.modelIndex());
             }
@@ -149,9 +139,7 @@ DropArea {
 
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
 
-        property bool handleWheelEvents: true
-
-        enabled: handleWheelEvents && Plasmoid.configuration.wheelEnabled !== 0
+        enabled: Plasmoid.configuration.wheelEnabled !== 0
 
         onWheel: event => {
             let increment = 0;
@@ -163,7 +151,8 @@ DropArea {
                 rotation += 15;
                 increment--;
             }
-            const anchor = dropArea.target.childAt(event.x, event.y);
+            const point = dropArea.mapToItem(dropArea.target, event.x, event.y);
+            const anchor = dropArea.target.childAt(point.x, point.y);
             if (Plasmoid.configuration.wheelEnabled === 3) {
                 const loudest = anchor?.audioStreams?.reduce((loudest, stream) => Math.max(loudest, stream.volume), 0)
                 const step = (pulseAudio.item.normalVolume - pulseAudio.item.minimalVolume) * pulseAudio.item.globalConfig.volumeStep / 100;

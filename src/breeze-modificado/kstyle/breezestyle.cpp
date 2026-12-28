@@ -3,13 +3,14 @@
  * SPDX-FileCopyrightText: 2021 Noah Davis <noahadvs@gmail.com>
  * SPDX-FileCopyrightText: 2023 ivan tkachenko <me@ratijas.tk>
  * SPDX-License-Identifier: GPL-2.0-or-later
+ *
+ * Flexoki-Rams: the drawing is adapted from Darkly 0.6.3 (https://github.com/Bali10050/Darkly), GPL-2.0-or-later.
  */
 
 #include "breezestyle.h"
 
 #include "breezeanimations.h"
 #include "breezeblurhelper.h"
-#include "breezeframeshadow.h"
 #include "breezemdiwindowshadow.h"
 #include "breezemetrics.h"
 #include "breezemnemonics.h"
@@ -45,6 +46,7 @@
 #include <QMenuBar>
 #include <QMetaEnum>
 #include <QPainter>
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QScrollBar>
@@ -73,6 +75,47 @@ constexpr auto HighlightColor = QPalette::Highlight;
 
 namespace BreezePrivate
 {
+// A widget with a focus proxy reports the focus of the other one, as the buttons in Kate's status bar do. It gets neither
+// the blue background nor the text color that goes on it.
+static bool hasVisualFocus(const QStyleOption *option, const QWidget *widget)
+{
+    return option->state & QStyle::State_HasFocus && (!widget || !widget->focusProxy());
+}
+
+// A check box or radio button with no text or icon, below which the line of the focus would go
+static bool isBareIndicator(const QWidget *widget)
+{
+    const auto button = qobject_cast<const QAbstractButton *>(widget);
+    return button && (qobject_cast<const QCheckBox *>(button) || qobject_cast<const QRadioButton *>(button)) && button->text().isEmpty()
+        && button->icon().isNull();
+}
+
+// A text that shows no cursor when it gets the focus
+static bool isReadOnlyText(const QWidget *widget)
+{
+    const auto rich = qobject_cast<const QTextEdit *>(widget);
+    const auto plain = qobject_cast<const QPlainTextEdit *>(widget);
+    return (rich && rich->isReadOnly()) || (plain && plain->isReadOnly());
+}
+
+// As in Darkly, focus is the control's own outline. Only the widgets whose drawing does not change with it get Breeze's frame.
+static bool needsFocusFrame(const QWidget *widget)
+{
+    const auto groupBox = qobject_cast<const QGroupBox *>(widget);
+    return qobject_cast<const QDial *>(widget) || (groupBox && groupBox->isCheckable()) || isBareIndicator(widget) || isReadOnlyText(widget);
+}
+
+// Whether Helper::renderButtonFrame paints this tool button blue, for the text, icon and arrow that go on top
+static bool isToolButtonHighlighted(const QStyleOption *option, const QWidget *widget)
+{
+    const auto state = option->state;
+    const bool focused = state & QStyle::State_Enabled && (hasVisualFocus(option, widget) || state & QStyle::State_Sunken);
+    if (state & QStyle::State_AutoRaise) {
+        return focused && !(state & QStyle::State_MouseOver);
+    }
+    return focused || state & (QStyle::State_On | QStyle::State_Sunken);
+}
+
 
 class PainterStateSaver
 {
@@ -260,7 +303,6 @@ Style::Style()
     , _mnemonics(std::make_unique<Mnemonics>())
     , _blurHelper(std::make_unique<BlurHelper>(_helper))
     , _windowManager(std::make_unique<WindowManager>())
-    , _frameShadowFactory(std::make_unique<FrameShadowFactory>())
     , _mdiWindowShadowFactory(std::make_unique<MdiWindowShadowFactory>())
     , _splitterFactory(std::make_unique<SplitterFactory>())
     , _toolsAreaManager(std::make_unique<ToolsAreaManager>())
@@ -325,7 +367,6 @@ void Style::polish(QWidget *widget)
     // register widget to animations
     _animations->registerWidget(widget);
     _windowManager->registerWidget(widget);
-    _frameShadowFactory->registerWidget(widget, _helper);
     _mdiWindowShadowFactory->registerWidget(widget);
     _shadowHelper->registerWidget(widget);
     _splitterFactory->registerWidget(widget);
@@ -397,7 +438,7 @@ void Style::polish(QWidget *widget)
         // add event filter on dock widgets
         // and alter palette
         widget->setAutoFillBackground(false);
-        widget->setContentsMargins({});
+        widget->setContentsMargins(Metrics::DockWidget_SideMargin, Metrics::Frame_FrameWidth, Metrics::DockWidget_SideMargin, Metrics::Frame_FrameWidth);
         addEventFilter(widget);
 
     } else if (qobject_cast<QMdiSubWindow *>(widget)) {
@@ -590,7 +631,6 @@ void Style::unpolish(QWidget *widget)
 {
     // register widget to animations
     _animations->unregisterWidget(widget);
-    _frameShadowFactory->unregisterWidget(widget);
     _mdiWindowShadowFactory->unregisterWidget(widget);
     _shadowHelper->unregisterWidget(widget);
     _windowManager->unregisterWidget(widget);
@@ -646,10 +686,6 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
 {
     // handle special cases
     switch (metric) {
-    case PM_MenuHMargin:
-    case PM_MenuVMargin:
-        return Metrics::MenuItem_HighlightGap;
-
     // small icon size
     case PM_SmallIconSize: {
         return ParentStyleClass::pixelMetric(metric, option, widget);
@@ -682,44 +718,13 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
         if (forceFrame.isValid() && !forceFrame.toBool()) {
             return 0;
         }
-        if ((forceFrame.isValid() && forceFrame.toBool()) || widget->property(PropertyNames::bordersSides).isValid()) {
-            return Metrics::Frame_FrameWidth;
+        // these draw to their edges
+        if (widget->inherits("KTextEditor::View") || widget->inherits("KItemListContainer")) {
+            return 0;
         }
 
-        if (qobject_cast<const QAbstractScrollArea *>(widget)) {
-            auto layout = findParentLayout(widget);
-
-            if (!layout) {
-                if (widget->parentWidget() && widget->parentWidget()->layout()) {
-                    layout = widget->parentWidget()->layout();
-                }
-            }
-
-            if (layout) {
-                if (layout->inherits("QDockWidgetLayout") || layout->inherits("QMainWindowLayout") || qobject_cast<const QStackedLayout *>(layout)) {
-                    return 0;
-                }
-
-                if (auto grid = qobject_cast<const QGridLayout *>(layout)) {
-                    if (grid->horizontalSpacing() > 0 || grid->verticalSpacing() > 0) {
-                        return Metrics::Frame_FrameWidth;
-                    }
-                }
-
-                // Add frame when scroll area is in a layout with more than an item and the
-                // layout has some spacing.
-                if (layout->spacing() > 0 && layout->count() > 1) {
-                    return Metrics::Frame_FrameWidth;
-                }
-            }
-        }
-
-        if (qobject_cast<const QTabWidget *>(widget) || qobject_cast<const QTextBrowser *>(widget)) {
-            return Metrics::Frame_FrameWidth;
-        }
-
-        // fallback
-        return 0;
+        // Flexoki-Rams: every other frame is drawn whole, as in Darkly
+        return Metrics::Frame_FrameWidth;
     }
 
     case PM_ComboBoxFrameWidth: {
@@ -822,6 +827,8 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
         return 2 * Metrics::TabBar_TabMarginWidth;
     case PM_TabBarTabVSpace:
         return 2 * Metrics::TabBar_TabMarginHeight;
+    case PM_TabBarScrollButtonWidth:
+        return Metrics::TabBar_ScrollButtonWidth;
     case PM_TabCloseIndicatorWidth:
     case PM_TabCloseIndicatorHeight:
         return pixelMetric(PM_SmallIconSize, option, widget);
@@ -1021,68 +1028,6 @@ QRect Style::subElementRect(SubElement element, const QStyleOption *option, cons
         return tabWidgetCornerRect(SE_TabWidgetRightCorner, option, widget);
     case SE_ToolBoxTabContents:
         return toolBoxTabContentsRect(option, widget);
-    case SE_ItemViewItemCheckIndicator:
-    case SE_ItemViewItemDecoration: {
-        QRect baseRect = ParentStyleClass::subElementRect(element, option, widget);
-        const auto viewOption = qstyleoption_cast<const QStyleOptionViewItem *>(option);
-        const QMargins margins = _helper->itemViewItemMargins(viewOption);
-
-        // This counteracts a quirk of QCommonStyle: when the view has a frame, it adds an hardcoded one pixel to the subelementrect x
-        int marginAdjust = 0;
-        const auto frame = viewOption ? qobject_cast<const QFrame *>(viewOption->widget) : nullptr;
-        if (frame && frame->frameShape() == QFrame::StyledPanel) {
-            marginAdjust = 1;
-        }
-
-        if (viewOption && (viewOption->decorationPosition == QStyleOptionViewItem::Left || viewOption->decorationPosition == QStyleOptionViewItem::Right)) {
-            if ((option->direction == Qt::RightToLeft) != (viewOption->decorationPosition == QStyleOptionViewItem::Right)) {
-                // Move from right to left either right aligned icons on ltr layouts or left aligned on rtl layouts
-                const auto adjustment = baseRect.right() - margins.right() - Metrics::ItemView_ItemPaddingWidth + marginAdjust;
-                if (viewOption->rect.width() > adjustment) {
-                    baseRect.moveRight(adjustment);
-                }
-
-            } else {
-                // Move from left to right either left aligned icons on ltr layouts or right aligned icons on rtl layouts
-                const auto adjustment = baseRect.left() + margins.left() + Metrics::ItemView_ItemPaddingWidth - marginAdjust;
-                if (viewOption->rect.width() > adjustment) {
-                    baseRect.moveLeft(adjustment);
-                }
-            }
-        }
-
-        // This will move it down by the difference of margins.top - margin.bottom
-        // Only the first item has a bigger top margin so will be moved down accordingly
-        baseRect.moveTop(baseRect.top() + margins.top() - margins.bottom());
-
-        return baseRect;
-    }
-    case SE_ItemViewItemText: {
-        auto viewItem = qstyleoption_cast<const QStyleOptionViewItem *>(option);
-        QRect rect = ParentStyleClass::subElementRect(element, option, widget);
-        if (viewItem) {
-            const QMargins margins = _helper->itemViewItemMargins(viewItem);
-            const int leftInset = margins.left() + Metrics::ItemView_ItemPaddingWidth;
-            const int rightInset = margins.right() + Metrics::ItemView_ItemPaddingWidth;
-
-            // Use the font metrics to inset only as far as the text can spare,
-            // so the inset itself cannot cause elision.
-            const int textMargin = proxy()->pixelMetric(PM_FocusFrameHMargin, option, widget) + 1;
-            const int available = rect.width() - 2 * textMargin; // viewItemDrawText() removes textMargin again
-            const int required = viewItem->fontMetrics.horizontalAdvance(viewItem->text);
-            const int inset = qBound(0, available - required, leftInset + rightInset);
-
-            // Shrink both sides in proportion so the text stays where it was.
-            const int total = leftInset + rightInset;
-            const int right = total > 0 ? inset * rightInset / total : 0;
-            rect.setRight(rect.right() - right);
-            rect.setLeft(rect.left() + (inset - right));
-            rect.moveTop(rect.top() + margins.top() - margins.bottom());
-        }
-
-        return rect;
-    }
-
     // fallback
     default:
         return ParentStyleClass::subElementRect(element, option, widget);
@@ -1222,6 +1167,9 @@ void Style::drawPrimitive(PrimitiveElement element, const QStyleOption *option, 
     case PE_PanelTipLabel:
         fcn = &Style::drawPanelTipLabelPrimitive;
         break;
+    case PE_PanelItemViewRow:
+        fcn = &Style::drawPanelItemViewRowPrimitive;
+        break;
     case PE_PanelItemViewItem:
         fcn = &Style::drawPanelItemViewItemPrimitive;
         break;
@@ -1286,7 +1234,7 @@ void Style::drawPrimitive(PrimitiveElement element, const QStyleOption *option, 
         fcn = &Style::drawFrameTabWidgetPrimitive;
         break;
     case PE_FrameTabBarBase:
-        fcn = &Style::drawFrameTabBarBasePrimitive;
+        fcn = &Style::emptyPrimitive; // Flexoki-Rams: no line under the tabs, as in Darkly
         break;
     case PE_FrameWindow:
         fcn = &Style::drawFrameWindowPrimitive;
@@ -1295,10 +1243,10 @@ void Style::drawPrimitive(PrimitiveElement element, const QStyleOption *option, 
         fcn = _frameFocusPrimitive;
         break;
     case PE_IndicatorDockWidgetResizeHandle:
-        fcn = &Style::drawDockWidgetResizeHandlePrimitive;
+        fcn = &Style::emptyPrimitive; // Flexoki-Rams: no line between panels, as in Darkly
         break;
     case PE_PanelStatusBar:
-        fcn = &Style::drawPanelStatusBarPrimitive;
+        fcn = &Style::emptyPrimitive;
         break;
     case PE_Widget:
         fcn = &Style::drawWidgetPrimitive;
@@ -1330,13 +1278,8 @@ bool Style::drawWidgetPrimitive(const QStyleOption *option, QPainter *painter, c
 
         auto rect = _toolsAreaManager->toolsAreaRect(*mw);
 
+        // Flexoki-Rams: as in Darkly, no line right below the title bar
         if (rect.height() == 0) {
-            if (mw->property(PropertyNames::noSeparator).toBool() || mw->isFullScreen()) {
-                painter->restore();
-                return true;
-            }
-            painter->setPen(QPen(_helper->separatorColor(_toolsAreaManager->palette()), PenWidth::Frame * widget->devicePixelRatio()));
-            painter->drawLine(widget->rect().topLeft(), widget->rect().topRight());
             painter->restore();
             return true;
         }
@@ -1349,8 +1292,11 @@ bool Style::drawWidgetPrimitive(const QStyleOption *option, QPainter *painter, c
             painter->drawRect(rect);
         }
 
-        painter->setPen(_helper->separatorColor(_toolsAreaManager->palette()));
-        painter->drawLine(rect.bottomLeft(), rect.bottomRight());
+        // Flexoki-Rams: as in Darkly, the toolbar and the files of Dolphin are one surface
+        if (qApp->applicationName() != QLatin1String("dolphin")) {
+            painter->setPen(_helper->separatorColor(_toolsAreaManager->palette()));
+            painter->drawLine(rect.bottomLeft(), rect.bottomRight());
+        }
 
         painter->restore();
     } else if (auto dialog = qobject_cast<const QDialog *>(widget)) {
@@ -1392,9 +1338,6 @@ bool Style::drawWidgetPrimitive(const QStyleOption *option, QPainter *painter, c
                 return true;
             }
         }
-
-        painter->setPen(QPen(_helper->separatorColor(_toolsAreaManager->palette()), PenWidth::Frame * widget->devicePixelRatio()));
-        painter->drawLine(widget->rect().topLeft(), widget->rect().topRight());
     } else if (widget && widget->inherits("KMultiTabBar")) {
         enum class Position {
             Left,
@@ -1530,7 +1473,7 @@ void Style::drawControl(ControlElement element, const QStyleOption *option, QPai
             fcn = &Style::drawDockWidgetTitleControl;
             break;
         case QStyle::CE_Splitter:
-            fcn = &Style::drawSplitterControl;
+            fcn = &Style::emptyControl;
             break;
 
         // fallback
@@ -1658,11 +1601,7 @@ bool Style::event(QEvent *e)
                     focusWidget = focusProxy;
                     focusProxy = focusWidget->focusProxy();
                 }
-                // by default we want to draw a focus frame only for the following widgets
-                if (focusWidget->inherits("QLineEdit") || focusWidget->inherits("QTextEdit") || focusWidget->inherits("QAbstractSpinBox")
-                    || focusWidget->inherits("QComboBox") || focusWidget->inherits("QPushButton") || focusWidget->inherits("QToolButton")
-                    || focusWidget->inherits("QCheckBox") || focusWidget->inherits("QRadioButton") || focusWidget->inherits("QSlider")
-                    || focusWidget->inherits("QDial") || focusWidget->inherits("QGroupBox")) {
+                if (BreezePrivate::needsFocusFrame(focusWidget)) {
                     target = focusWidget;
                 }
             }
@@ -2344,39 +2283,99 @@ QRect Style::progressBarContentsRect(const QStyleOption *option, const QWidget *
 //___________________________________________________________________________________________________________________
 QRect Style::frameContentsRect(const QStyleOption *option, const QWidget *widget) const
 {
-    if (widget) {
-        const auto borders = widget->property(PropertyNames::bordersSides);
-        if (borders.isValid() && borders.canConvert<Qt::Edges>()) {
-            const auto value = borders.value<Qt::Edges>();
-            auto rect = option->rect;
-
-            if ((value & Qt::LeftEdge && widget->layoutDirection() == Qt::LeftToRight)
-                || (value & Qt::RightEdge && widget->layoutDirection() == Qt::RightToLeft)) {
-                rect.adjust(1, 0, 0, 0);
-            }
-            if ((value & Qt::RightEdge && widget->layoutDirection() == Qt::LeftToRight)
-                || (value & Qt::LeftEdge && widget->layoutDirection() == Qt::RightToLeft)) {
-                rect.adjust(0, 0, -1, 0);
-            }
-            if (value & Qt::TopEdge) {
-                rect.adjust(0, 1, 0, 0);
-            }
-            if (value & Qt::BottomEdge) {
-                rect.adjust(0, 0, 0, -1);
-            }
-
-            return rect;
-        }
+    const auto scrollArea = qobject_cast<const QAbstractScrollArea *>(widget);
+    if (!StyleConfigData::sidePanelDrawFrame() && scrollArea && scrollArea->property(PropertyNames::sidePanelView).toBool()) {
+        // adjust margins for sidepanel widgets
+        constexpr int margin = Metrics::SidePanel_ItemMarginWidth;
+        return insideMargin(option->rect, margin);
     }
 
-    if (!StyleConfigData::sidePanelDrawFrame() && qobject_cast<const QAbstractScrollArea *>(widget)
-        && widget->property(PropertyNames::sidePanelView).toBool()) {
-        // adjust margins for sidepanel widgets
-        return option->rect.adjusted(0, 0, -1, 0);
+    // base class implementation
+    const auto rect = ParentStyleClass::subElementRect(SE_FrameContents, option, widget);
 
-    } else {
-        // base class implementation
-        return ParentStyleClass::subElementRect(SE_FrameContents, option, widget);
+    // skip widgets for which there is no margin on purpose
+    if (rect == option->rect || !(option->state & (State_Sunken | State_Raised))) {
+        return rect;
+    }
+
+    // Flexoki-Rams: the frame does not cover the whole widget
+    const auto frameRect = _helper->frameRect(option->rect, widget && widget->isWindow());
+    return rect & insideMargin(frameRect, scrollArea && hasRoundedFrame(scrollArea) ? Metrics::Frame_ContentsMargin : 0);
+}
+
+//____________________________________________________________________
+bool Style::hasRoundedFrame(const QAbstractScrollArea *scrollArea) const
+{
+    // this must be kept consistent with drawFramePrimitive
+    return scrollArea->frameShape() == QFrame::StyledPanel && scrollArea->frameShadow() != QFrame::Plain
+        && (StyleConfigData::sidePanelDrawFrame() || !scrollArea->property(PropertyNames::sidePanelView).toBool())
+        && !scrollArea->testAttribute(Qt::WA_StyleSheetTarget);
+}
+
+//____________________________________________________________________
+Qt::Edges Style::headerMargins(const QWidget *header) const
+{
+    const auto scrollArea = qobject_cast<const QAbstractScrollArea *>(header->parentWidget());
+    if (!scrollArea || !hasRoundedFrame(scrollArea)) {
+        return {};
+    }
+
+    const QRect contentsRect(scrollArea->contentsRect());
+    if (!_helper->frameRect(scrollArea->rect(), scrollArea->isWindow()).contains(contentsRect, true)) {
+        return {};
+    }
+
+    const QRect rect(header->geometry());
+    Qt::Edges edges;
+    edges.setFlag(Qt::LeftEdge, rect.left() <= contentsRect.left());
+    edges.setFlag(Qt::TopEdge, rect.top() <= contentsRect.top());
+    edges.setFlag(Qt::RightEdge, rect.right() >= contentsRect.right());
+    edges.setFlag(Qt::BottomEdge, rect.bottom() >= contentsRect.bottom());
+    return edges;
+}
+
+//____________________________________________________________________
+void Style::renderHeaderMargins(QPainter *painter, const QAbstractScrollArea *scrollArea) const
+{
+    const QRect frameRect(_helper->frameRect(scrollArea->rect(), scrollArea->isWindow()));
+    const qreal radius = _helper->frameRadius(PenWidth::NoPen, -2);
+    for (const QObject *child : scrollArea->children()) {
+        const auto header = qobject_cast<const QHeaderView *>(child);
+        if (!header && !child->inherits("QTableCornerButton")) {
+            continue;
+        }
+
+        // the header keeps the margin of all contents, but its color goes on to the edge of the frame
+        const auto widget = static_cast<const QWidget *>(child);
+        const Qt::Edges edges = headerMargins(widget);
+        if (!edges || !widget->isVisible()) {
+            continue;
+        }
+
+        const QRect rect(widget->geometry());
+        constexpr int distance = Metrics::Frame_ContentsMargin;
+        const QRect outerRect = rect.adjusted(edges & Qt::LeftEdge ? -distance : 0,
+                                              edges & Qt::TopEdge ? -distance : 0,
+                                              edges & Qt::RightEdge ? distance : 0,
+                                              edges & Qt::BottomEdge ? distance : 0);
+        const auto &palette(widget->palette());
+
+        painter->save();
+        painter->setClipRegion(QRegion(outerRect) - rect, Qt::IntersectClip);
+        painter->setRenderHint(QPainter::Antialiasing);
+        painter->setPen(Qt::NoPen);
+        painter->setBrush(palette.color(QPalette::Button));
+        painter->drawRoundedRect(frameRect, radius, radius);
+
+        // same lines as in drawHeaderSectionControl
+        painter->setRenderHint(QPainter::Antialiasing, false);
+        if (header && header->orientation() == Qt::Horizontal) {
+            painter->fillRect(frameRect.left(), rect.bottom(), frameRect.width(), 1, _helper->headerLineColor(palette));
+        } else if (header) {
+            const int x = header->isRightToLeft() ? rect.left() : rect.right();
+            painter->fillRect(x, rect.bottom() + 1, 1, frameRect.bottom() - rect.bottom(), _helper->headerLineColor(palette));
+        }
+        painter->restore();
     }
 }
 
@@ -2552,6 +2551,7 @@ QRect Style::tabWidgetTabBarRect(const QStyleOption *option, const QWidget *widg
     const auto documentMode = tabWidget ? tabWidget->documentMode() : false;
 
     // do nothing if tabbar is hidden
+    const int margin = documentMode ? 0 : 1;
     const QSize tabBarSize(tabOption->tabBarSize);
 
     auto rect(option->rect);
@@ -2592,26 +2592,22 @@ QRect Style::tabWidgetTabBarRect(const QStyleOption *option, const QWidget *widg
     switch (tabOption->shape) {
     case QTabBar::RoundedNorth:
     case QTabBar::TriangularNorth:
-        tabBarRect.moveTop(rect.top());
-        tabBarRect.setBottom(tabBarRect.bottom() + 1);
+        tabBarRect.moveTop(rect.top() + margin);
         break;
 
     case QTabBar::RoundedSouth:
     case QTabBar::TriangularSouth:
-        tabBarRect.moveBottom(rect.bottom());
-        tabBarRect.setTop(tabBarRect.top() - 1);
+        tabBarRect.moveBottom(rect.bottom() - margin);
         break;
 
     case QTabBar::RoundedWest:
     case QTabBar::TriangularWest:
-        tabBarRect.moveLeft(rect.left());
-        tabBarRect.setRight(tabBarRect.right() + 1);
+        tabBarRect.moveLeft(rect.left() + margin);
         break;
 
     case QTabBar::RoundedEast:
     case QTabBar::TriangularEast:
-        tabBarRect.moveRight(rect.right());
-        tabBarRect.setLeft(tabBarRect.left() - 1);
+        tabBarRect.moveRight(rect.right() - margin);
         break;
 
     default:
@@ -2636,32 +2632,26 @@ QRect Style::tabWidgetTabContentsRect(const QStyleOption *option, const QWidget 
     }
     const auto rect = tabWidgetTabPaneRect(option, widget);
 
-    const bool documentMode(tabOption->lineWidth == 0);
-    if (documentMode) {
-        // add margin only to the relevant side
-        switch (tabOption->shape) {
-        case QTabBar::RoundedNorth:
-        case QTabBar::TriangularNorth:
-            return rect.adjusted(0, Metrics::TabWidget_MarginWidth, 0, 0);
+    // Flexoki-Rams: as in Darkly, the pages reach the frame on every side but the one with the tabs
+    switch (tabOption->shape) {
+    case QTabBar::RoundedNorth:
+    case QTabBar::TriangularNorth:
+        return rect.adjusted(0, Metrics::TabWidget_MarginWidth, 0, 0);
 
-        case QTabBar::RoundedSouth:
-        case QTabBar::TriangularSouth:
-            return rect.adjusted(0, 0, 0, -Metrics::TabWidget_MarginWidth);
+    case QTabBar::RoundedSouth:
+    case QTabBar::TriangularSouth:
+        return rect.adjusted(0, 0, 0, -Metrics::TabWidget_MarginWidth);
 
-        case QTabBar::RoundedWest:
-        case QTabBar::TriangularWest:
-            return rect.adjusted(Metrics::TabWidget_MarginWidth, 0, 0, 0);
+    case QTabBar::RoundedWest:
+    case QTabBar::TriangularWest:
+        return rect.adjusted(Metrics::TabWidget_MarginWidth, 0, 0, 0);
 
-        case QTabBar::RoundedEast:
-        case QTabBar::TriangularEast:
-            return rect.adjusted(0, 0, -Metrics::TabWidget_MarginWidth, 0);
+    case QTabBar::RoundedEast:
+    case QTabBar::TriangularEast:
+        return rect.adjusted(0, 0, -Metrics::TabWidget_MarginWidth, 0);
 
-        default:
-            return rect;
-        }
-
-    } else {
-        return insideMargin(rect, Metrics::TabWidget_MarginWidth);
+    default:
+        return rect;
     }
 }
 
@@ -2680,7 +2670,7 @@ QRect Style::tabWidgetTabPaneRect(const QStyleOption *option, const QWidget *) c
     switch (tabOption->shape) {
     case QTabBar::RoundedNorth:
     case QTabBar::TriangularNorth:
-        rect.adjust(0, tabBarSize.height(), 0, 0);
+        rect.adjust(0, tabBarSize.height() + (tabOption->lineWidth == 0 ? 0 : 4), 0, 0); // Flexoki-Rams: Darkly's gap below the strip
         break;
 
     case QTabBar::RoundedSouth:
@@ -3316,7 +3306,7 @@ QSize Style::checkBoxSizeFromContents(const QStyleOption *option, const QSize &c
     size.setHeight(qMax(size.height(), int(Metrics::CheckBox_Size)));
 
     // Add space for the indicator
-    size.rwidth() += Metrics::CheckBox_Size;
+    size.rwidth() += Metrics::CheckBox_Size + Metrics::CheckBox_ItemSpacing;
 
     auto buttonOption = qstyleoption_cast<const QStyleOptionButton *>(option);
     if (!buttonOption) {
@@ -3397,7 +3387,7 @@ QSize Style::spinBoxSizeFromContents(const QStyleOption *option, const QSize &co
     }
 
     // make sure there is enough height for the button
-    size.setHeight(qMax(size.height(), int(Metrics::SpinBox_ArrowButtonWidth)));
+    size.setHeight(qMax(size.height() + Metrics::Frame_FrameWidth, int(Metrics::SpinBox_ArrowButtonWidth)));
 
     // add button width and spacing
     const bool showButtons = spinBoxOption->buttonSymbols != QAbstractSpinBox::NoButtons;
@@ -3564,6 +3554,7 @@ QSize Style::pushButtonSizeFromContents(const QStyleOption *option, const QSize 
     }
 
     // finally add frame margins
+    size += QSize(Metrics::Button_ExtraWidth, Metrics::Button_ExtraHeight);
     return expandSize(size, Metrics::Frame_FrameWidth);
 }
 
@@ -3666,7 +3657,6 @@ QSize Style::menuItemSizeFromContents(const QStyleOption *option, const QSize &c
         size.setHeight(qMax(size.height(), int(Metrics::MenuButton_IndicatorWidth)));
         size.setHeight(qMax(size.height(), int(Metrics::CheckBox_Size)));
         size.setHeight(qMax(size.height(), iconWidth));
-        size.setHeight(size.height() + 1); // Make sure to add one pixel here to follow QQC2 style more closely
         return expandSize(size, Metrics::MenuItem_MarginWidth, Metrics::MenuItem_MarginHeight);
     }
 
@@ -3704,7 +3694,7 @@ QSize Style::menuItemSizeFromContents(const QStyleOption *option, const QSize &c
             h += Metrics::MenuItem_MarginHeight; // extra top padding
         }
 
-        return {w + Metrics::MenuItem_MarginWidth * 2, h + Metrics::MenuItem_MarginHeight};
+        return {w + Metrics::MenuItem_MarginWidth * 2, h + Metrics::MenuItem_MarginHeight * 2};
     }
 
     // for all other cases, return input
@@ -3801,7 +3791,7 @@ QSize Style::tabWidgetSizeFromContents(const QStyleOption *option, const QSize &
 }
 
 //______________________________________________________________
-QSize Style::tabBarTabSizeFromContents(const QStyleOption *option, const QSize &contentsSize, const QWidget *widget) const
+QSize Style::tabBarTabSizeFromContents(const QStyleOption *option, const QSize &contentsSize, const QWidget *) const
 {
     const auto tabOption(qstyleoption_cast<const QStyleOptionTab *>(option));
     const bool hasText(tabOption && !tabOption->text.isEmpty());
@@ -3812,13 +3802,8 @@ QSize Style::tabBarTabSizeFromContents(const QStyleOption *option, const QSize &
     // compare to minimum size
     const bool verticalTabs(tabOption && isVerticalTab(tabOption));
 
-    const auto tabBar = qobject_cast<const QTabBar *>(widget);
-    const bool isStatic =
-        tabOption && tabOption->documentMode && tabBar && !tabBar->tabsClosable() && !tabBar->isMovable() && (tabBar->expanding() || verticalTabs);
-    const auto minHeight = isStatic ? Metrics::TabBar_StaticTabMinHeight : Metrics::TabBar_TabMinHeight;
-
-    // calculate width increment for horizontal tabs
-    int widthIncrement = 0;
+    const int minHeight = Metrics::TabBar_TabMinHeight + (tabOption && !tabOption->documentMode && !verticalTabs && hasText ? 2 : 0);
+    int widthIncrement = 8;
     if (hasIcon && !(hasText || hasLeftButton || hasRightButton)) {
         widthIncrement -= 4;
     }
@@ -3905,17 +3890,7 @@ QSize Style::headerSectionSizeFromContents(const QStyleOption *option, const QSi
 QSize Style::itemViewItemSizeFromContents(const QStyleOption *option, const QSize &contentsSize, const QWidget *widget) const
 {
     // call base class
-    const QSize size(ParentStyleClass::sizeFromContents(CT_ItemViewItem, option, contentsSize, widget));
-    if (!qobject_cast<const QTableView *>(widget)) {
-        const QMargins margins = _helper->itemViewItemMargins(qstyleoption_cast<const QStyleOptionViewItem *>(option));
-
-        return size
-            + QSize(margins.left() + margins.right() + Metrics::ItemView_ItemPaddingWidth * 2,
-                    margins.top() + margins.bottom() + Metrics::ItemView_ItemPaddingHeight * 2);
-    }
-    return expandSize(size,
-                      Metrics::ItemView_ItemMarginLeft + Metrics::ItemView_ItemMarginRight,
-                      Metrics::ItemView_ItemMarginBottom + Metrics::ItemView_ItemMarginTop);
+    return expandSize(ParentStyleClass::sizeFromContents(CT_ItemViewItem, option, contentsSize, widget), Metrics::ItemView_ItemMarginWidth);
 }
 
 //______________________________________________________________
@@ -3931,46 +3906,21 @@ bool Style::drawFramePrimitive(const QStyleOption *option, QPainter *painter, co
         return true;
     }
 
-    const bool isInputWidget((widget && widget->testAttribute(Qt::WA_Hover))
-                             || (isQtQuickControl(option, widget) && option->styleObject->property("elementType").toString() == QStringLiteral("edit")));
-
-    const bool enabled(state & State_Enabled);
-    const bool mouseOver(enabled && isInputWidget && (state & State_MouseOver));
-    const bool hasFocus(enabled && isInputWidget && (state & State_HasFocus));
-
-    // focus takes precedence over mouse over
-    _animations->inputWidgetEngine().updateState(widget, AnimationFocus, hasFocus);
-    _animations->inputWidgetEngine().updateState(widget, AnimationHover, mouseOver && !hasFocus);
-
-    // retrieve animation mode and opacity
-    const AnimationMode mode(_animations->inputWidgetEngine().frameAnimationMode(widget));
-    const qreal opacity(_animations->inputWidgetEngine().frameOpacity(widget));
-
-    if (widget && widget->property(PropertyNames::bordersSides).isValid()) {
-        const auto background(palette.base().color());
-        const auto outline(_helper->frameOutlineColor(palette));
-        _helper->renderFrameWithSides(painter, rect, background, widget->property(PropertyNames::bordersSides).value<Qt::Edges>(), outline);
-
-        return true;
-    }
-
     // render
     if (!StyleConfigData::sidePanelDrawFrame() && widget && widget->property(PropertyNames::sidePanelView).toBool()) {
-        const auto outline(_helper->sidePanelOutlineColor(palette, hasFocus, opacity, mode));
-        const bool reverseLayout(option->direction == Qt::RightToLeft);
-        const Side side(reverseLayout ? SideRight : SideLeft);
-        _helper->renderSidePanelFrame(painter, rect, outline, side);
+        if ((widget->window()->windowFlags() & Qt::WindowType_Mask) == Qt::Dialog) {
+            painter->fillRect(rect, palette.color(QPalette::Base));
+        }
+        const Side side(option->direction == Qt::RightToLeft ? SideRight : SideLeft);
+        _helper->renderSidePanelFrame(painter, rect, QColor(0, 0, 0, _helper->isDarkTheme(palette) ? 50 : 20), side);
 
     } else {
-        if (_frameShadowFactory->isRegistered(widget)) {
-            // update frame shadow factory
-            _frameShadowFactory->updateShadowsGeometry(widget, rect);
-            _frameShadowFactory->updateState(widget, hasFocus, mouseOver, opacity, mode);
+        // Flexoki-Rams: Darkly's frame, a rounded sheet with a soft shadow, that does not change under the mouse
+        const auto frameRect = _helper->frameRect(rect, widget && widget->isWindow());
+        _helper->renderFrame(painter, frameRect, palette.color(QPalette::Base), state & State_Enabled);
+        if (const auto scrollArea = qobject_cast<const QAbstractScrollArea *>(widget)) {
+            renderHeaderMargins(painter, scrollArea);
         }
-
-        const auto background(palette.base().color());
-        const auto outline(_helper->frameOutlineColor(palette, mouseOver, hasFocus, opacity, mode));
-        _helper->renderFrame(painter, rect, background, outline);
     }
 
     return true;
@@ -4000,75 +3950,6 @@ bool Style::drawFrameLineEditPrimitive(const QStyleOption *option, QPainter *pai
     const auto &palette(option->palette);
     const auto &rect(option->rect);
 
-    if (widget) {
-        const auto borders = widget->property(PropertyNames::bordersSides);
-        if (borders.isValid()) {
-            const auto value = borders.value<Qt::Edges>();
-
-            // copy state
-            const State &state(option->state);
-            const bool enabled(state & State_Enabled);
-            const bool mouseOver(enabled && (state & State_MouseOver));
-            const bool hasFocus(enabled && (state & State_HasFocus));
-
-            // Draw background
-            const auto &background = palette.color(QPalette::Base);
-            painter->setPen(Qt::NoPen);
-            painter->setBrush(background);
-            painter->drawRect(rect);
-
-            // Draw focus frame
-            if (mouseOver || hasFocus) {
-                // Retrieve animation mode and opacity
-                const AnimationMode mode(_animations->inputWidgetEngine().frameAnimationMode(widget));
-                const qreal opacity(_animations->inputWidgetEngine().frameOpacity(widget));
-
-                const auto outline(hasHighlightNeutral(widget, option, mouseOver, hasFocus)
-                                       ? _helper->neutralText(palette)
-                                       : _helper->frameOutlineColor(palette, mouseOver, hasFocus, opacity, mode));
-
-                auto outlineRect = rect.adjusted(0, 0, -1, -1);
-                if (value & Qt::LeftEdge) {
-                    outlineRect = outlineRect.adjusted(1, 0, 0, 0);
-                }
-                if (value & Qt::TopEdge) {
-                    outlineRect = outlineRect.adjusted(0, 1, 0, 0);
-                }
-                if (value & Qt::RightEdge) {
-                    outlineRect = outlineRect.adjusted(0, 0, -1, 0);
-                }
-                if (value & Qt::BottomEdge) {
-                    outlineRect = outlineRect.adjusted(0, 0, 0, -1);
-                }
-
-                painter->setPen(outline);
-                painter->setBrush(Qt::NoBrush);
-                painter->drawRect(outlineRect);
-            }
-
-            // Draw border
-            const auto borderColor = _helper->frameOutlineColor(palette, false, false, 1, AnimationMode::AnimationNone);
-            painter->setRenderHint(QPainter::Antialiasing, false);
-            painter->setBrush(Qt::NoBrush);
-            painter->setPen(borderColor);
-
-            if (value & Qt::LeftEdge) {
-                painter->drawLine(rect.topLeft(), rect.bottomLeft());
-            }
-            if (value & Qt::RightEdge) {
-                painter->drawLine(rect.topRight(), rect.bottomRight());
-            }
-            if (value & Qt::TopEdge) {
-                painter->drawLine(rect.topLeft(), rect.topRight());
-            }
-            if (value & Qt::BottomEdge) {
-                painter->drawLine(rect.bottomLeft(), rect.bottomRight());
-            }
-
-            return true;
-        }
-    }
-
     // make sure there is enough room to render frame
     if (rect.height() < 2 * Metrics::LineEdit_FrameWidth + option->fontMetrics.height()) {
         const auto &background = palette.color(QPalette::Base);
@@ -4094,10 +3975,14 @@ bool Style::drawFrameLineEditPrimitive(const QStyleOption *option, QPainter *pai
         const qreal opacity(_animations->inputWidgetEngine().frameOpacity(widget));
 
         // render
-        const auto &background = palette.color(QPalette::Base);
-        const auto outline(hasHighlightNeutral(widget, option, mouseOver, hasFocus) ? _helper->neutralText(palette).lighter(mouseOver || hasFocus ? 150 : 100)
-                                                                                    : _helper->frameOutlineColor(palette, mouseOver, hasFocus, opacity, mode));
-        _helper->renderFrame(painter, rect, background, outline);
+        const bool neutral(hasHighlightNeutral(widget, option, mouseOver, hasFocus));
+        const qreal focus(neutral ? 1 : mode == AnimationFocus ? opacity : hasFocus ? 1 : 0);
+        _helper->renderLineEdit(painter,
+                                rect,
+                                palette.color(QPalette::Base),
+                                neutral ? _helper->neutralText(palette) : palette.color(QPalette::Highlight),
+                                enabled,
+                                focus);
     }
 
     return true;
@@ -4125,50 +4010,16 @@ bool Style::drawFrameFocusRectPrimitive(const QStyleOption *option, QPainter *pa
         return true;
     }
 
-    const auto &palette(option->palette);
-    auto outlineColor(palette.color(HighlightColor));
-    const auto focusRectOption = qstyleoption_cast<const QStyleOptionFocusRect *>(option);
-    if (focusRectOption && focusRectOption->backgroundColor.isValid()) {
-        outlineColor = focusRectOption->backgroundColor;
-    }
-    outlineColor = outlineColor.lighter(Metrics::Focus_LightenColorValue);
+    // Flexoki-Rams: always the accent. Breeze takes the background color that views pass, which cannot be seen on it.
+    const auto outlineColor(option->palette.color(HighlightColor).lighter(Metrics::Focus_LightenColorValue));
 
-    auto drawItemViewFocus = [option, painter, widget, outlineColor, this]() {
-        auto rect(option->rect);
-
-        QStyleOptionViewItem viewItemOption;
-        if (widget) {
-            viewItemOption.initFrom(widget);
-        }
-        viewItemOption.viewItemPosition = QStyleOptionViewItem::ViewItemPosition::OnlyOne;
-        rect = rect.marginsRemoved(_helper->itemViewItemMargins(&viewItemOption));
-
-        if (rect.width() < 10) {
-            return;
-        }
-
-        _helper->renderFocusRect(painter, rect, Qt::transparent, outlineColor, AllSides);
-    };
-
-    // no focus indicator on selected list items
-    if (qobject_cast<const QAbstractItemView *>(widget)) {
-        if (!(state & State_Selected)) {
-            drawItemViewFocus();
-        }
-        return true;
-    }
-
-    // Dolphin uses these
-    if (qobject_cast<const QGraphicsWidget *>(option->styleObject)) {
-        drawItemViewFocus();
+    // no focus indicator on selected list items (the graphics widgets are Dolphin's)
+    if ((state & State_Selected) && (qobject_cast<const QAbstractItemView *>(widget) || qobject_cast<const QGraphicsWidget *>(option->styleObject))) {
         return true;
     }
 
     const auto itemView = qobject_cast<const QAbstractItemView *>(option->styleObject);
-    if (itemView && itemView->selectionModel()) {
-        if (!itemView->selectionModel()->hasSelection()) {
-            drawItemViewFocus();
-        }
+    if (itemView && itemView->selectionModel() && itemView->selectionModel()->hasSelection()) {
         return true;
     }
 
@@ -4193,7 +4044,7 @@ bool Style::drawFrameMenuPrimitive(const QStyleOption *option, QPainter *painter
     if (qobject_cast<const QToolBar *>(widget)) {
         const auto &palette(option->palette);
         const auto background(_helper->frameBackgroundColor(palette));
-        const auto outline(_helper->frameOutlineColor(palette));
+        const auto outline(_helper->popupOutlineColor(palette));
 
         const bool hasAlpha(_helper->hasAlphaChannel(widget));
         _helper->renderMenuFrame(painter, option->rect, background, outline, hasAlpha);
@@ -4201,7 +4052,7 @@ bool Style::drawFrameMenuPrimitive(const QStyleOption *option, QPainter *painter
     } else if (isQtQuickControl(option, widget)) {
         const auto &palette(option->palette);
         const auto background(_helper->frameBackgroundColor(palette));
-        const auto outline(_helper->frameOutlineColor(palette));
+        const auto outline(_helper->popupOutlineColor(palette));
 
         const bool hasAlpha(_helper->hasAlphaChannel(widget));
         _helper->renderMenuFrame(painter, option->rect, background, outline, hasAlpha);
@@ -4227,7 +4078,6 @@ bool Style::drawFrameGroupBoxPrimitive(const QStyleOption *option, QPainter *pai
     // normal frame
     const auto &palette(option->palette);
     const auto background(_helper->frameBackgroundColor(palette));
-    const auto outline(_helper->frameOutlineColor(palette));
 
     /*
      * need to reset painter's clip region in order to paint behind textbox label
@@ -4235,7 +4085,7 @@ bool Style::drawFrameGroupBoxPrimitive(const QStyleOption *option, QPainter *pai
      */
 
     painter->setClipRegion(option->rect);
-    _helper->renderFrame(painter, option->rect, background, outline);
+    _helper->renderGroupBox(painter, option->rect, background);
 
     return true;
 }
@@ -4255,139 +4105,8 @@ bool Style::drawFrameTabWidgetPrimitive(const QStyleOption *option, QPainter *pa
         return true;
     }
 
-    // adjust rect to handle overlaps
-    auto rect(option->rect);
-
-    const auto tabBarRect(tabOption->tabBarRect);
-    const QSize tabBarSize(tabOption->tabBarSize);
-
-    // define colors
-    const auto &palette(option->palette);
-    const auto background(_helper->frameBackgroundColor(palette));
-    const auto outline(_helper->frameOutlineColor(palette));
-
-    Corners corners = AllCorners;
-
-    // adjust corners to deal with oversized tabbars
-    switch (tabOption->shape) {
-    case QTabBar::RoundedNorth:
-    case QTabBar::TriangularNorth:
-        if (isQtQuickControl) {
-            rect.adjust(-1, -1, 1, 0);
-        }
-        if (tabBarSize.width() >= rect.width() - 2 * Metrics::Frame_FrameRadius) {
-            corners &= ~CornersTop;
-        }
-        if (tabBarRect.left() < rect.left() + Metrics::Frame_FrameRadius) {
-            corners &= ~CornerTopLeft;
-        }
-        if (tabBarRect.right() > rect.right() - Metrics::Frame_FrameRadius) {
-            corners &= ~CornerTopRight;
-        }
-        break;
-
-    case QTabBar::RoundedSouth:
-    case QTabBar::TriangularSouth:
-        if (isQtQuickControl) {
-            rect.adjust(-1, 0, 1, 1);
-        }
-        if (tabBarSize.width() >= rect.width() - 2 * Metrics::Frame_FrameRadius) {
-            corners &= ~CornersBottom;
-        }
-        if (tabBarRect.left() < rect.left() + Metrics::Frame_FrameRadius) {
-            corners &= ~CornerBottomLeft;
-        }
-        if (tabBarRect.right() > rect.right() - Metrics::Frame_FrameRadius) {
-            corners &= ~CornerBottomRight;
-        }
-        break;
-
-    case QTabBar::RoundedWest:
-    case QTabBar::TriangularWest:
-        if (isQtQuickControl) {
-            rect.adjust(-1, 0, 0, 0);
-        }
-        if (tabBarSize.height() >= rect.height() - 2 * Metrics::Frame_FrameRadius) {
-            corners &= ~CornersLeft;
-        }
-        if (tabBarRect.top() < rect.top() + Metrics::Frame_FrameRadius) {
-            corners &= ~CornerTopLeft;
-        }
-        if (tabBarRect.bottom() > rect.bottom() - Metrics::Frame_FrameRadius) {
-            corners &= ~CornerBottomLeft;
-        }
-        break;
-
-    case QTabBar::RoundedEast:
-    case QTabBar::TriangularEast:
-        if (isQtQuickControl) {
-            rect.adjust(0, 0, 1, 0);
-        }
-        if (tabBarSize.height() >= rect.height() - 2 * Metrics::Frame_FrameRadius) {
-            corners &= ~CornersRight;
-        }
-        if (tabBarRect.top() < rect.top() + Metrics::Frame_FrameRadius) {
-            corners &= ~CornerTopRight;
-        }
-        if (tabBarRect.bottom() > rect.bottom() - Metrics::Frame_FrameRadius) {
-            corners &= ~CornerBottomRight;
-        }
-        break;
-
-    default:
-        break;
-    }
-
-    _helper->renderTabWidgetFrame(painter, rect, background, outline, corners);
-
-    return true;
-}
-
-//___________________________________________________________________________________
-bool Style::drawFrameTabBarBasePrimitive(const QStyleOption *option, QPainter *painter, const QWidget *) const
-{
-    // tabbar frame used either for 'separate' tabbar, or in 'document mode'
-
-    // cast option and check
-    const auto tabOption(qstyleoption_cast<const QStyleOptionTabBarBase *>(option));
-    if (!tabOption) {
-        return true;
-    }
-
-    // get rect, orientation, palette
-    const QRectF rect(option->rect);
-    const auto outline(_helper->frameOutlineColor(option->palette));
-
-    // setup painter
-    painter->setBrush(Qt::NoBrush);
-    painter->setRenderHint(QPainter::Antialiasing, false);
-    painter->setPen(QPen(outline, PenWidth::Frame));
-
-    // render
-    switch (tabOption->shape) {
-    case QTabBar::RoundedNorth:
-    case QTabBar::TriangularNorth:
-        painter->drawLine(rect.bottomLeft() - QPointF(1, 0), rect.bottomRight() + QPointF(1, 0));
-        break;
-
-    case QTabBar::RoundedSouth:
-    case QTabBar::TriangularSouth:
-        painter->drawLine(rect.topLeft() - QPointF(1, 0), rect.topRight() + QPointF(1, 0));
-        break;
-
-    case QTabBar::RoundedWest:
-    case QTabBar::TriangularWest:
-        painter->drawLine(rect.topRight() - QPointF(0, 1), rect.bottomRight() + QPointF(1, 0));
-        break;
-
-    case QTabBar::RoundedEast:
-    case QTabBar::TriangularEast:
-        painter->drawLine(rect.topLeft() - QPointF(0, 1), rect.bottomLeft() + QPointF(1, 0));
-        break;
-
-    default:
-        break;
-    }
+    // Flexoki-Rams: as in Darkly, a rounded panel of its own, apart from the tabs
+    _helper->renderTabWidgetFrame(painter, option->rect, _helper->frameBackgroundColor(option->palette));
 
     return true;
 }
@@ -4419,7 +4138,7 @@ bool Style::drawIndicatorArrowPrimitive(ArrowOrientation orientation, const QSty
     const State &state(option->state);
     const bool enabled(state & State_Enabled);
     bool mouseOver(enabled && (state & State_MouseOver));
-    bool hasFocus(enabled && (state & State_HasFocus));
+    bool hasFocus(enabled && BreezePrivate::hasVisualFocus(option, widget));
 
     // detect special buttons
     const bool inTabBar(widget && qobject_cast<const QTabBar *>(widget->parentWidget()));
@@ -4445,41 +4164,22 @@ bool Style::drawIndicatorArrowPrimitive(ArrowOrientation orientation, const QSty
 
         // cast option
         const QStyleOptionToolButton *toolButtonOption(static_cast<const QStyleOptionToolButton *>(option));
-        const auto menuStyle = BreezePrivate::toolButtonMenuArrowStyle(toolButtonOption);
-        const bool sunken = state & State_Sunken;
-        const bool checked = state & State_On;
-        const bool arrowHover = mouseOver && (toolButtonOption->activeSubControls & SC_ToolButtonMenu);
-        if (flat && menuStyle != BreezePrivate::ToolButtonMenuArrowStyle::None) {
-            if (sunken && !mouseOver) {
-                color = palette.color(QPalette::HighlightedText);
-            } else if (checked && !mouseOver) {
-                color = _helper->arrowColor(palette, QPalette::WindowText);
-            } else if (checked && arrowHover) {
-                // If the button is checked we have a focus color tinted background on hover
-                color = palette.color(QPalette::HighlightedText);
-            } else {
-                // for menu arrows in flat toolbutton one uses animations to get the arrow color
-                // handle arrow over animation
-                _animations->toolButtonEngine().updateState(widget, AnimationHover, arrowHover);
+        if (BreezePrivate::isToolButtonHighlighted(option, widget)) {
+            color = palette.color(QPalette::HighlightedText);
 
-                const bool animated(_animations->toolButtonEngine().isAnimated(widget, AnimationHover));
-                const qreal opacity(_animations->toolButtonEngine().opacity(widget, AnimationHover));
+        } else if (flat && BreezePrivate::toolButtonMenuArrowStyle(toolButtonOption) != BreezePrivate::ToolButtonMenuArrowStyle::None) {
+            // for menu arrows in flat toolbutton one uses animations to get the arrow color
+            // handle arrow over animation
+            const bool arrowHover = mouseOver && (toolButtonOption->activeSubControls & SC_ToolButtonMenu);
+            _animations->toolButtonEngine().updateState(widget, AnimationHover, arrowHover);
 
-                color = _helper->arrowColor(palette, arrowHover, false, opacity, animated ? AnimationHover : AnimationNone);
-            }
+            const bool animated(_animations->toolButtonEngine().isAnimated(widget, AnimationHover));
+            const qreal opacity(_animations->toolButtonEngine().opacity(widget, AnimationHover));
 
-        } else if (flat) {
-            if (sunken && hasFocus && !mouseOver) {
-                color = palette.color(QPalette::WindowText);
-            } else {
-                color = _helper->arrowColor(palette, QPalette::WindowText);
-            }
-
-        } else if (hasFocus && !mouseOver) {
-            color = palette.color(QPalette::ButtonText);
+            color = _helper->arrowColor(palette, arrowHover, false, opacity, animated ? AnimationHover : AnimationNone);
 
         } else {
-            color = _helper->arrowColor(palette, QPalette::ButtonText);
+            color = _helper->arrowColor(palette, flat ? QPalette::WindowText : QPalette::ButtonText);
         }
 
     } else {
@@ -4532,15 +4232,11 @@ bool Style::drawPanelButtonCommandPrimitive(const QStyleOption *option, QPainter
 {
     // button state
     bool enabled = option->state & QStyle::State_Enabled;
-    bool activeFocus = option->state & QStyle::State_HasFocus;
-    // Using `widget->focusProxy() == nullptr` to work around a possible Qt bug
-    // where buttons that have a focusProxy still show focus.
-    bool visualFocus = activeFocus && option->state & QStyle::State_KeyboardFocusChange && (widget == nullptr || widget->focusProxy() == nullptr);
+    bool visualFocus = BreezePrivate::hasVisualFocus(option, widget);
     bool hovered = option->state & QStyle::State_MouseOver;
     bool down = option->state & QStyle::State_Sunken;
     bool checked = option->state & QStyle::State_On;
     bool flat = false;
-    bool hasMenu = false;
     // Use to determine if this button is a default button.
     bool defaultButton = false;
     bool hasNeutralHighlight = hasHighlightNeutral(widget, option);
@@ -4552,7 +4248,6 @@ bool Style::drawPanelButtonCommandPrimitive(const QStyleOption *option, QPainter
     const auto buttonOption = qstyleoption_cast<const QStyleOptionButton *>(option);
     if (buttonOption) {
         flat = buttonOption->features & QStyleOptionButton::Flat;
-        hasMenu = buttonOption->features & QStyleOptionButton::HasMenu;
         // If autoDefault is re-enabled by undoing a change to this file and
         // we decide that the default button highlight moving around outside
         // of the QDialogButtonBox is annoying, we could add
@@ -4563,11 +4258,8 @@ bool Style::drawPanelButtonCommandPrimitive(const QStyleOption *option, QPainter
         defaultButton = buttonOption->features & QStyleOptionButton::DefaultButton;
     }
 
-    // NOTE: Using focus animation for bg down because the pressed animation only works on press when enabled for buttons and not on release.
-    _animations->widgetStateEngine().updateState(widget, AnimationFocus, down && enabled);
     // NOTE: Using hover animation for all pen animations to prevent flickering when closing the menu.
     _animations->widgetStateEngine().updateState(widget, AnimationHover, (hovered || visualFocus || down) && enabled);
-    qreal bgAnimation = _animations->widgetStateEngine().opacity(widget, AnimationFocus);
     qreal penAnimation = _animations->widgetStateEngine().opacity(widget, AnimationHover);
 
     QHash<QByteArray, bool> stateProperties;
@@ -4577,13 +4269,11 @@ bool Style::drawPanelButtonCommandPrimitive(const QStyleOption *option, QPainter
     stateProperties["down"] = down;
     stateProperties["checked"] = checked;
     stateProperties["flat"] = flat;
-    stateProperties["hasMenu"] = hasMenu;
     stateProperties["defaultButton"] = defaultButton;
     stateProperties["hasNeutralHighlight"] = hasNeutralHighlight;
-    stateProperties["isActiveWindow"] = widget ? widget->isActiveWindow() : true;
     stateProperties["roundButton"] = roundButton;
 
-    _helper->renderButtonFrame(painter, option->rect, option->palette, stateProperties, bgAnimation, penAnimation);
+    _helper->renderButtonFrame(painter, option->rect, option->palette, stateProperties, penAnimation);
 
     return true;
 }
@@ -4593,43 +4283,36 @@ bool Style::drawPanelButtonToolPrimitive(const QStyleOption *option, QPainter *p
 {
     // button state
     bool enabled = option->state & QStyle::State_Enabled;
-    bool activeFocus = option->state & QStyle::State_HasFocus;
-    bool visualFocus = activeFocus && option->state & QStyle::State_KeyboardFocusChange && (widget == nullptr || widget->focusProxy() == nullptr);
+    bool visualFocus = BreezePrivate::hasVisualFocus(option, widget);
     bool hovered = option->state & QStyle::State_MouseOver;
     bool down = option->state & QStyle::State_Sunken;
     bool checked = option->state & QStyle::State_On;
     bool flat = option->state & QStyle::State_AutoRaise;
     bool hasNeutralHighlight = hasHighlightNeutral(widget, option);
 
-    // NOTE: Using focus animation for bg down because the pressed animation only works on press when enabled for buttons and not on release.
-    _animations->widgetStateEngine().updateState(widget, AnimationFocus, down && enabled);
     // NOTE: Using hover animation for all pen animations to prevent flickering when closing the menu.
     _animations->widgetStateEngine().updateState(widget, AnimationHover, (hovered || visualFocus || down) && enabled);
-    qreal bgAnimation = _animations->widgetStateEngine().opacity(widget, AnimationFocus);
     qreal penAnimation = _animations->widgetStateEngine().opacity(widget, AnimationHover);
 
     QRect baseRect = option->rect;
     // adjust frame in case of menu
     const auto menuStyle = BreezePrivate::toolButtonMenuArrowStyle(option);
-    if (menuStyle == BreezePrivate::ToolButtonMenuArrowStyle::SubControl) {
-        // NOTE: working around weird issue with flat toolbuttons having unusually wide rects
-        const auto clipRect = baseRect.adjusted(0, 0, flat ? -Metrics::ToolButton_InlineIndicatorWidth - Metrics::ToolButton_ItemSpacing * 2 : 0, 0);
-        painter->setClipRect(visualRect(option, clipRect));
-        baseRect.adjust(0, 0, Metrics::Frame_FrameRadius + PenWidth::Shadow, 0);
+    if (!flat && menuStyle == BreezePrivate::ToolButtonMenuArrowStyle::SubControl) {
+        painter->setClipRect(baseRect);
+        baseRect.adjust(0, 0, Metrics::Frame_FrameRadius + 2, 0);
         baseRect = visualRect(option, baseRect);
     }
 
     QHash<QByteArray, bool> stateProperties;
     stateProperties["enabled"] = enabled;
-    stateProperties["visualFocus"] = visualFocus;
+    stateProperties["visualFocus"] = visualFocus || down;
     stateProperties["hovered"] = hovered;
     stateProperties["down"] = down;
     stateProperties["checked"] = checked;
     stateProperties["flat"] = flat;
     stateProperties["hasNeutralHighlight"] = hasNeutralHighlight;
-    stateProperties["isActiveWindow"] = widget ? widget->isActiveWindow() : true;
 
-    _helper->renderButtonFrame(painter, baseRect, option->palette, stateProperties, bgAnimation, penAnimation);
+    _helper->renderButtonFrame(painter, baseRect, option->palette, stateProperties, penAnimation);
     if (painter->hasClipping()) {
         painter->setClipping(false);
     }
@@ -4725,8 +4408,8 @@ bool Style::drawPanelMenuPrimitive(const QStyleOption *option, QPainter *painter
     const auto &palette(option->palette);
     const bool hasAlpha(_helper->hasAlphaChannel(widget));
     const auto seamlessEdges = _helper->menuSeamlessEdges(widget);
-    auto background(_helper->frameBackgroundColor(palette));
-    auto outline(_helper->frameOutlineColor(palette));
+    auto background(palette.color(QPalette::Base));
+    auto outline(_helper->popupOutlineColor(palette));
 
     painter->save();
 
@@ -4755,10 +4438,28 @@ bool Style::drawPanelTipLabelPrimitive(const QStyleOption *option, QPainter *pai
 
     const auto &palette(option->palette);
     const auto &background = palette.color(QPalette::ToolTipBase);
-    const auto outline(KColorUtils::mix(palette.color(QPalette::ToolTipBase), palette.color(QPalette::ToolTipText), _helper->frameIntensityBias()));
+    const auto outline(_helper->popupOutlineColor(palette));
     const bool hasAlpha(_helper->hasAlphaChannel(widget));
 
     _helper->renderMenuFrame(painter, option->rect, background, outline, hasAlpha);
+    return true;
+}
+
+//___________________________________________________________________________________
+bool Style::drawPanelItemViewRowPrimitive(const QStyleOption *option, QPainter *painter, const QWidget *widget) const
+{
+    const auto viewItemOption = qstyleoption_cast<const QStyleOptionViewItem *>(option);
+    if (!viewItemOption || !viewItemOption->showDecorationSelected || !(option->state & State_Selected) || !qobject_cast<const QTableView *>(widget)) {
+        return false;
+    }
+
+    // the parent style fills the whole rect, which would stick out of the rounded selection
+    QStyleOptionViewItem copy(*viewItemOption);
+    copy.state &= ~State_Selected;
+    ParentStyleClass::drawPrimitive(PE_PanelItemViewRow, &copy, painter, widget);
+
+    const auto group = !widget->isEnabled() ? QPalette::Disabled : option->state & State_Active ? QPalette::Active : QPalette::Inactive;
+    _helper->renderSelection(painter, option->rect, option->palette.color(group, QPalette::Highlight), AllCorners);
     return true;
 }
 
@@ -4781,56 +4482,7 @@ bool Style::drawPanelItemViewItemPrimitive(const QStyleOption *option, QPainter 
 
     // store palette and rect
     const auto &palette(option->palette);
-    auto rect(option->rect);
-
-    if (!qobject_cast<const QTableView *>(actualWidget)) {
-        rect = rect.marginsRemoved(_helper->itemViewItemMargins(viewItemOption));
-    }
-
-    const auto treeItemView = qobject_cast<const QTreeView *>(actualWidget);
-    auto viewItemPosition = viewItemOption->viewItemPosition;
-    if (abstractItemView && abstractItemView->selectionBehavior() != QAbstractItemView::SelectRows) {
-        viewItemPosition = QStyleOptionViewItem::OnlyOne;
-    }
-    if (treeItemView && treeItemView->header()) {
-        // If the last column is very narrow, there won't be enough room to draw the rounded border,
-        // so in that case remove move everything in the second to last column
-        // And the same case is valid for the first column
-        const int thisColumn = treeItemView->header()->visualIndex(viewItemOption->index.column());
-        int prevColumn = thisColumn - 1;
-        int nextColumn = thisColumn + 1;
-
-        // ignore hidden columns when trying to find prev and next
-        while (prevColumn > 0 && treeItemView->isColumnHidden(prevColumn)) {
-            prevColumn--;
-        }
-        const int count = treeItemView->header()->count();
-        while (nextColumn < count - 1 && treeItemView->isColumnHidden(nextColumn)) {
-            nextColumn++;
-        }
-
-        // Make sure to check that the column exists, since columnWidth will report 0 for nonexistent columns too!
-        if (treeItemView->columnViewportPosition(prevColumn) != -1) {
-            if (viewItemPosition != QStyleOptionViewItem::Beginning && viewItemPosition != QStyleOptionViewItem::OnlyOne
-                && treeItemView->columnWidth(prevColumn) < Metrics::Frame_FrameRadius) {
-                rect.setX(rect.x() + Metrics::Frame_FrameRadius);
-            }
-        }
-        if (treeItemView->columnViewportPosition(thisColumn) != -1) {
-            if (treeItemView->columnWidth(thisColumn) < Metrics::Frame_FrameRadius) {
-                if (viewItemPosition == QStyleOptionViewItem::Beginning) {
-                    rect.setWidth(rect.width() + Metrics::Frame_FrameRadius);
-                } else {
-                    rect.setX(rect.x() - Metrics::Frame_FrameRadius);
-                }
-            }
-        }
-        if (treeItemView->columnViewportPosition(nextColumn) != -1) {
-            if (viewItemPosition != QStyleOptionViewItem::End && treeItemView->columnWidth(nextColumn) < Metrics::Frame_FrameRadius) {
-                rect.setWidth(rect.width() - Metrics::Frame_FrameRadius);
-            }
-        }
-    }
+    const auto &rect(option->rect);
 
     // store flags
     const State &state(option->state);
@@ -4858,13 +4510,22 @@ bool Style::drawPanelItemViewItemPrimitive(const QStyleOption *option, QPainter 
 
     // render alternate background
     if (hasAlternateBackground) {
-        painter->setPen(Qt::NoPen);
-        _helper->renderViewItemPosition(painter,
-                                        viewItemPosition,
-                                        viewItemOption->direction,
-                                        option->rect,
-                                        palette.color(colorGroup, QPalette::AlternateBase),
-                                        QColor());
+        painter->fillRect(rect, palette.color(colorGroup, QPalette::AlternateBase));
+    }
+
+    // Flexoki-Rams: as in Darkly, the selection is a pill. The cells of a row share one, except in tables.
+    Corners corners = AllCorners;
+    if (qobject_cast<const QTreeView *>(actualWidget) && abstractItemView->selectionBehavior() == QAbstractItemView::SelectRows) {
+        const auto position = viewItemOption->viewItemPosition;
+        const bool isOnly = position == QStyleOptionViewItem::OnlyOne;
+        const bool reverse = option->direction == Qt::RightToLeft;
+        corners = {};
+        if (isOnly || position == QStyleOptionViewItem::Beginning) {
+            corners |= reverse ? CornersRight : CornersLeft;
+        }
+        if (isOnly || position == QStyleOptionViewItem::End) {
+            corners |= reverse ? CornersLeft : CornersRight;
+        }
     }
 
     // stop here if no highlight is needed
@@ -4875,7 +4536,7 @@ bool Style::drawPanelItemViewItemPrimitive(const QStyleOption *option, QPainter 
     // render custom background
     if (hasCustomBackground && !hasSolidBackground) {
         painter->setBrushOrigin(viewItemOption->rect.topLeft());
-        _helper->renderViewItemPosition(painter, viewItemPosition, viewItemOption->direction, viewItemOption->rect, viewItemOption->backgroundBrush, QColor());
+        _helper->renderSelection(painter, rect, viewItemOption->backgroundBrush, corners);
         return true;
     }
 
@@ -4897,21 +4558,7 @@ bool Style::drawPanelItemViewItemPrimitive(const QStyleOption *option, QPainter 
         }
     }
 
-    // Focus decoration
-    QColor focusColor = color;
-    if (!hasCustomBackground) {
-        focusColor.setAlphaF(selected ? 1.0 : 0.8);
-    }
-
-    // render
-    painter->setBrush(color);
-    const auto isTable = qobject_cast<const QTableView *>(viewItemOption->widget);
-    // We want table cells to not be rounded
-    if (isTable) {
-        _helper->renderViewItemPosition(painter, QStyleOptionViewItem::ViewItemPosition::Invalid, viewItemOption->direction, rect, color, focusColor);
-    } else {
-        _helper->renderViewItemPosition(painter, viewItemPosition, viewItemOption->direction, rect, color, focusColor);
-    }
+    _helper->renderSelection(painter, rect, color, corners);
 
     return true;
 }
@@ -4949,12 +4596,9 @@ bool Style::drawIndicatorCheckBoxPrimitive(const QStyleOption *option, QPainter 
     }
     const qreal animation(_animations->widgetStateEngine().opacity(styleObject, AnimationPressed));
 
-    const qreal opacity(_animations->widgetStateEngine().opacity(styleObject, AnimationHover));
-
     // render
-    _helper->renderCheckBoxBackground(painter, rect, palette, checkBoxState, hasHighlightNeutral(widget, option, mouseOver), sunken, animation);
-    _helper
-        ->renderCheckBox(painter, rect, palette, mouseOver, checkBoxState, target, hasHighlightNeutral(widget, option, mouseOver), sunken, animation, opacity);
+    _helper->renderCheckBoxBackground(painter, rect, palette, checkBoxState, hasHighlightNeutral(widget, option, mouseOver), sunken, mouseOver, animation);
+    _helper->renderCheckBox(painter, rect, palette, checkBoxState, target, animation);
     return true;
 }
 
@@ -4985,20 +4629,9 @@ bool Style::drawIndicatorRadioButtonPrimitive(const QStyleOption *option, QPaint
     }
     const qreal animation(_animations->widgetStateEngine().opacity(styleObject, AnimationPressed));
 
-    // colors
-    const qreal opacity(_animations->widgetStateEngine().opacity(styleObject, AnimationHover));
-
     // render
-    _helper->renderRadioButtonBackground(painter, rect, palette, radioButtonState, hasHighlightNeutral(styleObject, option, mouseOver), sunken, animation);
-    _helper->renderRadioButton(painter,
-                               rect,
-                               palette,
-                               mouseOver,
-                               radioButtonState,
-                               hasHighlightNeutral(styleObject, option, mouseOver),
-                               sunken,
-                               animation,
-                               opacity);
+    _helper->renderRadioButtonBackground(painter, rect, palette, radioButtonState, hasHighlightNeutral(styleObject, option, mouseOver), sunken, mouseOver, animation);
+    _helper->renderRadioButton(painter, rect, palette, radioButtonState, animation);
 
     return true;
 }
@@ -5012,22 +4645,22 @@ bool Style::drawIndicatorButtonDropDownPrimitive(const QStyleOption *option, QPa
         return true;
     }
 
+    // flat buttons are drawn in one piece, with the arrow on top
+    if (option->state & QStyle::State_AutoRaise) {
+        return true;
+    }
+
     // button state
     bool enabled = option->state & QStyle::State_Enabled;
-    bool activeFocus = option->state & QStyle::State_HasFocus;
-    bool visualFocus = activeFocus && option->state & QStyle::State_KeyboardFocusChange && (widget == nullptr || widget->focusProxy() == nullptr);
+    bool visualFocus = BreezePrivate::hasVisualFocus(option, widget);
     bool hovered = option->state & QStyle::State_MouseOver;
     bool down = option->state & QStyle::State_Sunken;
     bool checked = option->state & QStyle::State_On;
-    bool flat = option->state & QStyle::State_AutoRaise;
     bool hasNeutralHighlight = hasHighlightNeutral(widget, option);
 
     // update animation state
-    // NOTE: Using focus animation for bg down because the pressed animation only works on press when enabled for buttons and not on release.
-    _animations->widgetStateEngine().updateState(widget, AnimationFocus, down && enabled);
     // NOTE: Using hover animation for all pen animations to prevent flickering when closing the menu.
     _animations->widgetStateEngine().updateState(widget, AnimationHover, (hovered || visualFocus || down) && enabled);
-    qreal bgAnimation = _animations->widgetStateEngine().opacity(widget, AnimationFocus);
     qreal penAnimation = _animations->widgetStateEngine().opacity(widget, AnimationHover);
 
     QRect baseRect = option->rect;
@@ -5038,33 +4671,22 @@ bool Style::drawIndicatorButtonDropDownPrimitive(const QStyleOption *option, QPa
 
     QHash<QByteArray, bool> stateProperties;
     stateProperties["enabled"] = enabled;
-    stateProperties["visualFocus"] = visualFocus;
+    stateProperties["visualFocus"] = visualFocus || down;
     stateProperties["hovered"] = hovered;
     stateProperties["down"] = down;
     stateProperties["checked"] = checked;
-    stateProperties["flat"] = flat;
     stateProperties["hasNeutralHighlight"] = hasNeutralHighlight;
-    stateProperties["isActiveWindow"] = widget ? widget->isActiveWindow() : true;
 
-    _helper->renderButtonFrame(painter, baseRect, option->palette, stateProperties, bgAnimation, penAnimation);
-
-    QRectF frameRect = _helper->strokedRect(_helper->shadowedRect(baseRect));
+    _helper->renderButtonFrame(painter, baseRect, option->palette, stateProperties, penAnimation);
 
     // also render separator
-    if (!flat || activeFocus || hovered || down || checked || penAnimation != AnimationData::OpacityInvalid) {
-        painter->setBrush(Qt::NoBrush);
-        if (option->direction == Qt::RightToLeft) {
-            QRectF separatorRect = frameRect.adjusted(0, 0, -Metrics::Frame_FrameRadius - PenWidth::Shadow, 0);
-            painter->drawLine(separatorRect.topRight(), separatorRect.bottomRight());
-        } else {
-            QRectF separatorRect = frameRect.adjusted(Metrics::Frame_FrameRadius + PenWidth::Shadow, 0, 0, 0);
-            painter->drawLine(separatorRect.topLeft(), separatorRect.bottomLeft());
-        }
-    }
-
-    if (painter->hasClipping()) {
-        painter->setClipping(false);
-    }
+    QRect separatorRect = option->rect.adjusted(0, 9, 0, -9);
+    separatorRect.setWidth(1);
+    painter->setClipping(false);
+    _helper->renderSeparator(painter,
+                             visualRect(option, separatorRect),
+                             KColorUtils::mix(option->palette.color(QPalette::Button), option->palette.color(QPalette::ButtonText), 0.3),
+                             true);
 
     return true;
 }
@@ -5313,31 +4935,6 @@ bool Style::drawIndicatorBranchPrimitive(const QStyleOption *option, QPainter *p
     return true;
 }
 
-bool Style::drawDockWidgetResizeHandlePrimitive(const QStyleOption *option, QPainter *painter, const QWidget *widget) const
-{
-    Q_UNUSED(widget);
-
-    painter->setBrush(_helper->separatorColor(option->palette));
-    painter->setPen(Qt::NoPen);
-    painter->drawRect(option->rect);
-
-    return true;
-}
-
-bool Style::drawPanelStatusBarPrimitive(const QStyleOption *option, QPainter *painter, const QWidget *widget) const
-{
-    if (widget && !widget->property("_breeze_statusbar_separator").toBool() && widget->parent() && !widget->parent()->inherits("QMainWindow")) {
-        return true;
-    }
-    auto rect(option->rect);
-    const auto color(_helper->separatorColor(option->palette));
-    const auto size = pixelMetric(QStyle::PM_SplitterWidth, option, widget);
-    rect.setHeight(size);
-    _helper->renderSeparator(painter, rect, color, false);
-
-    return true;
-}
-
 //___________________________________________________________________________________
 bool Style::drawPushButtonLabelControl(const QStyleOption *option, QPainter *painter, const QWidget *widget) const
 {
@@ -5356,7 +4953,7 @@ bool Style::drawPushButtonLabelControl(const QStyleOption *option, QPainter *pai
     const bool enabled(state & State_Enabled);
     const bool sunken(state & (State_On | State_Sunken));
     const bool mouseOver(enabled && (option->state & State_MouseOver));
-    const bool hasFocus(enabled && !mouseOver && (option->state & State_HasFocus));
+    const bool hasFocus(enabled && BreezePrivate::hasVisualFocus(option, widget));
     const bool flat(buttonOption->features & QStyleOptionButton::Flat);
 
     // content
@@ -5365,18 +4962,18 @@ bool Style::drawPushButtonLabelControl(const QStyleOption *option, QPainter *pai
 
     // contents
     auto contentsRect(rect);
+    if (sunken && !flat) {
+        contentsRect.translate(0, 1);
+    }
 
     // color role
     QPalette::ColorRole textRole;
     if (flat) {
-        if (hasFocus && sunken) {
-            textRole = QPalette::WindowText;
-        } else {
-            textRole = QPalette::WindowText;
-        }
+        // Darkly keeps the window text on its blue focus unless the button is pressed, which is hard to read
+        textRole = hasFocus && !mouseOver ? QPalette::HighlightedText : QPalette::WindowText;
 
-    } else if (hasFocus) {
-        textRole = QPalette::ButtonText;
+    } else if (hasFocus || sunken) {
+        textRole = QPalette::HighlightedText;
     } else {
         textRole = QPalette::ButtonText;
     }
@@ -5449,6 +5046,8 @@ bool Style::drawPushButtonLabelControl(const QStyleOption *option, QPainter *pai
         QIcon::Mode iconMode;
         if (!enabled) {
             iconMode = QIcon::Disabled;
+        } else if (textRole == QPalette::HighlightedText) {
+            iconMode = QIcon::Selected;
         } else {
             iconMode = QIcon::Normal;
         }
@@ -5508,17 +5107,11 @@ bool Style::drawIconButtonControl(const QStyleOption *option, QPainter *painter,
 
     // button state
     const bool enabled = option->state & QStyle::State_Enabled;
-    const bool activeFocus = option->state & QStyle::State_HasFocus;
-    // Using `widget->focusProxy() == nullptr` to work around a possible Qt bug
-    // where buttons that have a focusProxy still show focus.
-    const bool visualFocus = activeFocus && option->state & QStyle::State_KeyboardFocusChange && (widget == nullptr || widget->focusProxy() == nullptr);
+    const bool visualFocus = BreezePrivate::hasVisualFocus(option, widget);
     const bool hovered = option->state & QStyle::State_MouseOver;
     const bool down = option->state & QStyle::State_Sunken;
 
-    // NOTE: Using focus animation for bg down because the pressed animation only works on press when enabled for buttons and not on release.
-    _animations->widgetStateEngine().updateState(widget, AnimationFocus, down && enabled);
     _animations->widgetStateEngine().updateState(widget, AnimationHover, (hovered || visualFocus || down) && enabled);
-    const qreal bgAnimation = _animations->widgetStateEngine().opacity(widget, AnimationFocus);
     const qreal penAnimation = _animations->widgetStateEngine().opacity(widget, AnimationHover);
 
     const QHash<QByteArray, bool> stateProperties{
@@ -5526,11 +5119,10 @@ bool Style::drawIconButtonControl(const QStyleOption *option, QPainter *painter,
         {"visualFocus", visualFocus},
         {"hovered", hovered},
         {"down", down},
-        {"isActiveWindow", widget ? widget->isActiveWindow() : true},
         {"roundButton", true},
     };
 
-    _helper->renderButtonFrame(painter, overlayOption.rect, overlayOption.palette, stateProperties, bgAnimation, penAnimation);
+    _helper->renderButtonFrame(painter, overlayOption.rect, overlayOption.palette, stateProperties, penAnimation);
 
     drawPushButtonLabelControl(&overlayOption, painter, widget);
 
@@ -5552,9 +5144,13 @@ bool Style::drawToolButtonLabelControl(const QStyleOption *option, QPainter *pai
     const bool sunken(state & (State_On | State_Sunken));
     const bool mouseOver(enabled && (option->state & State_MouseOver));
     const bool flat(state & State_AutoRaise);
+    const bool highlighted(BreezePrivate::isToolButtonHighlighted(option, widget));
 
     // contents
     auto contentsRect(rect);
+    if (sunken && !flat) {
+        contentsRect.translate(1, 1);
+    }
 
     const auto menuStyle = BreezePrivate::toolButtonMenuArrowStyle(option);
     if (menuStyle == BreezePrivate::ToolButtonMenuArrowStyle::InlineLarge) {
@@ -5669,6 +5265,8 @@ bool Style::drawToolButtonLabelControl(const QStyleOption *option, QPainter *pai
             QIcon::Mode iconMode;
             if (!enabled) {
                 iconMode = QIcon::Disabled;
+            } else if (highlighted) {
+                iconMode = QIcon::Selected;
             } else if (mouseOver && flat) {
                 iconMode = QIcon::Active;
             } else {
@@ -5684,7 +5282,9 @@ bool Style::drawToolButtonLabelControl(const QStyleOption *option, QPainter *pai
     // render text
     if (hasText) {
         QPalette::ColorRole textRole(QPalette::ButtonText);
-        if (flat) {
+        if (highlighted) {
+            textRole = QPalette::HighlightedText;
+        } else if (flat) {
             textRole = QPalette::WindowText;
         }
 
@@ -5794,25 +5394,24 @@ bool Style::drawComboBoxLabelControl(const QStyleOption *option, QPainter *paint
     const bool enabled(state & State_Enabled);
     const bool sunken(state & (State_On | State_Sunken));
     const bool mouseOver(enabled && (option->state & State_MouseOver));
-    const bool hasFocus(enabled && !mouseOver && (option->state & State_HasFocus));
+    const bool hasFocus(enabled && BreezePrivate::hasVisualFocus(option, widget));
     const bool flat(!comboBoxOption->frame);
 
     QPalette::ColorRole textRole;
     if (flat) {
-        if (hasFocus && sunken) {
-            textRole = QPalette::WindowText;
-        } else {
-            textRole = QPalette::WindowText;
-        }
+        textRole = hasFocus && !mouseOver ? QPalette::HighlightedText : QPalette::WindowText;
 
-    } else if (hasFocus) {
-        textRole = QPalette::ButtonText;
+    } else if (hasFocus || (enabled && sunken)) {
+        textRole = QPalette::HighlightedText;
     } else {
         textRole = QPalette::ButtonText;
     }
 
     // change pen color directly
     painter->setPen(QPen(option->palette.color(textRole), 1));
+    if (sunken && !flat) {
+        painter->translate(1, 1);
+    }
 
     if (const auto cb = qstyleoption_cast<const QStyleOptionComboBox *>(option)) {
         auto editRect = proxy()->subControlRect(CC_ComboBox, cb, SC_ComboBoxEditField, widget);
@@ -5823,6 +5422,8 @@ bool Style::drawComboBoxLabelControl(const QStyleOption *option, QPainter *paint
 
             if (!enabled) {
                 mode = QIcon::Disabled;
+            } else if (textRole == QPalette::HighlightedText) {
+                mode = QIcon::Selected;
             } else {
                 mode = QIcon::Normal;
             }
@@ -5995,8 +5596,6 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
 
     // deal with separators
     if (menuItemOption->menuItemType == QStyleOptionMenuItem::Separator) {
-        auto contentsRect = rect.adjusted(Metrics::MenuItem_MarginWidth, 0,
-                                         -Metrics::MenuItem_MarginWidth, 0);
         QColor separatorColor;
         if (StyleConfigData::menuOpacity() < 100) {
             separatorColor = _helper->alphaColor(palette.color(QPalette::WindowText), _helper->frameIntensityBias());
@@ -6004,84 +5603,53 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
             separatorColor = _helper->separatorColor(palette);
         }
 
-        if (!menuItemOption->text.isEmpty()) { // icon is ignored on purpose
-            contentsRect.adjust(0, Metrics::MenuItem_MarginHeight, 0, 0);
-            int flags = visualAlignment(option->direction, Qt::AlignLeft) | Qt::AlignVCenter;
-            flags |= Qt::TextSingleLine | Qt::TextHideMnemonic | Qt::TextDontClip;
-            auto font = menuItemOption->font;
-            font.setBold(true);
-            QFontMetrics fm(font);
-            auto textRect = fm.boundingRect(contentsRect, flags, menuItemOption->text);
-            const auto &labelColor = palette.color(QPalette::Current, QPalette::WindowText);
-            painter->setFont(font);
-            painter->setBrush(Qt::NoBrush);
-            // 0.7 is from Kirigami ListSectionHeader.
-            // Not using painter->setOpacity() because it disables text antialiasing.
-            painter->setPen(_helper->alphaColor(labelColor, 0.7));
-            painter->drawText(textRect, flags, menuItemOption->text);
-            // Make spacing between label and line the same as
-            // the margin from the label to the left menu outline.
-            // This is intentionally not factored into CT_MenuItem
-            // size calculations since the line is meant to fill the
-            // remaining available area after the label has been rendered.
-            const qreal spacing = pixelMetric(PM_MenuHMargin, option, widget)
-                                + Metrics::MenuItem_MarginWidth - 1;
-            if (reverseLayout) {
-                contentsRect.setRight(textRect.left() - spacing);
-            } else {
-                contentsRect.setLeft(textRect.right() + spacing);
-            }
+        if (menuItemOption->text.isEmpty()) {
+            const int margin = 2 * Metrics::MenuItem_MarginWidth;
+            _helper->renderSeparator(painter, rect.adjusted(margin, 0, -margin, 0), separatorColor);
+        } else {
+            // Flexoki-Rams: a title is centered over its line, as in Darkly. The icon is ignored on purpose.
+            painter->save();
+            painter->setFont(menuItemOption->font);
+            drawItemText(painter, rect, Qt::AlignCenter | Qt::TextSingleLine | Qt::TextHideMnemonic, palette, true, menuItemOption->text, QPalette::WindowText);
+            painter->restore();
+            _helper->renderSeparator(painter, QRect(rect.left(), rect.bottom() - Metrics::MenuItem_MarginHeight, rect.width(), 1), separatorColor);
         }
-
-        _helper->renderSeparator(painter, contentsRect, separatorColor);
         return true;
     }
 
     // render hover and focus
-    if (useStrongFocus && (selected || sunken)) {
-        auto color = _helper->focusColor(palette);
-        // When clicking, use the same background color
-        auto outlineColor = color;
-        if (!sunken) {
-            // If not clicking, use the alphaColor
-            color = _helper->alphaColor(color, Metrics::Blend_Value);
-            outlineColor = _helper->focusOutlineColor(palette);
-        }
-
-        Sides sides;
-        if (!menuItemOption->menuRect.isNull()) {
-            const auto seamlessEdges = _helper->menuSeamlessEdges(widget);
-
-            if (rect.top() <= menuItemOption->menuRect.top() && !seamlessEdges.testFlag(Qt::TopEdge)) {
-                sides |= SideTop;
-            }
-            if (rect.bottom() >= menuItemOption->menuRect.bottom() && !seamlessEdges.testFlag(Qt::BottomEdge)) {
-                sides |= SideBottom;
-            }
-            if (rect.left() <= menuItemOption->menuRect.left() && !seamlessEdges.testFlag(Qt::LeftEdge)) {
-                sides |= SideLeft;
-            }
-            if (rect.right() >= menuItemOption->menuRect.right() && !seamlessEdges.testFlag(Qt::RightEdge)) {
-                sides |= SideRight;
-            }
-        }
-
-        _helper->renderFocusRect(painter, rect, color, outlineColor, SideTop | SideBottom | SideLeft | SideRight);
+    const bool highlighted = useStrongFocus && (selected || sunken);
+    if (highlighted) {
+        // Flexoki-Rams: a solid pill, as in Darkly
+        const auto color = _helper->focusColor(palette);
+        const int inset = sunken ? 2 : 1;
+        const qreal radius = _helper->frameRadius(PenWidth::NoPen, -1);
+        painter->setRenderHints(QPainter::Antialiasing);
+        painter->setPen(Qt::NoPen);
+        painter->setBrush(sunken ? color.darker(120) : color);
+        painter->drawRoundedRect(rect.adjusted(inset, inset, -inset, -inset), radius, radius);
     }
 
     // get rect available for contents
     auto contentsRect(insideMargin(rect, Metrics::MenuItem_MarginWidth, Metrics::MenuItem_MarginHeight));
-    contentsRect = contentsRect.marginsRemoved(QMargins(Metrics::MenuItem_TextLeftMargin, 0, 0, 0));
 
     // define relevant rectangles
     // checkbox
+    // Flexoki-Rams: as in Darkly, check boxes are a little lighter here, or they would fade into the menu
+    auto indicatorPalette = palette;
+    for (const auto role : {QPalette::Button, QPalette::Highlight}) {
+        indicatorPalette.setColor(role, palette.color(role).lighter(115));
+    }
+
     QRect checkBoxRect;
     if (menuItemOption->menuHasCheckableItems) {
-        checkBoxRect = QRect(contentsRect.left() - Metrics::MenuItem_TextLeftMargin,
+        checkBoxRect = QRect(contentsRect.left(),
                              contentsRect.top() + (contentsRect.height() - Metrics::CheckBox_Size) / 2,
                              Metrics::CheckBox_Size,
                              Metrics::CheckBox_Size);
-        contentsRect.setLeft(checkBoxRect.right() + (Metrics::MenuItem_TextLeftMargin));
+        contentsRect.setLeft(checkBoxRect.right() + Metrics::MenuItem_ItemSpacing + 1);
+    } else {
+        contentsRect.setLeft(rect.left() + 3 * Metrics::MenuItem_ItemSpacing);
     }
 
     // render checkbox indicator
@@ -6091,15 +5659,15 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
         // checkbox state
 
         CheckBoxState state(menuItemOption->checked ? CheckOn : CheckOff);
-        _helper->renderCheckBoxBackground(painter, checkBoxRect, palette, state, false, sunken);
-        _helper->renderCheckBox(painter, checkBoxRect, palette, selected, state, state, false, sunken);
+        _helper->renderCheckBoxBackground(painter, checkBoxRect, indicatorPalette, state, false, sunken, selected);
+        _helper->renderCheckBox(painter, checkBoxRect, palette, state, state);
 
     } else if (menuItemOption->checkType == QStyleOptionMenuItem::Exclusive) {
         checkBoxRect = visualRect(option, checkBoxRect);
 
         const bool active(menuItemOption->checked);
-        _helper->renderRadioButtonBackground(painter, checkBoxRect, palette, active ? RadioOn : RadioOff, false, sunken);
-        _helper->renderRadioButton(painter, checkBoxRect, palette, selected, active ? RadioOn : RadioOff, false, sunken);
+        _helper->renderRadioButtonBackground(painter, checkBoxRect, indicatorPalette, active ? RadioOn : RadioOff, false, sunken, selected);
+        _helper->renderRadioButton(painter, checkBoxRect, palette, active ? RadioOn : RadioOff);
     }
 
     // icon
@@ -6114,11 +5682,9 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
     QRect iconRect;
     if (showIcon && iconWidth > 0) {
         iconRect = QRect(contentsRect.left(), contentsRect.top() + (contentsRect.height() - iconWidth) / 2, iconWidth, iconWidth);
-        contentsRect.setLeft(iconRect.right() + Metrics::MenuItem_ItemSpacing + 1);
+        contentsRect.setLeft(iconRect.right() + 2 * Metrics::MenuItem_ItemSpacing);
         const QSize iconSize(iconMetric, iconMetric);
         iconRect = centerRect(iconRect, iconSize);
-    } else {
-        contentsRect.setLeft(contentsRect.left() + Metrics::MenuItem_ExtraLeftMargin);
     }
 
     if (showIcon && !menuItemOption->icon.isNull()) {
@@ -6127,7 +5693,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
         // icon mode
         QIcon::Mode mode;
         if (enabled) {
-            mode = sunken ? QIcon::Selected : QIcon::Normal;
+            mode = highlighted ? QIcon::Selected : QIcon::Normal;
         } else {
             mode = QIcon::Disabled;
         }
@@ -6154,7 +5720,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
         const ArrowOrientation orientation(reverseLayout ? ArrowLeft : ArrowRight);
 
         // color
-        const QColor arrowColor = _helper->arrowColor(palette, sunken ? QPalette::HighlightedText : QPalette::WindowText);
+        const QColor arrowColor = _helper->arrowColor(palette, highlighted ? QPalette::HighlightedText : QPalette::WindowText);
 
         // render
         _helper->renderArrow(painter, arrowRect, arrowColor, orientation);
@@ -6172,7 +5738,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
         painter->setFont(menuItemOption->font);
 
         // color role
-        QPalette::ColorRole role = sunken ? QPalette::HighlightedText : QPalette::WindowText;
+        QPalette::ColorRole role = highlighted ? QPalette::HighlightedText : QPalette::WindowText;
 
         // locate accelerator and render
         const int tabPosition(text.indexOf(QLatin1Char('\t')));
@@ -6308,7 +5874,7 @@ bool Style::drawProgressBarContentsControl(const QStyleOption *option, QPainter 
 
         auto contentsColor(option->state.testFlag(QStyle::State_Selected) ? palette.color(QPalette::HighlightedText) : palette.color(HighlightColor));
 
-        _helper->renderProgressBarGroove(painter, rect, contentsColor, palette.color(QPalette::Window));
+        _helper->renderProgressBarGroove(painter, rect, contentsColor);
         painter->setClipRegion(oldClipRegion);
     }
 
@@ -6319,8 +5885,8 @@ bool Style::drawProgressBarContentsControl(const QStyleOption *option, QPainter 
 bool Style::drawProgressBarGrooveControl(const QStyleOption *option, QPainter *painter, const QWidget *) const
 {
     const auto &palette(option->palette);
-    const auto color(_helper->alphaColor(palette.color(QPalette::WindowText), 0.2));
-    _helper->renderProgressBarGroove(painter, option->rect, color, palette.color(QPalette::Window));
+    const auto color(_helper->alphaColor(palette.color(QPalette::WindowText), 0.3));
+    _helper->renderProgressBarGroove(painter, option->rect.adjusted(1, 1, -1, -1), color);
     return true;
 }
 
@@ -6392,15 +5958,16 @@ bool Style::drawScrollBarSliderControl(const QStyleOption *option, QPainter *pai
         grooveAnimationOpacity = (widgetMouseOver ? 1 : 0);
     }
 
-    // define handle rect
-    QRect handleRect;
+    // Flexoki-Rams: the handle is thin at rest and grows under the mouse, like Darkly's
     const State &state(option->state);
-    const bool horizontal(state & State_Horizontal);
-    if (horizontal) {
-        handleRect = centerRect(rect, rect.width(), Metrics::ScrollBar_SliderWidth);
+    const qreal sliderWidth = Metrics::ScrollBar_SliderWidth / (2 - grooveAnimationOpacity);
+    QRectF handleRect(rect);
+    if (state & State_Horizontal) {
+        handleRect.setHeight(sliderWidth);
     } else {
-        handleRect = centerRect(rect, Metrics::ScrollBar_SliderWidth, rect.height());
+        handleRect.setWidth(sliderWidth);
     }
+    handleRect.moveCenter(QRectF(rect).center());
 
     const bool enabled(state & State_Enabled);
     const bool mouseOver(enabled && (state & State_MouseOver));
@@ -6422,7 +5989,7 @@ bool Style::drawScrollBarSliderControl(const QStyleOption *option, QPainter *pai
     // (grooveAnimationOpacity is already 0 or 1 by hover when animations are off).
     color.setAlphaF(color.alphaF() * (0.7 + Metrics::Blend_Value * grooveAnimationOpacity));
 
-    _helper->renderScrollBarHandle(painter, handleRect, color, palette.color(QPalette::Window));
+    _helper->renderScrollBarHandle(painter, handleRect, color);
     return true;
 }
 
@@ -6639,6 +6206,10 @@ bool Style::drawFocusFrame(const QStyleOption *option, QPainter *painter, const 
     if (focusFrame && !targetWidget) {
         return true;
     }
+    // The widget may have got a text or become editable since it took the focus.
+    if (focusFrame && focusFrame == _focusFrame && !BreezePrivate::needsFocusFrame(targetWidget)) {
+        return true;
+    }
 
     const int hmargin = proxy()->pixelMetric(QStyle::PM_FocusFrameHMargin, option, widget);
     const int vmargin = proxy()->pixelMetric(QStyle::PM_FocusFrameVMargin, option, widget);
@@ -6659,73 +6230,6 @@ bool Style::drawFocusFrame(const QStyleOption *option, QPainter *painter, const 
     if (!focusFrame) {
         focusFramePath.addRoundedRect(innerRect, innerRadius, innerRadius);
         focusFramePath.addRoundedRect(outerRect, outerRadius, outerRadius);
-    } else if (targetWidget->inherits("QLineEdit") || targetWidget->inherits("QTextEdit") || targetWidget->inherits("QAbstractSpinBox")
-               || targetWidget->inherits("QComboBox") || targetWidget->inherits("QPushButton") || targetWidget->inherits("QToolButton")) {
-        /* It's OK to check for QAbstractSpinBox instead of more specific classes
-         * because QAbstractSpinBox handles the painting for spinboxes,
-         * unlike most abstract widget classes.
-         */
-        innerRect.adjust(1, 1, -1, -1);
-        focusFramePath.addRoundedRect(innerRect, innerRadius, innerRadius);
-        outerRect = innerRect.adjusted(-hmargin, -vmargin, hmargin, vmargin);
-        focusFramePath.addRoundedRect(outerRect, outerRadius, outerRadius);
-    } else if (auto checkBox = qobject_cast<const QCheckBox *>(targetWidget)) {
-        QStyleOptionButton opt;
-        opt.initFrom(checkBox);
-        if (checkBox->isDown()) {
-            opt.state |= QStyle::State_Sunken;
-        }
-        if (checkBox->isTristate()) {
-            opt.state |= QStyle::State_NoChange;
-        } else if (checkBox->isChecked()) {
-            opt.state |= QStyle::State_On;
-        } else {
-            opt.state |= QStyle::State_Off;
-        }
-        opt.text = checkBox->text();
-        opt.icon = checkBox->icon();
-        opt.iconSize = checkBox->iconSize();
-        innerRect = subElementRect(SE_CheckBoxIndicator, &opt, checkBox);
-        innerRect.adjust(2, 2, -2, -2);
-        innerRect.translate(hmargin, vmargin);
-        focusFramePath.addRoundedRect(innerRect, innerRadius, innerRadius);
-        outerRect = innerRect.adjusted(-hmargin, -vmargin, hmargin, vmargin);
-        focusFramePath.addRoundedRect(outerRect, outerRadius, outerRadius);
-    } else if (auto radioButton = qobject_cast<const QRadioButton *>(targetWidget)) {
-        QStyleOptionButton opt;
-        opt.initFrom(radioButton);
-        if (radioButton->isDown()) {
-            opt.state |= QStyle::State_Sunken;
-        }
-        if (radioButton->isChecked()) {
-            opt.state |= QStyle::State_On;
-        } else {
-            opt.state |= QStyle::State_Off;
-        }
-        opt.text = radioButton->text();
-        opt.icon = radioButton->icon();
-        opt.iconSize = radioButton->iconSize();
-        innerRect = subElementRect(SE_RadioButtonIndicator, &opt, radioButton);
-        innerRect.adjust(2, 2, -2, -2);
-        innerRect.translate(hmargin, vmargin);
-        innerRadius = innerRect.height() / 2.0;
-        focusFramePath.addRoundedRect(innerRect, innerRadius, innerRadius);
-        outerRect = innerRect.adjusted(-hmargin, -vmargin, hmargin, vmargin);
-        outerRadius = outerRect.height() / 2.0;
-        focusFramePath.addRoundedRect(outerRect, outerRadius, outerRadius);
-    } else if (auto slider = qobject_cast<const QSlider *>(targetWidget)) {
-        QStyleOptionSlider opt;
-        _helper->initSliderStyleOption(slider, &opt);
-        innerRect = subControlRect(CC_Slider, &opt, SC_SliderHandle, slider);
-        auto outerRect = _helper->pathForSliderHandleFocusFrame(focusFramePath, innerRect, hmargin, vmargin);
-        if (_focusFrame) {
-            // Workaround QFocusFrame not fully repainting outside the bounds of the targetWidget
-            auto previousRect = _focusFrame->property("_lastOuterRect").value<QRectF>();
-            if (previousRect != outerRect) {
-                _focusFrame->update();
-                _focusFrame->setProperty("_lastOuterRect", outerRect);
-            }
-        }
     } else if (auto dial = qobject_cast<const QDial *>(targetWidget)) {
         QStyleOptionSlider opt;
         opt.initFrom(dial);
@@ -6788,12 +6292,30 @@ bool Style::drawFocusFrame(const QStyleOption *option, QPainter *painter, const 
         focusFramePath.addRoundedRect(innerRect, innerRadius, innerRadius);
         outerRect = innerRect.adjusted(-hmargin, -vmargin, hmargin, vmargin);
         focusFramePath.addRoundedRect(outerRect, outerRadius, outerRadius);
+    } else if (BreezePrivate::isBareIndicator(targetWidget)) {
+        // around the indicator only: a layout can make the widget much wider
+        const bool isRadio = qobject_cast<const QRadioButton *>(targetWidget);
+        QStyleOptionButton opt;
+        opt.initFrom(targetWidget);
+        innerRect = subElementRect(isRadio ? SE_RadioButtonIndicator : SE_CheckBoxIndicator, &opt, targetWidget);
+        innerRect.adjust(1, 1, -1, -1);
+        innerRect.translate(hmargin, vmargin);
+        innerRadius = isRadio ? innerRect.height() / 2.0 : Metrics::CheckBox_Radius;
+        focusFramePath.addRoundedRect(innerRect, innerRadius, innerRadius);
+        outerRect = innerRect.adjusted(-hmargin, -vmargin, hmargin, vmargin);
+        outerRadius = innerRadius + vmargin;
+        focusFramePath.addRoundedRect(outerRect, outerRadius, outerRadius);
     } else {
+        if (const auto scrollArea = qobject_cast<const QAbstractScrollArea *>(targetWidget); scrollArea && hasRoundedFrame(scrollArea)) {
+            innerRect = _helper->frameRect(innerRect, scrollArea->isWindow());
+            outerRect = innerRect.adjusted(-hmargin, -vmargin, hmargin, vmargin);
+        }
         focusFramePath.addRoundedRect(innerRect, innerRadius, innerRadius);
         focusFramePath.addRoundedRect(outerRect, outerRadius, outerRadius);
     }
 
-    auto outerColor = _helper->alphaColor(option->palette.highlight().color(), Metrics::Blend_Value);
+    // Flexoki-Rams: the only mark these widgets have, so 3:1 against the window (WCAG). Breeze's 0.3 stays below 2:1.
+    auto outerColor = _helper->alphaColor(option->palette.highlight().color(), 0.8);
 
     painter->setRenderHint(QPainter::Antialiasing);
     painter->fillPath(focusFramePath, outerColor);
@@ -6864,49 +6386,26 @@ bool Style::drawHeaderSectionControl(const QStyleOption *option, QPainter *paint
     painter->setPen(Qt::NoPen);
     painter->drawRect(rect);
 
-    // outline
-    painter->setBrush(Qt::NoBrush);
-    painter->setPen(_helper->alphaColor(palette.color(QPalette::WindowText), _helper->frameIntensityBias()));
-
+    // lines at the bottom and at the end of the section
+    // Flexoki-Rams: as in Darkly, none at the end of a header that already meets the edge of its frame
+    const auto line = _helper->headerLineColor(palette);
+    const int side = reverseLayout ? rect.left() : rect.right();
     if (isCorner) {
-        if (reverseLayout) {
-            painter->drawPoint(rect.bottomLeft());
-        } else {
-            painter->drawPoint(rect.bottomRight());
-        }
+        painter->fillRect(side, rect.bottom(), 1, 1, line);
 
     } else if (horizontal) {
-        painter->drawLine(rect.bottomLeft(), rect.bottomRight());
+        painter->fillRect(rect.left(), rect.bottom(), rect.width(), 1, line);
+
+        const bool isFirst(headerOption->position == QStyleOptionHeader::Beginning);
+        const bool isLast(widget && (reverseLayout ? rect.left() <= 0 : rect.right() >= widget->width() - 1)
+                          && headerMargins(widget) & (reverseLayout ? Qt::LeftEdge : Qt::RightEdge));
+        if ((headerOption->section != 0 || isFirst) && !isLast) {
+            painter->fillRect(side, rect.top(), 1, rect.height() - 1, line);
+        }
 
     } else {
-        if (reverseLayout) {
-            painter->drawLine(rect.topLeft(), rect.bottomLeft());
-        } else {
-            painter->drawLine(rect.topRight(), rect.bottomRight());
-        }
-    }
-
-    // separators
-    painter->setPen(_helper->alphaColor(palette.color(QPalette::WindowText), _helper->frameIntensityBias()));
-
-    // If the separator is next to a "HeaderEmptyArea", skip it and let that draw
-    // the separator instead. This means that those separators are only visible when necessary.
-
-    if (horizontal) {
-        if (headerOption->position != QStyleOptionHeader::OnlyOneSection) {
-            if (reverseLayout && headerOption->position != QStyleOptionHeader::Beginning) {
-                painter->drawLine(rect.topLeft(), rect.bottomLeft() - QPoint(0, 1));
-            } else if (!reverseLayout && headerOption->position != QStyleOptionHeader::End) {
-                painter->drawLine(rect.topRight(), rect.bottomRight() - QPoint(0, 1));
-            }
-        }
-
-    } else if (headerOption->position != QStyleOptionHeader::End) {
-        if (reverseLayout) {
-            painter->drawLine(rect.bottomLeft() + QPoint(1, 0), rect.bottomRight());
-        } else {
-            painter->drawLine(rect.bottomLeft(), rect.bottomRight() - QPoint(1, 0));
-        }
+        painter->fillRect(side, rect.top(), 1, rect.height(), line);
+        painter->fillRect(reverseLayout ? rect.left() + 1 : rect.left(), rect.bottom(), rect.width() - 1, 1, line);
     }
 
     return true;
@@ -6928,38 +6427,12 @@ bool Style::drawHeaderEmptyAreaControl(const QStyleOption *option, QPainter *pai
     painter->setPen(Qt::NoPen);
     painter->drawRect(rect);
 
-    // outline
-    painter->setBrush(Qt::NoBrush);
-    painter->setPen(_helper->alphaColor(palette.color(QPalette::ButtonText), 0.1));
-
+    // line at the end of the header
+    const auto line = _helper->headerLineColor(palette);
     if (horizontal) {
-        painter->drawLine(rect.bottomLeft(), rect.bottomRight());
-
+        painter->fillRect(rect.left(), rect.bottom(), rect.width(), 1, line);
     } else {
-        if (reverseLayout) {
-            painter->drawLine(rect.topLeft(), rect.bottomLeft());
-        } else {
-            painter->drawLine(rect.topRight(), rect.bottomRight());
-        }
-    }
-
-    // separators
-    painter->setPen(_helper->alphaColor(palette.color(QPalette::WindowText), _helper->frameIntensityBias()));
-
-    if (horizontal) {
-        // 26aa20407d in qtbase introduced a 1px empty area in reversed horizontal headers. Ignore it.
-        if (reverseLayout && rect.width() != 1) {
-            painter->drawLine(rect.topRight(), rect.bottomRight() - QPoint(0, 1));
-        } else if (!reverseLayout) {
-            painter->drawLine(rect.topLeft(), rect.bottomLeft() - QPoint(0, 1));
-        }
-
-    } else {
-        if (reverseLayout) {
-            painter->drawLine(rect.topLeft() + QPoint(1, 0), rect.topRight());
-        } else {
-            painter->drawLine(rect.topLeft(), rect.topRight() - QPoint(1, 0));
-        }
+        painter->fillRect(reverseLayout ? rect.left() : rect.right(), rect.top(), 1, rect.height(), line);
     }
 
     return true;
@@ -7090,13 +6563,13 @@ bool Style::drawTabBarTabLabelControl(const QStyleOption *option, QPainter *pain
             painter->drawPixmap(iconRect.x(), iconRect.y(), tabIcon);
         }
 
-        proxy()->drawItemText(painter,
-                              tr,
-                              alignment,
-                              tab->palette,
-                              tab->state & State_Enabled,
-                              tab->text,
-                              widget ? widget->foregroundRole() : QPalette::WindowText);
+        const auto role = widget ? widget->foregroundRole() : QPalette::WindowText;
+        auto textPalette = tab->palette;
+        if (!tab->documentMode && !(tab->state & (State_Selected | State_MouseOver))) {
+            // Flexoki-Rams: as in Darkly, the other tabs are a little quieter
+            textPalette.setColor(role, _helper->alphaColor(textPalette.color(role), 0.75));
+        }
+        proxy()->drawItemText(painter, tr, alignment, textPalette, tab->state & State_Enabled, tab->text, role);
         pss.restore();
 
         if (tab->state & State_HasFocus) {
@@ -7201,22 +6674,13 @@ bool Style::drawTabBarTabShapeControl(const QStyleOption *option, QPainter *pain
 
     // palette and state
     const bool enabled = option->state & State_Enabled;
-    const bool activeFocus = option->state & State_HasFocus;
-    const bool visualFocus = activeFocus && option->state & QStyle::State_KeyboardFocusChange;
     const bool hovered = option->state & State_MouseOver;
-    const bool down = option->state & State_Sunken;
     const bool selected = option->state & State_Selected;
-    const bool north = tabOption->shape == QTabBar::RoundedNorth || tabOption->shape == QTabBar::TriangularNorth;
-    const bool south = tabOption->shape == QTabBar::RoundedSouth || tabOption->shape == QTabBar::TriangularSouth;
-    const bool west = tabOption->shape == QTabBar::RoundedWest || tabOption->shape == QTabBar::TriangularWest;
-    const bool east = tabOption->shape == QTabBar::RoundedEast || tabOption->shape == QTabBar::TriangularEast;
-
     // check if tab is being dragged
     const bool isDragged(widget && selected && painter->device() != widget);
-    const bool isLocked(widget && _tabBarData->isLocked(widget));
 
     // store rect
-    auto rect(option->rect);
+    const auto &rect(option->rect);
 
     // update mouse over animation state
     _animations->tabBarEngine().updateState(widget, rect.topLeft(), AnimationHover, hovered && !selected && enabled);
@@ -7229,169 +6693,33 @@ bool Style::drawTabBarTabShapeControl(const QStyleOption *option, QPainter *pain
         _tabBarData->release();
     }
 
-    // tab position
-    const QStyleOptionTab::TabPosition &position = tabOption->position;
-    const bool isSingle(position == QStyleOptionTab::OnlyOneTab);
-    const bool isQtQuickControl(this->isQtQuickControl(option, widget));
-    bool isFirst(isSingle || position == QStyleOptionTab::Beginning);
-    bool isLast(isSingle || position == QStyleOptionTab::End);
-    bool isLeftOfSelected(!isLocked && tabOption->selectedPosition == QStyleOptionTab::NextIsSelected);
-    bool isRightOfSelected(!isLocked && tabOption->selectedPosition == QStyleOptionTab::PreviousIsSelected);
+    // Flexoki-Rams: Darkly's tabs. A tinted strip, rounded only at its two ends, with the selected tab as a pill on it.
     const bool verticalTabs(isVerticalTab(tabOption));
-    const auto tabBar = qobject_cast<const QTabBar *>(widget);
-    const bool isStatic = tabOption->documentMode && tabBar && !tabBar->tabsClosable() && !tabBar->isMovable() && (tabBar->expanding() || verticalTabs);
-
-    // true if widget is aligned to the frame
-    // need to check for 'isRightOfSelected' because for some reason the isFirst flag is set when active tab is being moved
-    isFirst &= !isRightOfSelected;
-    isLast &= !isLeftOfSelected;
-
-    // swap state based on reverse layout, so that they become layout independent
-    const bool reverseLayout(option->direction == Qt::RightToLeft);
-    if (reverseLayout && !verticalTabs) {
+    const bool isSingle(tabOption->position == QStyleOptionTab::OnlyOneTab);
+    bool isFirst(isSingle || tabOption->position == QStyleOptionTab::Beginning);
+    bool isLast(isSingle || tabOption->position == QStyleOptionTab::End);
+    if (option->direction == Qt::RightToLeft && !verticalTabs) {
         qSwap(isFirst, isLast);
-        qSwap(isLeftOfSelected, isRightOfSelected);
     }
 
-    // overlap
-    // for QtQuickControls, overlap is already accounted for in the option. Unlike in the qwidget case
-    const int overlap = isQtQuickControl || isStatic ? 0 : Metrics::TabBar_TabOverlap;
-
-    // adjust rect and define corners based on tabbar orientation
     Corners corners;
-    switch (tabOption->shape) {
-    case QTabBar::RoundedNorth:
-    case QTabBar::TriangularNorth:
-        if (selected) {
-            corners = CornersTop;
-        } else {
-            if (isFirst) {
-                corners |= CornerTopLeft;
-            }
-            if (isLast) {
-                corners |= CornerTopRight;
-            }
-            if (isRightOfSelected) {
-                rect.adjust(-Metrics::Frame_FrameRadius, 0, 0, 0);
-            }
-            if (isLeftOfSelected) {
-                rect.adjust(0, 0, Metrics::Frame_FrameRadius, 0);
-            } else if (!isLast) {
-                rect.adjust(0, 0, overlap, 0);
-            }
-        }
-        break;
-
-    case QTabBar::RoundedSouth:
-    case QTabBar::TriangularSouth:
-        if (selected) {
-            corners = CornersBottom;
-        } else {
-            if (isFirst) {
-                corners |= CornerBottomLeft;
-            }
-            if (isLast) {
-                corners |= CornerBottomRight;
-            }
-            if (isRightOfSelected) {
-                rect.adjust(-Metrics::Frame_FrameRadius, 0, 0, 0);
-            }
-            if (isLeftOfSelected) {
-                rect.adjust(0, 0, Metrics::Frame_FrameRadius, 0);
-            } else if (!isLast) {
-                rect.adjust(0, 0, overlap, 0);
-            }
-        }
-        break;
-
-    case QTabBar::RoundedWest:
-    case QTabBar::TriangularWest:
-        if (selected) {
-            corners = CornersLeft;
-        } else {
-            if (isFirst) {
-                corners |= CornerTopLeft;
-            }
-            if (isLast) {
-                corners |= CornerBottomLeft;
-            }
-            if (isRightOfSelected) {
-                rect.adjust(0, -Metrics::Frame_FrameRadius, 0, 0);
-            }
-            if (isLeftOfSelected) {
-                rect.adjust(0, 0, 0, Metrics::Frame_FrameRadius);
-            } else if (!isLast) {
-                rect.adjust(0, 0, 0, overlap);
-            }
-        }
-        break;
-
-    case QTabBar::RoundedEast:
-    case QTabBar::TriangularEast:
-        if (selected) {
-            corners = CornersRight;
-        } else {
-            if (isFirst) {
-                corners |= CornerTopRight;
-            }
-            if (isLast) {
-                corners |= CornerBottomRight;
-            }
-            if (isRightOfSelected) {
-                rect.adjust(0, -Metrics::Frame_FrameRadius, 0, 0);
-            }
-            if (isLeftOfSelected) {
-                rect.adjust(0, 0, 0, Metrics::Frame_FrameRadius);
-            } else if (!isLast) {
-                rect.adjust(0, 0, 0, overlap);
-            }
-        }
-        break;
-
-    default:
-        break;
+    if (isFirst) {
+        corners |= verticalTabs ? CornersTop : CornersLeft;
     }
-    switch (tabOption->shape) {
-    case QTabBar::RoundedNorth:
-    case QTabBar::TriangularNorth:
-        rect.adjust(0, 0, 0, 1);
-        break;
-    case QTabBar::RoundedSouth:
-    case QTabBar::TriangularSouth:
-        rect.adjust(0, 0, 0, -1);
-        break;
-    case QTabBar::RoundedWest:
-    case QTabBar::TriangularWest:
-        rect.adjust(0, 0, 1, 0);
-        break;
-    case QTabBar::RoundedEast:
-    case QTabBar::TriangularEast:
-        rect.adjust(0, 0, -1, 0);
-        break;
+    if (isLast) {
+        corners |= verticalTabs ? CornersBottom : CornersRight;
     }
+
+    const auto tabWidget = widget ? qobject_cast<const QTabWidget *>(widget->parentWidget()) : nullptr;
 
     QHash<QByteArray, bool> stateProperties;
     stateProperties["enabled"] = enabled;
-    stateProperties["visualFocus"] = visualFocus;
     stateProperties["hovered"] = hovered;
-    stateProperties["down"] = down;
     stateProperties["selected"] = selected;
-    stateProperties["documentMode"] = true;
-    stateProperties["north"] = north;
-    stateProperties["south"] = south;
-    stateProperties["west"] = west;
-    stateProperties["east"] = east;
-    stateProperties["isRightOfSelected"] = isRightOfSelected;
-    stateProperties["isFirst"] = isFirst;
-    stateProperties["isLast"] = isLast;
-    stateProperties["isQtQuickControl"] = isQtQuickControl;
-    stateProperties["hasAlteredBackground"] = hasAlteredBackground(widget);
+    stateProperties["raised"] = tabWidget && !tabWidget->documentMode();
+    stateProperties["onFrame"] = isQtQuickControl(option, widget) || hasAlteredBackground(widget);
 
-    if (isStatic) {
-        _helper->renderStaticTabBarTab(painter, rect, option->palette, stateProperties, corners, animation);
-    } else {
-        _helper->renderTabBarTab(painter, rect, option->palette, stateProperties, corners, animation);
-    }
+    _helper->renderTabBarTab(painter, rect, option->palette, stateProperties, corners, animation);
 
     return true;
 }
@@ -7562,16 +6890,6 @@ bool Style::drawDockWidgetTitleControl(const QStyleOption *option, QPainter *pai
         rect.adjust(4, 0, 0, 0);
     }
 
-    if (!verticalTitleBar) {
-        auto rect(option->rect);
-        rect.setY(rect.height() - 1);
-        rect.setHeight(1);
-        auto palette = option->palette;
-        palette.setCurrentColorGroup(QPalette::Disabled);
-        const auto color(_helper->separatorColor(palette));
-        _helper->renderSeparator(painter, rect, color, false);
-    }
-
     QString title(dockWidgetOption->title);
     int titleWidth = dockWidgetOption->fontMetrics.size(_mnemonics->textFlags(), title).width();
     int width = verticalTitleBar ? rect.height() : rect.width();
@@ -7599,14 +6917,6 @@ bool Style::drawDockWidgetTitleControl(const QStyleOption *option, QPainter *pai
 }
 
 //______________________________________________________________
-bool Style::drawSplitterControl(const QStyleOption *option, QPainter *painter, [[maybe_unused]] const QWidget *widget) const
-{
-    painter->setBrush(_helper->separatorColor(option->palette));
-    painter->setPen(Qt::NoPen);
-    painter->drawRect(option->rect);
-    return true;
-}
-
 //______________________________________________________________
 bool Style::drawGroupBoxComplexControl(const QStyleOptionComplex *option, QPainter *painter, const QWidget *widget) const
 {
@@ -7739,15 +7049,12 @@ bool Style::drawToolButtonComplexControl(const QStyleOptionComplex *option, QPai
         return true;
     }
 
-    // need to alter palette for focused buttons
-    const bool activeFocus = option->state & QStyle::State_HasFocus;
     const bool hovered = option->state & QStyle::State_MouseOver;
     bool flat = option->state & QStyle::State_AutoRaise;
 
     // update animation state
     // mouse over takes precedence over focus
     _animations->widgetStateEngine().updateState(widget, AnimationHover, hovered);
-    _animations->widgetStateEngine().updateState(widget, AnimationFocus, activeFocus && !hovered);
 
     // detect buttons in tabbar, for which special rendering is needed
     const bool inTabBar(widget && qobject_cast<const QTabBar *>(widget->parentWidget()));
@@ -7773,14 +7080,26 @@ bool Style::drawToolButtonComplexControl(const QStyleOptionComplex *option, QPai
     }
 
     // arrow
+    const auto drawArrow = [&]() {
+        if (BreezePrivate::isToolButtonHighlighted(option, widget)) {
+            _helper->renderArrow(painter, copy.rect, option->palette.color(QPalette::HighlightedText), ArrowDown);
+        } else {
+            drawIndicatorArrowPrimitive(ArrowDown, &copy, painter, widget);
+        }
+    };
     if (menuStyle == BreezePrivate::ToolButtonMenuArrowStyle::SubControl) {
         copy.rect = menuRect;
         drawPrimitive(PE_IndicatorButtonDropDown, &copy, painter, widget);
+        if (!flat && option->state & (State_On | State_Sunken)) {
+            copy.rect.translate(1, 1);
+        }
 
         copy.state &= ~State_MouseOver;
         copy.state &= ~State_Sunken;
         copy.state &= ~State_On;
-        drawPrimitive(PE_IndicatorArrowDown, &copy, painter, widget);
+        // Flexoki-Rams: closer to the text, as in Darkly
+        copy.rect.translate(option->direction == Qt::RightToLeft ? 3 : -3, 0);
+        drawArrow();
 
     } else if (menuStyle == BreezePrivate::ToolButtonMenuArrowStyle::InlineSmall || menuStyle == BreezePrivate::ToolButtonMenuArrowStyle::InlineLarge) {
         copy.rect = menuRect;
@@ -7789,14 +7108,14 @@ bool Style::drawToolButtonComplexControl(const QStyleOptionComplex *option, QPai
         copy.state &= ~State_On;
 
         if (menuStyle == BreezePrivate::ToolButtonMenuArrowStyle::InlineSmall) {
-            drawIndicatorArrowPrimitive(ArrowDown, &copy, painter, widget);
+            drawArrow();
         } else {
             if (option->direction == Qt::RightToLeft) {
                 copy.rect.translate(Metrics::Button_ItemSpacing, 0);
             } else {
                 copy.rect.translate(-Metrics::Button_ItemSpacing, 0);
             }
-            drawIndicatorArrowPrimitive(ArrowDown, &copy, painter, widget);
+            drawArrow();
         }
     }
 
@@ -7834,8 +7153,7 @@ bool Style::drawComboBoxComplexControl(const QStyleOptionComplex *option, QPaint
 {
     // state
     bool enabled = option->state & QStyle::State_Enabled;
-    bool activeFocus = option->state & QStyle::State_HasFocus;
-    bool visualFocus = activeFocus && option->state & QStyle::State_KeyboardFocusChange && (widget == nullptr || widget->focusProxy() == nullptr);
+    bool visualFocus = BreezePrivate::hasVisualFocus(option, widget);
     bool hovered = option->state & QStyle::State_MouseOver;
     // Only true if the arrow (SC_ComboBoxArrow) is pressed
     bool down = option->state & QStyle::State_Sunken;
@@ -7865,24 +7183,20 @@ bool Style::drawComboBoxComplexControl(const QStyleOptionComplex *option, QPaint
                 drawPrimitive(PE_FrameLineEdit, option, painter, widget);
             }
         } else {
-            // NOTE: Using focus animation for bg down because the pressed animation only works on press when enabled for buttons and not on release.
-            _animations->widgetStateEngine().updateState(widget, AnimationFocus, (down || checked) && enabled);
             // NOTE: Using hover animation for all pen animations to prevent flickering when closing the menu.
             _animations->widgetStateEngine().updateState(widget, AnimationHover, (hovered || visualFocus || down || checked) && enabled);
-            qreal bgAnimation = _animations->widgetStateEngine().opacity(widget, AnimationFocus);
             qreal penAnimation = _animations->widgetStateEngine().opacity(widget, AnimationHover);
 
             QHash<QByteArray, bool> stateProperties;
             stateProperties["enabled"] = enabled;
-            stateProperties["visualFocus"] = visualFocus;
+            stateProperties["visualFocus"] = visualFocus || (!flat && (down || checked));
             stateProperties["hovered"] = hovered;
             // See notes for down and checked above.
             stateProperties["down"] = down || checked;
             stateProperties["flat"] = flat;
             stateProperties["hasNeutralHighlight"] = hasNeutralHighlight;
-            stateProperties["isActiveWindow"] = widget ? widget->isActiveWindow() : true;
 
-            _helper->renderButtonFrame(painter, option->rect, option->palette, stateProperties, bgAnimation, penAnimation);
+            _helper->renderButtonFrame(painter, option->rect, option->palette, stateProperties, penAnimation);
         }
     }
 
@@ -7927,21 +7241,25 @@ bool Style::drawComboBoxComplexControl(const QStyleOptionComplex *option, QPaint
         } else if (flat) {
             if (empty || !enabled) {
                 arrowColor = _helper->arrowColor(option->palette, QPalette::Disabled, QPalette::WindowText);
-            } else if (activeFocus && !hovered && down) {
-                arrowColor = option->palette.color(QPalette::WindowText);
+            } else if (visualFocus && !hovered) {
+                arrowColor = option->palette.color(QPalette::HighlightedText);
             } else {
                 arrowColor = _helper->arrowColor(option->palette, QPalette::WindowText);
             }
         } else if (empty || !enabled) {
             arrowColor = _helper->arrowColor(option->palette, QPalette::Disabled, QPalette::ButtonText);
-        } else if (activeFocus && !hovered) {
-            arrowColor = option->palette.color(QPalette::WindowText);
+        } else if (visualFocus || down || checked) {
+            arrowColor = option->palette.color(QPalette::HighlightedText);
         } else {
             arrowColor = _helper->arrowColor(option->palette, QPalette::ButtonText);
         }
 
         // arrow rect
         auto arrowRect(subControlRect(CC_ComboBox, option, SC_ComboBoxArrow, widget));
+        arrowRect.translate(option->direction == Qt::RightToLeft ? 3 : -3, 0);
+        if ((down || checked) && !flat && !editable) {
+            arrowRect.translate(1, 1);
+        }
 
         // render
         _helper->renderArrow(painter, arrowRect, arrowColor, ArrowDown);
@@ -8086,10 +7404,10 @@ bool Style::drawSliderComplexControl(const QStyleOptionComplex *option, QPainter
     // groove
     if (sliderOption->subControls & SC_SliderGroove) {
         // base color
-        const auto grooveColor(_helper->alphaColor(palette.color(QPalette::WindowText), 0.2));
+        const auto grooveColor(_helper->alphaColor(palette.color(QPalette::WindowText), 0.3));
 
         if (!enabled) {
-            _helper->renderSliderGroove(painter, grooveRect, grooveColor, palette.color(QPalette::Window));
+            _helper->renderSliderGroove(painter, grooveRect, grooveColor);
         } else {
             const bool upsideDown(sliderOption->upsideDown);
 
@@ -8107,10 +7425,9 @@ bool Style::drawSliderComplexControl(const QStyleOptionComplex *option, QPainter
                     std::swap(leftRect, rightRect);
                 }
 
-                // Background
-                _helper->renderSliderGroove(painter, leftRect.united(rightRect), grooveColor, palette.color(QPalette::Window));
-                // Fill
-                _helper->renderSliderGroove(painter, upsideDown ? rightRect : leftRect, highlight, palette.color(QPalette::Window));
+                // the part that is not filled is thinner
+                _helper->renderSliderGroove(painter, (upsideDown ? leftRect : rightRect).adjusted(0, 1, 0, -1), grooveColor);
+                _helper->renderSliderGroove(painter, upsideDown ? rightRect : leftRect, highlight);
 
             } else {
                 auto topRect(grooveRect);
@@ -8118,10 +7435,8 @@ bool Style::drawSliderComplexControl(const QStyleOptionComplex *option, QPainter
                 topRect.setBottom(handleRect.bottom() - Metrics::Slider_ControlThickness / 2);
                 bottomRect.setTop(handleRect.top() + Metrics::Slider_ControlThickness / 2);
 
-                // Background
-                _helper->renderSliderGroove(painter, topRect.united(bottomRect), grooveColor, palette.color(QPalette::Window));
-                // Fill
-                _helper->renderSliderGroove(painter, upsideDown ? bottomRect : topRect, highlight, palette.color(QPalette::Window));
+                _helper->renderSliderGroove(painter, (upsideDown ? topRect : bottomRect).adjusted(1, 0, -1, 0), grooveColor);
+                _helper->renderSliderGroove(painter, upsideDown ? bottomRect : topRect, highlight);
             }
         }
     }
@@ -8135,21 +7450,11 @@ bool Style::drawSliderComplexControl(const QStyleOptionComplex *option, QPainter
         // animation state
         _animations->widgetStateEngine().updateState(widget, AnimationHover, handleActive && mouseOver);
         _animations->widgetStateEngine().updateState(widget, AnimationFocus, hasFocus);
-        const AnimationMode mode(_animations->widgetStateEngine().buttonAnimationMode(widget));
-        const qreal opacity(_animations->widgetStateEngine().buttonOpacity(widget));
-
-        // define colors
-        const auto &background = palette.color(QPalette::Button);
-        auto outline(_helper->sliderOutlineColor(palette, handleActive && mouseOver, hasFocus, opacity, mode));
-        if (hasFocus || (handleActive && mouseOver)) {
-            outline = hasHighlightNeutral(widget, option, handleActive && mouseOver, hasFocus)
-                ? _helper->neutralText(palette).lighter(mouseOver || hasFocus ? 150 : 100)
-                : outline;
-        }
-        const auto shadow(_helper->shadowColor(palette));
 
         // render
-        _helper->renderSliderHandle(painter, handleRect, background, outline, shadow, sunken);
+        const bool active(hasFocus || mouseOver);
+        const auto highlight(hasHighlightNeutral(widget, option, mouseOver, hasFocus) ? _helper->neutralText(palette) : palette.color(HighlightColor));
+        _helper->renderSliderHandle(painter, handleRect, active ? highlight.lighter(105) : palette.color(QPalette::Button).lighter(110), sunken);
     }
 
     return true;
@@ -8179,14 +7484,14 @@ bool Style::drawDialComplexControl(const QStyleOptionComplex *option, QPainter *
         auto grooveRect(subControlRect(CC_Dial, sliderOption, SC_SliderGroove, widget));
 
         // groove
-        const auto grooveColor(KColorUtils::mix(palette.color(QPalette::Window), palette.color(QPalette::WindowText), 0.2));
+        const auto grooveColor(KColorUtils::mix(palette.color(QPalette::Window), palette.color(QPalette::WindowText), 0.3));
 
         // angles
         const qreal first(dialAngle(sliderOption, sliderOption->minimum));
         const qreal last(dialAngle(sliderOption, sliderOption->maximum));
 
         // render groove
-        _helper->renderDialGroove(painter, grooveRect, grooveColor, palette.color(QPalette::Window), first, last);
+        _helper->renderDialGroove(painter, grooveRect, grooveColor, Metrics::Slider_GrooveThickness - 2, first, last);
 
         if (enabled) {
             // highlight
@@ -8196,7 +7501,7 @@ bool Style::drawDialComplexControl(const QStyleOptionComplex *option, QPainter *
             const qreal second(dialAngle(sliderOption, sliderOption->sliderPosition));
 
             // render contents
-            _helper->renderDialGroove(painter, grooveRect, highlight, palette.color(QPalette::Window), first, second);
+            _helper->renderDialGroove(painter, grooveRect, highlight, Metrics::Slider_GrooveThickness, first, second);
         }
     }
 
@@ -8214,16 +7519,9 @@ bool Style::drawDialComplexControl(const QStyleOptionComplex *option, QPainter *
         _animations->dialEngine().setHandleRect(widget, handleRect);
         _animations->dialEngine().updateState(widget, AnimationHover, handleActive && mouseOver);
         _animations->dialEngine().updateState(widget, AnimationFocus, hasFocus);
-        const auto mode(_animations->dialEngine().buttonAnimationMode(widget));
-        const qreal opacity(_animations->dialEngine().buttonOpacity(widget));
-
-        // define colors
-        const auto &background = palette.color(QPalette::Button);
-        const auto outline(_helper->sliderOutlineColor(palette, handleActive && mouseOver, hasFocus, opacity, mode));
-        const auto shadow(_helper->shadowColor(palette));
 
         // render
-        _helper->renderSliderHandle(painter, handleRect, background, outline, shadow, sunken);
+        _helper->renderSliderHandle(painter, handleRect, palette.color(QPalette::Button), sunken);
     }
 
     return true;
@@ -8237,7 +7535,25 @@ bool Style::drawScrollBarComplexControl(const QStyleOptionComplex *option, QPain
         return true;
     }
 
-    // Flexoki-Rams: no separator line beside the scroll bar, as in Darkly (Breeze draws a 1 px border here).
+    // Flexoki-Rams: as in Darkly, no separator line beside the scroll bar, and a groove only under the mouse
+    auto &engine = _animations->scrollBarEngine();
+    const bool animated(engine.isAnimated(widget, AnimationHover, QStyle::SC_ScrollBarGroove));
+    if ((animated || option->state & State_MouseOver) && option->subControls & SC_ScrollBarGroove) {
+        auto rect(subControlRect(CC_ScrollBar, option, SC_ScrollBarGroove, widget));
+        if (option->state & State_Horizontal) {
+            rect.setTop(rect.top() + qRound(PenWidth::Frame));
+            rect = centerRect(rect, rect.width(), Metrics::ScrollBar_SliderWidth);
+        } else {
+            if (option->direction == Qt::RightToLeft) {
+                rect.setRight(rect.right() - qRound(PenWidth::Frame));
+            } else {
+                rect.setLeft(rect.left() + qRound(PenWidth::Frame));
+            }
+            rect = centerRect(rect, Metrics::ScrollBar_SliderWidth, rect.height());
+        }
+        const qreal opacity = animated ? engine.opacity(widget, QStyle::SC_ScrollBarGroove) : 1;
+        _helper->renderScrollBarHandle(painter, rect, _helper->alphaColor(option->palette.color(QPalette::WindowText), 0.3 * opacity));
+    }
 
     // call base class primitive
     ParentStyleClass::drawComplexControl(CC_ScrollBar, option, painter, widget);
@@ -8265,9 +7581,10 @@ bool Style::drawTitleBarComplexControl(const QStyleOptionComplex *option, QPaint
     if (titleBarOption->subControls & SC_TitleBarLabel) {
         // render background
         painter->setClipRect(rect);
-        const auto outline(active ? QColor() : _helper->frameOutlineColor(palette, false, false));
-        const auto background(_helper->titleBarColor(active));
-        _helper->renderTabWidgetFrame(painter, rect.adjusted(-1, -1, 1, 3), background, outline, CornersTop);
+        painter->setRenderHint(QPainter::Antialiasing);
+        painter->setPen(Qt::NoPen);
+        painter->setBrush(_helper->titleBarColor(active));
+        painter->drawPath(_helper->roundedPath(rect.adjusted(1, 1, -1, 1), CornersTop, _helper->frameRadius(PenWidth::NoPen, -1)));
 
         const bool useSeparator(active && _helper->titleBarColor(active) != palette.color(QPalette::Window)
                                 && !(titleBarOption->titleBarState & Qt::WindowMinimized));

@@ -572,45 +572,26 @@ void Backend::setupShortcuts()
 {
     static std::once_flag once;
     std::call_once(once, [] {
+        const auto siblings = QCoreApplication::instance()->findChildren<KActionCollection *>(Qt::FindDirectChildrenOnly);
         auto *collection = new KActionCollection(QCoreApplication::instance());
-
-        auto *activatePreviousTaskAction = collection->addAction(QStringLiteral("activate previous task manager entry"));
-        QObject::connect(activatePreviousTaskAction, &QAction::triggered, collection, [](bool) {
-            dispatchActivatePreviousTask();
-        });
-        activatePreviousTaskAction->setText(i18n("Activate Previous Task Manager Entry"));
-        KGlobalAccel::self()->setGlobalShortcut(activatePreviousTaskAction, QList<QKeySequence>() << QKeySequence(Qt::META | Qt::CTRL | Qt::Key_PageUp));
-
-        auto *activateNextTaskAction = collection->addAction(QStringLiteral("activate next task manager entry"));
-        QObject::connect(activateNextTaskAction, &QAction::triggered, collection, [](bool) {
-            dispatchActivateNextTask();
-        });
-        activateNextTaskAction->setText(i18n("Activate Next Task Manager Entry"));
-        KGlobalAccel::self()->setGlobalShortcut(activateNextTaskAction, QList<QKeySequence>() << QKeySequence(Qt::META | Qt::CTRL | Qt::Key_PageDown));
-
-        auto *moveTaskBackwardAction = collection->addAction(QStringLiteral("move active task to left"));
-        QObject::connect(moveTaskBackwardAction, &QAction::triggered, collection, [](bool) {
-            dispatchMoveActiveTaskBackward();
-        });
-        moveTaskBackwardAction->setText(i18n("Move Active Task Manager Entry Backward"));
-        KGlobalAccel::self()->setGlobalShortcut(moveTaskBackwardAction,
-                                                QList<QKeySequence>() << QKeySequence(Qt::META | Qt::CTRL | Qt::SHIFT | Qt::Key_PageUp));
-
-        auto *moveTaskForwardAction = collection->addAction(QStringLiteral("move active task to right"));
-        QObject::connect(moveTaskForwardAction, &QAction::triggered, collection, [](bool) {
-            dispatchMoveActiveTaskForward();
-        });
-        moveTaskForwardAction->setText(i18n("Move Active Task Manager Entry Forward"));
-        KGlobalAccel::self()->setGlobalShortcut(moveTaskForwardAction,
-                                                QList<QKeySequence>() << QKeySequence(Qt::META | Qt::CTRL | Qt::SHIFT | Qt::Key_PageDown));
 
         for (int i = 0; i < 10; ++i) {
             const int entryNumber = i + 1;
             const auto key = static_cast<Qt::Key>(Qt::Key_0 + (entryNumber % 10));
 
-            QAction *action = collection->addAction(QStringLiteral("activate task manager entry %1").arg(QString::number(entryNumber)));
-            action->setText(i18n("Activate Task Manager Entry %1", entryNumber));
-            KGlobalAccel::setGlobalShortcut(action, entryNumber < 10 ? QKeySequence(Qt::META | key) : QKeySequence());
+            const QString name = QStringLiteral("activate task manager entry %1").arg(QString::number(entryNumber));
+
+            // KDE's own task manager, if a panel had it first, left actions with these names in this process, and
+            // KGlobalAccel calls the oldest one: listen to it, so that Meta+number works before the shell restarts.
+            QAction *action = nullptr;
+            for (auto *other : siblings) {
+                action = action ? action : other->action(name);
+            }
+            if (!action) {
+                action = collection->addAction(name);
+                action->setText(i18n("Activate Task Manager Entry %1", entryNumber));
+                KGlobalAccel::setGlobalShortcut(action, entryNumber < 10 ? QKeySequence(Qt::META | key) : QKeySequence());
+            }
             QObject::connect(action, &QAction::triggered, collection, [i](bool) {
                 dispatchActivateTaskAtIndex(i);
             });
@@ -669,34 +650,6 @@ void Backend::dispatchActivateTaskAtIndex(int index)
     }
     if (fallback) {
         Q_EMIT fallback->activateTaskAtIndexRequested(index);
-    }
-}
-
-void Backend::dispatchActivatePreviousTask()
-{
-    if (auto *target = findTargetBackend()) {
-        Q_EMIT target->activatePreviousTaskRequested();
-    }
-}
-
-void Backend::dispatchActivateNextTask()
-{
-    if (auto *target = findTargetBackend()) {
-        Q_EMIT target->activateNextTaskRequested();
-    }
-}
-
-void Backend::dispatchMoveActiveTaskBackward()
-{
-    if (auto *target = findTargetBackend()) {
-        Q_EMIT target->moveActiveTaskBackwardRequested();
-    }
-}
-
-void Backend::dispatchMoveActiveTaskForward()
-{
-    if (auto *target = findTargetBackend()) {
-        Q_EMIT target->moveActiveTaskForwardRequested();
     }
 }
 

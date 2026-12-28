@@ -4,7 +4,8 @@
 No screen needed. Fails when: an SVG does not parse or draws outside its 64 px grid; a tile's glyph (paper white)
 has less than 3:1 contrast against the lighter end of its gradient (WCAG 1.4.11 for graphics); index.theme does not
 list a folder that exists, or the line install.sh edits (Inherits=breeze,hicolor) changed; an icon name the KDE
-apps ask for is missing; the folder sections allow small sizes, which would hide the symbolic sidebar icons.
+apps ask for is missing; a folder has no line icon for small sizes (sidebars), or either section reaches into the
+other's sizes. That our names do not answer for longer ones is checked in verificar-instalacao.sh.
 """
 import os
 import re
@@ -15,14 +16,10 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 THEME = os.path.join(REPO, "src/icons/flexoki-rams")
 PAPER = "#FFFCF0"
 # What the dock launchers and the file manager ask for (checked with the .desktop files on Fedora 44).
-NEEDED_APPS = ["flexoki-rams-preferences-system", "org.kde.dolphin", "plasmadiscover", "utilities-terminal", "kwrite"]
-# Tile names that are the prefix of many Breeze names (KIconLoader shortens unknown names to a prefix inside one theme).
-FORBIDDEN_APPS = ["preferences-system", "systemsettings", "kontact"]
+NEEDED_APPS = ["preferences-system", "org.kde.dolphin", "plasmadiscover", "utilities-terminal", "kwrite"]
 NEEDED_TWINS = ["utilities-terminal-symbolic", "kate-symbolic", "folder-music-symbolic", "folder-documents-symbolic"]
 NEEDED_PLACES = ["folder-documents", "folder-download", "folder-music", "folder-pictures", "folder-videos",
-                 "user-desktop", "inode-directory"]
-# Names the sidebar and menus use; a colored copy would replace their symbolic icons (see FOLDERS in the generator).
-FORBIDDEN_PLACES = ["folder", "user-home", "folder-network", "folder-recent", "folder-open-recent"]
+                 "user-desktop", "inode-directory", "folder", "user-home", "user-trash", "folder-remote"]
 failures = []
 
 
@@ -66,16 +63,16 @@ for name in NEEDED_PLACES:
     if not os.path.exists(os.path.join(places, name + ".svg")):
         bad(f"missing folder {name}")
 
-for name in FORBIDDEN_APPS:
-    if os.path.exists(os.path.join(apps, name + ".svg")):
-        bad(f"apps/{name}.svg must not exist: it would answer about 28 Breeze names that start with it")
 twins = os.path.join(THEME, "apps-symbolic/scalable")
 for name in NEEDED_TWINS:
     if not os.path.exists(os.path.join(twins, name + ".svg")):
         bad(f"missing symbolic twin {name}")
-for name in FORBIDDEN_PLACES:
-    if os.path.exists(os.path.join(places, name + ".svg")):
-        bad(f"places-color/{name}.svg must not exist: KIconLoader would use it for the sidebar icons")
+small = os.path.join(THEME, "places-small/scalable")
+if set(os.listdir(small)) != set(os.listdir(places)):
+    bad(f"places-small and places-color differ: {sorted(set(os.listdir(small)) ^ set(os.listdir(places)))}")
+for name in os.listdir(places):
+    if twice := [c for c in ("actions", "categories", "devices", "places", "status") if os.path.exists(os.path.join(THEME, c, "scalable", name))]:
+        bad(f"{twice[0]}/{name} would beat the folder at 32 to 64 px")
 
 for f in sorted(os.listdir(apps)):
     root = check_svg(os.path.join(apps, f))
@@ -94,14 +91,16 @@ index = open(os.path.join(THEME, "index.theme")).read()
 if "\nInherits=breeze,hicolor\n" not in index:
     bad("index.theme: the Inherits=breeze,hicolor line install.sh edits is gone")
 dirs = re.search(r"^Directories=(.*)$", index, re.M).group(1).split(",")
-for d in ("apps/scalable", "places-color/scalable", "apps-symbolic/scalable"):
+for d in ("apps/scalable", "places-color/scalable", "places-small/scalable", "apps-symbolic/scalable"):
     if d not in dirs:
         bad(f"index.theme: {d} is not in Directories")
     section = re.search(rf"\[{re.escape(d)}\]\n((?:.+\n?)*)", index)
     if not section:
         bad(f"index.theme: no [{d}] section")
-    elif d.startswith("places") and int(re.search(r"MinSize=(\d+)", section.group(1)).group(1)) < 32:
+    elif d == "places-color/scalable" and int(re.search(r"MinSize=(\d+)", section.group(1)).group(1)) < 32:
         bad("index.theme: the folder section allows sizes under 32 px, which would replace the symbolic sidebar icons")
+    elif d == "places-small/scalable" and int(re.search(r"MaxSize=(\d+)", section.group(1)).group(1)) > 31:
+        bad("index.theme: the small section reaches 32 px, where the blue folders start")
 
 print("FAIL" if failures else f"ok: {len(os.listdir(apps))} app tiles, {len(os.listdir(places))} folders")
 sys.exit(1 if failures else 0)

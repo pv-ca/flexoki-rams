@@ -6,7 +6,6 @@
 
 .import org.kde.kirigami as Kirigami
 
-const iconMargin = Math.round(Kirigami.Units.smallSpacing / 4);
 const labelMargin = Kirigami.Units.smallSpacing;
 
 // NOTE: horizontalMargins() and verticalMargins() were removed as they
@@ -120,11 +119,6 @@ function preferredMaxHeight() {
             Kirigami.Units.iconSizes.small * 3,
             Kirigami.Units.iconSizes.sizeForLabels * 3);
     }
-}
-
-function preferredHeightInPopup() {
-    return Math.max(Kirigami.Units.iconSizes.sizeForLabels,
-                    Kirigami.Units.iconSizes.medium);
 }
 
 function spaceRequiredToShowText() {

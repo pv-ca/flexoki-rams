@@ -1,0 +1,14 @@
+# Colors outside the Flexoki palette that are allowed, one per line: <glob><TAB><HEX without #><TAB><reason>
+# Read by tests/verificar-paleta.py. `*` stays inside a folder, `**` crosses folders. Keep every reason specific.
+src/plasma/desktoptheme/flexoki-rams/**/background.svgz	000000	mask and shadow stops of the frame, drawn only with opacity (scripts/gerar-molduras.py)
+src/plasma/desktoptheme/flexoki-rams/**/panel-background.svgz	000000	mask and shadow stops of the frame, drawn only with opacity (scripts/gerar-molduras.py)
+src/plasma/desktoptheme/flexoki-rams/**/tooltip.svgz	000000	mask and shadow stops of the frame, drawn only with opacity (scripts/gerar-molduras.py)
+src/plasma/desktoptheme/flexoki-rams/**/background.svgz	FF00FF	hint element Plasma reads for its size and never draws (scripts/gerar-molduras.py)
+src/plasma/desktoptheme/flexoki-rams/**/panel-background.svgz	FF00FF	hint element Plasma reads for its size and never draws (scripts/gerar-molduras.py)
+src/plasma/desktoptheme/flexoki-rams/**/tooltip.svgz	FF00FF	hint element Plasma reads for its size and never draws (scripts/gerar-molduras.py)
+src/plasma/desktoptheme/flexoki-rams/**/background.svgz	00FF00	inset hint element Plasma reads for its size and never draws (scripts/gerar-molduras.py)
+src/plasma/desktoptheme/flexoki-rams/**/panel-background.svgz	00FF00	inset hint element Plasma reads for its size and never draws (scripts/gerar-molduras.py)
+src/plasma/desktoptheme/flexoki-rams/**/tooltip.svgz	00FF00	inset hint element Plasma reads for its size and never draws (scripts/gerar-molduras.py)
+src/plasma/desktoptheme/flexoki-rams/**/background.svgz	FF6600	tile hint element Plasma reads for its size and never draws (scripts/gerar-molduras.py)
+src/plasma/desktoptheme/flexoki-rams/**/panel-background.svgz	FF6600	tile hint element Plasma reads for its size and never draws (scripts/gerar-molduras.py)
+src/plasma/desktoptheme/flexoki-rams/**/tooltip.svgz	FF6600	tile hint element Plasma reads for its size and never draws (scripts/gerar-molduras.py)

@@ -14,6 +14,7 @@
 #include <KSharedConfig>
 #include <KStatefulBrush>
 
+#include <QCache>
 #include <QIcon>
 #include <QPainterPath>
 #include <QStyleOptionViewItem>
@@ -107,6 +108,18 @@ public:
         return _contrastBias;
     }
 
+    //* outline of menus and other popups: a light edge on dark schemes, where a shadow is hard to see
+    QColor popupOutlineColor(const QPalette &palette) const
+    {
+        return isDarkTheme(palette) ? QColor(255, 255, 255, 30) : QColor();
+    }
+
+    //* lines of the headers of lists and tables
+    QColor headerLineColor(const QPalette &palette) const
+    {
+        return isDarkTheme(palette) ? QColor(255, 255, 255, 30) : QColor(0, 0, 0, 30);
+    }
+
     //* frame outline color, using animations
     QColor frameOutlineColor(const QPalette &,
                              bool mouseOver = false,
@@ -114,14 +127,8 @@ public:
                              qreal opacity = AnimationData::OpacityInvalid,
                              AnimationMode = AnimationNone) const;
 
-    //* focus outline color, using animations
-    QColor focusOutlineColor(const QPalette &) const;
-
     //* hover outline color, using animations
     QColor hoverOutlineColor(const QPalette &) const;
-
-    //* side panel outline color, using animations
-    QColor sidePanelOutlineColor(const QPalette &, bool hasFocus = false, qreal opacity = AnimationData::OpacityInvalid, AnimationMode = AnimationNone) const;
 
     //* frame background color
     QColor frameBackgroundColor(const QPalette &palette) const
@@ -143,10 +150,6 @@ public:
 
     //* arrow outline color, using animations
     QColor arrowColor(const QPalette &, bool mouseOver, bool hasFocus, qreal opacity = AnimationData::OpacityInvalid, AnimationMode = AnimationNone) const;
-
-    //* slider outline color, using animations
-    QColor
-    sliderOutlineColor(const QPalette &, bool mouseOver, bool hasFocus, qreal opacity = AnimationData::OpacityInvalid, AnimationMode = AnimationNone) const;
 
     //* scrollbar handle color, using animations
     QColor
@@ -170,17 +173,24 @@ public:
     //* debug frame
     void renderDebugFrame(QPainter *, const QRectF &) const;
 
-    //* focus rect
-    void renderFocusRect(QPainter *, const QRectF &, const QBrush &, const QColor &outline = QColor(), Sides = {}) const;
-
     //* focus line
     void renderFocusLine(QPainter *, const QRectF &, const QColor &) const;
 
     //* generic frame
-    void renderFrame(QPainter *, const QRectF &, const QColor &color, const QColor &outline = QColor()) const;
+    void renderFrame(QPainter *, const QRectF &, const QColor &color, bool enabled) const;
 
-    //* generic frame, with separators only on the side
-    void renderFrameWithSides(QPainter *, const QRectF &, const QColor &color, Qt::Edges edges, const QColor &outline = QColor()) const;
+    //* where that frame is in the rect of its widget: the rest is for the shadow, plus a gap on the right as in Darkly
+    static QRect frameRect(const QRect &rect, bool isWindow)
+    {
+        constexpr int margin = Metrics::Frame_FrameWidth;
+        return rect.adjusted(margin, margin, isWindow ? -margin : -Metrics::Frame_RightGap, -margin);
+    }
+
+    //* line edit: a filled field with a shadow, and a ring in the outline color that fades in with the focus
+    void renderLineEdit(QPainter *, const QRectF &, const QColor &color, const QColor &outline, bool enabled, qreal focus) const;
+
+    //* group box: a filled panel with a shadow
+    void renderGroupBox(QPainter *, const QRectF &, const QColor &color) const;
 
     //* side panel frame
     void renderSidePanelFrame(QPainter *, const QRectF &, const QColor &outline, Side) const;
@@ -200,14 +210,13 @@ public:
                            const QRectF &rect,
                            const QPalette &palette,
                            const QHash<QByteArray, bool> &stateProperties,
-                           qreal bgAnimation = AnimationData::OpacityInvalid,
                            qreal penAnimation = AnimationData::OpacityInvalid) const;
 
     //* toolbutton frame
     void renderToolBoxFrame(QPainter *, const QRectF &, int tabWidth, const QColor &color) const;
 
     //* tab widget frame
-    void renderTabWidgetFrame(QPainter *, const QRectF &, const QColor &color, const QColor &outline, Corners) const;
+    void renderTabWidgetFrame(QPainter *, const QRectF &, const QColor &color) const;
 
     //* separator
     void renderSeparator(QPainter *, const QRectF &, const QColor &, bool vertical = false) const;
@@ -217,59 +226,47 @@ public:
                                   const QRectF &,
                                   const QPalette &palette,
                                   CheckBoxState state,
-                                  bool neutalHighlight,
+                                  bool neutralHighlight,
                                   bool sunken,
+                                  bool mouseOver,
                                   qreal animation = AnimationData::OpacityInvalid) const;
 
     //* checkbox
     void renderCheckBox(QPainter *,
                         const QRectF &,
                         const QPalette &palette,
-                        bool mouseOver,
                         CheckBoxState state,
                         CheckBoxState target,
-                        bool neutalHighlight,
-                        bool sunken,
-                        qreal animation = AnimationData::OpacityInvalid,
-                        qreal hoverAnimation = AnimationData::OpacityInvalid) const;
+                        qreal animation = AnimationData::OpacityInvalid) const;
 
     //* radio button
     void renderRadioButtonBackground(QPainter *,
                                      const QRectF &,
                                      const QPalette &palette,
                                      RadioButtonState state,
-                                     bool neutalHighlight,
+                                     bool neutralHighlight,
                                      bool sunken,
+                                     bool mouseOver,
                                      qreal animation = AnimationData::OpacityInvalid) const;
 
     //* radio button
     void renderRadioButton(QPainter *,
                            const QRectF &,
                            const QPalette &palette,
-                           bool mouseOver,
                            RadioButtonState state,
-                           bool neutalHighlight,
-                           bool sunken,
-                           qreal animation = AnimationData::OpacityInvalid,
-                           qreal hoverAnimation = AnimationData::OpacityInvalid) const;
+                           qreal animation = AnimationData::OpacityInvalid) const;
 
     //* slider groove
-    void renderSliderGroove(QPainter *, const QRectF &, const QColor &fg, const QColor &bg) const;
-
-    //* reimplementation of protected method
-    void initSliderStyleOption(const QSlider *, QStyleOptionSlider *) const;
-
-    //* slider focus frame
-    QRectF pathForSliderHandleFocusFrame(QPainterPath &, const QRectF &, int hmargin, int vmargin) const;
+    void renderSliderGroove(QPainter *, const QRectF &, const QColor &) const;
 
     //* slider handle
-    void renderSliderHandle(QPainter *, const QRectF &, const QColor &, const QColor &outline, const QColor &shadow, bool sunken) const;
+    void renderSliderHandle(QPainter *, const QRectF &, const QColor &, bool sunken) const;
 
     //* dial groove
-    void renderDialGroove(QPainter *, const QRectF &, const QColor &fg, const QColor &bg, qreal first, qreal last) const;
+    void renderDialGroove(QPainter *, const QRectF &, const QColor &, qreal penWidth, qreal first, qreal last) const;
 
     //* progress bar groove
-    void renderProgressBarGroove(QPainter *, const QRectF &, const QColor &fg, const QColor &bg) const;
+    void renderProgressBarGroove(QPainter *, const QRectF &, const QColor &) const;
 
     //* progress bar contents (animated)
     void renderProgressBarBusyContents(QPainter *painter,
@@ -281,24 +278,11 @@ public:
                                        int progress) const;
 
     //* scrollbar handle
-    void renderScrollBarHandle(QPainter *, const QRectF &, const QColor &fg, const QColor &bg) const;
-
-    //* separator between scrollbar and contents
-    void renderScrollBarBorder(QPainter *, const QRectF &, const QColor &) const;
+    void renderScrollBarHandle(QPainter *, const QRectF &, const QColor &fg) const;
 
     //* tabbar tab
     void renderTabBarTab(QPainter *, const QRectF &, const QPalette &palette, const QHash<QByteArray, bool> &stateProperties, Corners corners, qreal animation)
         const;
-    void renderStaticTabBarTab(QPainter *,
-                               const QRectF &,
-                               const QPalette &palette,
-                               const QHash<QByteArray, bool> &stateProperties,
-                               Corners corners,
-                               qreal animation) const;
-    // TODO(janet): document should be set based on whether or not we consider the
-    // tab user-editable, but Qt apps often misuse or don't use documentMode property
-    // so we're currently just always setting it to true for now
-    qreal devicePixelRatio(QPainter *) const;
 
     //* generic arrow
     void renderArrow(QPainter *, const QRectF &, const QColor &, ArrowOrientation) const;
@@ -307,17 +291,18 @@ public:
     void renderDecorationButton(QPainter *, const QRectF &, const QColor &, ButtonType, bool inverted) const;
 
     //* generic shadow for rounded rectangles
-    void renderRoundedRectShadow(QPainter *, const QRectF &, const QColor &, qreal radius) const;
+    void renderRoundedRectShadow(QPainter *, const QRectF &, int blurRadius, qreal cornerRadius) const;
+
+    //* faint black outline just outside of a rounded rect
+    void renderOutline(QPainter *, const QRectF &, qreal radius, int strength) const;
+
+    //* light line along the top edge of a control, for dark themes
+    void renderTopHighlight(QPainter *, const QRectF &, qreal radius) const;
 
     //* generic shadow for ellipses
-    void renderEllipseShadow(QPainter *, const QRectF &, const QColor &) const;
+    void renderEllipseShadow(QPainter *, const QRectF &) const;
 
-    void renderViewItemPosition(QPainter *painter,
-                                const QStyleOptionViewItem::ViewItemPosition &pos,
-                                const Qt::LayoutDirection direction,
-                                const QRectF &rect,
-                                const QBrush &bg,
-                                const QColor &outline) const;
+    void renderSelection(QPainter *, const QRectF &, const QBrush &, Corners) const;
 
     //@}
 
@@ -335,6 +320,12 @@ public:
 
     //* returns true if a given widget supports alpha channel
     bool hasAlphaChannel(const QWidget *) const;
+
+    //* returns true if a given palette has dark colors
+    bool isDarkTheme(const QPalette &palette) const
+    {
+        return qGray(palette.color(QPalette::Window).rgb()) <= 110;
+    }
 
     //* returns true if the tools area should be drawn
     bool shouldDrawToolsArea(const QWidget *) const;
@@ -356,14 +347,6 @@ public:
     //* return a QRectF with the appropriate size for a rectangle with a pen stroke
     QRectF strokedRect(const QRectF &rect, const qreal penWidth = PenWidth::Frame) const;
 
-    //* return a QRectF with the appropriate size for a rectangle with a shadow around it
-    QRectF shadowedRect(const QRectF &rect, const qreal shadowSize = PenWidth::Shadow) const
-    {
-        return rect.adjusted(shadowSize, shadowSize, -shadowSize, -shadowSize);
-    }
-
-    QMargins itemViewItemMargins(const QStyleOptionViewItem *option) const;
-
     QPixmap coloredIcon(const QIcon &icon,
                         const QPalette &palette,
                         const QSize &size,
@@ -373,9 +356,10 @@ public:
 
     static Qt::Edges menuSeamlessEdges(const QWidget *);
 
-protected:
     //* return rounded path in a given rect, with only selected corners rounded, and for a given radius
     QPainterPath roundedPath(const QRectF &, Corners, qreal) const;
+
+protected:
 
 private:
     //* configuration
@@ -389,6 +373,10 @@ private:
 
     //*@name brushes
     //@{
+    //* controls are painted often and come in few sizes, so their shadows and highlights are made once
+    mutable QCache<quint64, QPixmap> _shadows{64};
+    mutable QCache<quint64, QPainterPath> _highlights{256};
+
     KStatefulBrush _viewFocusBrush;
     KStatefulBrush _viewHoverBrush;
     KStatefulBrush _viewNegativeTextBrush;

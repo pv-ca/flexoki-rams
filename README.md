@@ -32,8 +32,8 @@ Most dark themes are a grey with a bright accent. [Flexoki](https://github.com/k
 
 | Principle | What it became here |
 |---|---|
-| Good design is unobtrusive | Scroll bars are a 4 px flat handle with no separator line. Dolphin's address bar has no box. |
-| Good design is thorough, down to the last detail | Corners are concentric: windows, panels and popups are 12 px, controls inside them are 6 px. |
+| Good design is unobtrusive | Scroll bars are a 4 px flat handle that widens under the mouse, with no separator line. Dolphin's address bar has no box. |
+| Good design is thorough, down to the last detail | Windows, panels and popups have 12 px corners; buttons and fields in KDE applications have 9 px, as in Darkly. |
 | Good design is honest | Every color is a real Flexoki value, measured and documented ([color analysis](docs/CORES.md)). Nothing here claims more than it was tested for. |
 | Good design is as little design as possible | Depth comes from even steps of lightness, not shadows or gradients. |
 | Good design is long-lasting | It stays close to Breeze's code, so a Plasma update asks for a rebuild and little else; a login warning tells you when. |
@@ -43,7 +43,7 @@ Most dark themes are a grey with a bright accent. [Flexoki](https://github.com/k
 | Part | What it is | Where |
 |---|---|---|
 | **Color schemes** | Flexoki Dark and Light, with every text color checked for contrast | `src/color-schemes/` |
-| **Application style** | A fork of Breeze 6.8.2 (`FlexokiRams`): 6 px controls, thin flat scroll bars, borderless address bar | `src/breeze-modificado/` |
+| **Application style** | A fork of Breeze 6.8.2 (`FlexokiRams`) that draws like Darkly 0.6.3: 9 px controls, soft shadows, pill tabs and selections, thin flat scroll bars, borderless address bar | `src/breeze-modificado/` |
 | **Window decoration** | 12 px corners, thin monochrome buttons, title on the left, a soft circle on hover (red for close) | `src/breeze-modificado/` |
 | **Plasma Style** | Panels, popups and tooltips with 12 px frames; follows the active color scheme | `src/plasma/desktoptheme/` |
 | **Global Themes** | `flexoki-rams-dark` and `flexoki-rams-light`: one click applies all of the above | `src/plasma/look-and-feel/` |
@@ -141,15 +141,22 @@ Nothing here is trusted because it looks right. The checks run without a screen 
 |---|---|
 | `tests/verificar-contraste.py` | text contrast of both schemes |
 | `tests/verificar-estilo.py` | Qt can create the `FlexokiRams` style (a bug once made every app fall back to Breeze) |
-| `tests/estados-do-estilo.py` | hover, focus and disabled draw differently from normal wherever Breeze does |
+| `tests/estados-do-estilo.py` | hover, focus and disabled draw differently from normal wherever Breeze does (fields under the mouse are the exception, on purpose), and keyboard focus is easy to see where a line or a ring is its only sign |
 | `tests/verificar-decoracao.sh` | the decoration loads in a headless KWin; a corrupt or missing plugin falls back to Breeze without crashing KWin |
 | `tests/verificar-gtk.sh` | libadwaita takes the scheme's colors through our CSS and keeps round buttons round |
+| `tests/verificar-tela.sh` | installs the theme, opens a headless Plasma desktop per variant and uses it: dock, menus, popups, windows, settings. Every accusation comes with a picture and a number |
 | `tests/verificar-instalacao.sh` | install twice and uninstall in a throwaway `HOME`: files, backups, settings round trip, nothing left behind |
 | `tests/verificar-aviso-de-versao.sh` | the login warning fires when Plasma, Qt, KDecoration or the GTK import changes |
 
 Details in [`tests/README.md`](tests/README.md). Every change also goes through a review by a model from another family and a code review, and the findings are applied.
 
-**Not verified yet,** and not claimed: use on a daily desktop (the installer has so far run only in throwaway homes and headless sessions), hover and tooltip feel, the dock's menus and magnification (they need a person at the mouse), performance against Breeze (the measurement script exists, [`docs/MEDICAO.md`](docs/MEDICAO.md), and has not been run), X11, other distributions, and a plugin that loads but crashes after a Plasma ABI change.
+**Not verified yet,** and not claimed: use on a daily desktop (the installer has so far run only in throwaway homes and headless sessions), hover and tooltip feel, performance against Breeze (the measurement script exists, [`docs/MEDICAO.md`](docs/MEDICAO.md), and has not been run), X11, other distributions, and a plugin that loads but crashes after a Plasma ABI change.
+
+**Known problems.** `tests/verificar-tela.sh` still accuses these:
+
+- The highlight of an open clock stops exactly at the text: the clock widget has no margin of its own.
+- In the calendar, days of other months have about 2:1 contrast: Plasma draws them at half opacity.
+- The selected search result and today in the calendar are a quiet gray fill, about 1.3:1 against the popup. This is a design choice; the check asks for 3:1.
 
 ## Updating Plasma
 
@@ -179,7 +186,7 @@ Open an issue before a large change. Keep native behavior, accessibility and mea
 
 ## Credits
 
-[Flexoki](https://github.com/kepano/flexoki) by Steph Ango (MIT) · [Breeze](https://invent.kde.org/plasma/breeze) by the KDE Community · [Darkly](https://github.com/Bali10050/Darkly) as the reference for the scroll bars, the address bar and the window buttons · [Lucide](https://lucide.dev) (ISC) · [WhiteSur cursors](https://github.com/vinceliuice/WhiteSur-cursors) by Vince Liuice (GPL-3.0) · [PlasmaDock](https://github.com/tylerwagler/PlasmaDock) by Tyler Wagler and Victor Calles (the dock) · [Klassy](https://github.com/paulmcauley/klassy) as a technical reference for extending Breeze · [Dieter Rams](https://www.vitsoe.com/us/about/good-design).
+[Flexoki](https://github.com/kepano/flexoki) by Steph Ango (MIT) · [Breeze](https://invent.kde.org/plasma/breeze) by the KDE Community · [Darkly](https://github.com/Bali10050/Darkly) (GPL-2.0-or-later) for the drawing of the application style, and as the reference for the window buttons · [Lucide](https://lucide.dev) (ISC) · [WhiteSur cursors](https://github.com/vinceliuice/WhiteSur-cursors) by Vince Liuice (GPL-3.0) · [PlasmaDock](https://github.com/tylerwagler/PlasmaDock) by Tyler Wagler and Victor Calles (the dock) · [Klassy](https://github.com/paulmcauley/klassy) as a technical reference for extending Breeze · [Dieter Rams](https://www.vitsoe.com/us/about/good-design).
 
 ## License
 

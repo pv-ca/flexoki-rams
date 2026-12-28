@@ -15,7 +15,8 @@
       }
     ],
     "Category": "Windows and Tasks",
-    "Description": "Approved Flexoki glass dock with restrained macOS hover magnification.",
+    "Description": "Dock that magnifies the icons under the pointer",
+    "Description[pt_BR]": "Dock que amplia os ícones sob o mouse",
     "EnabledByDefault": true,
     "Icon": "preferences-system-windows",
     "Id": "org.pvca.flexokidock",

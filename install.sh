@@ -81,6 +81,18 @@ fi
 echo "backed up your current settings to $backup (your original ones: $(cat "$data/flexoki-rams/backup-original"))"
 
 mkdir -p "$repo/build"
+# Build dependencies on Fedora (names from `rpm -qf` of each find_package in the two CMakeLists.txt); say what is missing
+# before cmake fails with a message that does not. Other distributions: docs/INSTALLATION.md names the CMake packages.
+deps="cmake gcc-c++ make extra-cmake-modules kdecoration-devel kf6-frameworkintegration-devel kf6-kcoreaddons-devel
+kf6-kcolorscheme-devel kf6-kconfig-devel kf6-kguiaddons-devel kf6-ki18n-devel kf6-kiconthemes-devel
+kf6-kwindowsystem-devel kf6-kcmutils-devel kf6-kglobalaccel-devel kf6-kio-devel kf6-knotifications-devel
+kf6-kservice-devel kf6-kxmlgui-devel kf6-kitemmodels-devel qt6-qtbase-devel qt6-qtsvg-devel qt6-qtdeclarative-devel
+plasma-activities-devel plasma-activities-stats-devel libksysguard-devel plasma-workspace-devel"
+if command -v rpm > /dev/null; then
+    # shellcheck disable=SC2086 # the list is words on purpose
+    missing=$(for p in $deps; do rpm -q --quiet "$p" || echo "$p"; done | tr '\n' ' ')
+    [ -z "$missing" ] || echo "warning: build packages missing, so the decoration, style and dock backend may not build: sudo dnf install $missing" >&2
+fi
 # Window decoration and application style (modified Breeze), built for this user into ~/.local.
 # KWin and apps find plugins there only through QT_PLUGIN_PATH, set from the next login.
 prefix=$HOME/.local
@@ -128,12 +140,53 @@ rm -rf "${icons:?}"
 mkdir -p "$data/icons"
 cp -r "$repo/src/icons/flexoki-rams" "$icons"
 sed -i "s/^Inherits=breeze,hicolor$/Inherits=${current:+$current,}breeze,hicolor/" "$icons/index.theme"
-if ! $app_icons; then
+# KIconLoader answers a name the theme lacks with its prefix, so our folder and preferences-system would replace
+# folder-new, folder-git or preferences-system-network. Link the drawings that answer today, size by size, from the
+# user's theme, the themes it inherits and Breeze, in KIconLoader's order.
+# shortcut: a name that a later icon update adds shows our prefix until install.sh runs again.
+declare -A shipped neighbour_of visited
+keep_neighbours() {
+    local theme=$1 index="" base dir section keys file name parent
+    local -A links
+    [ -z "${visited[$theme]:-}" ] || return 0
+    visited[$theme]=1
+    for base in /usr/share/icons "$data/icons"; do
+        [ ! -f "$base/$theme/index.theme" ] || index=$base/$theme/index.theme
+    done
+    [ -n "$index" ] || return 0
+    while read -r dir; do
+        section=neighbours/$theme/$dir
+        keys=$(awk -v section="[$dir]" '/^\[/ { on = $0 == section; next } on && /=/' "$index")
+        case $keys in *Context=Legacy* | *Context=UI*) continue ;; esac # KIconLoader skips these
+        links=()
+        while read -r file; do
+            name=${file##*/} name=${name%.*}
+            [ -z "${shipped[$name]:-}" ] && [ "${neighbour_of[$name]:-$theme}" = "$theme" ] || continue
+            neighbour_of[$name]=$theme
+            links[${file##*/}]=$file
+        done < <(find -L "/usr/share/icons/$theme/$dir" "$data/icons/$theme/$dir" -maxdepth 1 -type f \
+            -regextype posix-extended -regex ".*/($own)-[^/]*\.(svg|png)" 2> /dev/null)
+        [ "${#links[@]}" -gt 0 ] || continue
+        mkdir -p "$icons/$section"
+        ln -s "${links[@]}" "$icons/$section/"
+        sed -i "s|^Directories=.*|&,$section|" "$icons/index.theme"
+        printf '\n[%s]\n%s\n' "$section" "$keys" >> "$icons/index.theme"
+    done < <(sed -n 's/^Directories=//p' "$index" | tr ',' '\n' | grep .)
+    while read -r parent; do
+        [ "$parent" = hicolor ] || keep_neighbours "$parent" # KIconLoader asks hicolor last
+    done < <(sed -n 's/^Inherits=//p' "$index" | tr ',' '\n' | grep .)
+}
+if $app_icons; then
+    for file in "$icons"/*/scalable/*.svg; do name=${file##*/}; shipped[${name%.svg}]=1; done
+    own=$(for file in "$icons"/{apps,places-color}/scalable/*.svg; do basename "$file" .svg; done | paste -sd '|')
+    [ -z "$current" ] || keep_neighbours "$current"
+    keep_neighbours breeze
+else
     # Drop the app tiles and the blue folders, with their index.theme entries: the Inherits line above then serves these
     # names from the user's theme. The folder line twins are not app icons: keep them under places (symbols stay ours).
-    mv "$icons"/apps-symbolic/scalable/folder-*-symbolic.svg "$icons"/apps-symbolic/scalable/inode-directory-symbolic.svg "$icons/places/scalable/"
-    rm -rf "${icons:?}/apps" "${icons:?}/apps-symbolic" "${icons:?}/places-color"
-    sed -i 's|,apps/scalable||; s|,apps-symbolic/scalable||; s|,places-color/scalable||; /^\[apps\/scalable\]/,/^$/d; /^\[apps-symbolic\/scalable\]/,/^$/d; /^\[places-color\/scalable\]/,/^$/d' "$icons/index.theme"
+    mv "$icons"/apps-symbolic/scalable/folder-*-symbolic.svg "$icons"/apps-symbolic/scalable/{inode-directory,network-workgroup}-symbolic.svg "$icons/places/scalable/"
+    rm -rf "${icons:?}/apps" "${icons:?}/apps-symbolic" "${icons:?}/places-color" "${icons:?}/places-small"
+    sed -i 's|,apps/scalable||; s|,apps-symbolic/scalable||; s|,places-color/scalable||; s|,places-small/scalable||; /^\[apps\/scalable\]/,/^$/d; /^\[apps-symbolic\/scalable\]/,/^$/d; /^\[places-color\/scalable\]/,/^$/d; /^\[places-small\/scalable\]/,/^$/d' "$icons/index.theme"
 fi
 [ -n "$current" ] && kwriteconfig6 --file kdeglobals --group Icons --key FlexokiRamsInherits "$current"
 echo "installed $icons (over ${current:-breeze})"
@@ -160,6 +213,7 @@ for v in 3 4; do
     gtk=$config/gtk-$v.0
     mkdir -p "$gtk"
     install -m644 "$repo/src/gtk/flexoki-rams.css" "$gtk/flexoki-rams.css"
+    [ $v = 4 ] || cat "$repo/src/gtk/flexoki-rams-gtk3.css" >> "$gtk/flexoki-rams.css"
     [ -f "$gtk/gtk.css" ] || echo "@import 'colors.css';" > "$gtk/gtk.css"
     if ! grep -qxF "@import 'flexoki-rams.css';" "$gtk/gtk.css"; then
         [ -z "$(tail -c1 "$gtk/gtk.css")" ] || echo >> "$gtk/gtk.css" # kde-gtk-config writes no final newline
@@ -173,7 +227,12 @@ stage=$repo/build/dock-package
 rm -rf "${stage:?}"
 mkdir -p "$repo/build"
 cp -r "$repo/src/plasma/plasmoids/org.pvca.flexokidock" "$stage"
-rm -rf "${stage:?}/native"
+rm -rf "${stage:?}/native" "${stage:?}/po"
+for po in "$repo"/src/plasma/plasmoids/org.pvca.flexokidock/po/*.po; do
+    messages=$stage/contents/locale/$(basename "$po" .po)/LC_MESSAGES
+    mkdir -p "$messages"
+    msgfmt -o "$messages/plasma_applet_org.pvca.flexokidock.mo" "$po" || rm -r "${messages%/*}" # untranslated is better than no dock
+done
 if "$repo/scripts/compilar-dock.sh" "$stage/contents/ui/backend"; then
     install_package Plasma/Applet "$stage" "$data/plasma/plasmoids/org.pvca.flexokidock"
 else
