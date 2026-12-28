@@ -198,7 +198,7 @@ else
     # names from the user's theme. The folder line twins are not app icons: keep them under places (symbols stay ours).
     mv "$icons"/apps-symbolic/scalable/folder-*-symbolic.svg "$icons"/apps-symbolic/scalable/{inode-directory,network-workgroup}-symbolic.svg "$icons/places/scalable/"
     rm -rf "${icons:?}/apps" "${icons:?}/apps-symbolic" "${icons:?}/places-color" "${icons:?}/places-small"
-    sed -i 's|,apps/scalable||; s|,apps-symbolic/scalable||; s|,apps/[0-9]*||g; s|,places-color/scalable||; s|,places-small/scalable||; /^\[apps\/scalable\]/,/^$/d; /^\[apps-symbolic\/scalable\]/,/^$/d; /^\[places-color\/scalable\]/,/^$/d; /^\[places-small\/scalable\]/,/^$/d; /^\[apps\/[0-9]*\]/,/^$/d' "$icons/index.theme"
+    sed -i 's|,apps-symbolic/scalable||; s|,apps/[0-9]*||g; s|,places-color/scalable||; s|,places-small/scalable||; /^\[apps-symbolic\/scalable\]/,/^$/d; /^\[places-color\/scalable\]/,/^$/d; /^\[places-small\/scalable\]/,/^$/d; /^\[apps\/[0-9]*\]/,/^$/d' "$icons/index.theme"
 fi
 [ -n "$current" ] && kwriteconfig6 --file kdeglobals --group Icons --key FlexokiRamsInherits "$current"
 echo "installed $icons (over ${current:-breeze})"

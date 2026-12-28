@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check the application icons, and the folders written by scripts/gerar-icones-de-app.py.
 
-No screen needed. Fails when: an SVG does not parse or draws outside its 64 px grid; a tile's glyph (paper white)
+No screen needed. Fails when: an SVG does not parse or draws outside its 64 px grid; a folder's glyph (paper white)
 has less than 3:1 contrast against the lighter end of its gradient (WCAG 1.4.11 for graphics); index.theme does not
 list a folder that exists, or the line install.sh edits (Inherits=breeze,hicolor) changed; an icon name the KDE
 apps ask for is missing; a folder has no line icon for small sizes (sidebars), or either section reaches into the
@@ -21,7 +21,7 @@ DARK = THEME + "-dark"
 PAPER = "#FFFCF0"
 # What the dock launchers and the file manager ask for (checked with the .desktop files on Fedora 44).
 NEEDED_APPS = ["preferences-system", "org.kde.dolphin", "plasmadiscover", "utilities-terminal", "kwrite",
-               "org.kde.konsole", "org.kde.spectacle", "okular", "gwenview", "utilities-system-monitor"]
+               "org.kde.konsole", "org.kde.kate", "kate", "org.kde.spectacle", "okular", "gwenview", "utilities-system-monitor"]
 NEEDED_TWINS = ["utilities-terminal-symbolic", "kate-symbolic", "folder-music-symbolic", "folder-documents-symbolic"]
 NEEDED_PLACES = ["folder-documents", "folder-download", "folder-music", "folder-pictures", "folder-videos",
                  "user-desktop", "inode-directory", "folder", "user-home", "user-trash", "folder-remote"]
@@ -59,7 +59,6 @@ def check_svg(path):
     return root
 
 
-apps = os.path.join(THEME, "apps/scalable")
 places = os.path.join(THEME, "places-color/scalable")
 pictures, sizes_of = {}, {}
 for theme in (THEME, DARK):
@@ -104,24 +103,20 @@ for name in os.listdir(places):
     if twice := [c for c in ("actions", "categories", "devices", "places", "status") if os.path.exists(os.path.join(THEME, c, "scalable", name))]:
         bad(f"{twice[0]}/{name} would beat the folder at 32 to 64 px")
 
-for f in sorted(os.listdir(apps)):
-    root = check_svg(os.path.join(apps, f))
-    if root is None:
-        continue
-    stops = [s.get("stop-color") for s in root.iter() if s.tag.endswith("stop")]
-    if stops and contrast(PAPER, stops[0]) < 3:  # stops[0] is the lighter end
-        bad(f"apps/{f}: glyph contrast {contrast(PAPER, stops[0]):.2f}:1 against {stops[0]} is under 3:1")
 for f in sorted(os.listdir(places)):
     root = check_svg(os.path.join(places, f))
     stops = [s.get("stop-color") for s in root.iter() if s.tag.endswith("stop")] if root is not None else []
-    if stops and contrast(PAPER, stops[0]) < 3:
+    if stops and contrast(PAPER, stops[0]) < 3:  # stops[0] is the lighter end
         bad(f"places-color/{f}: glyph contrast {contrast(PAPER, stops[0]):.2f}:1 against {stops[0]} is under 3:1")
 
 index = open(os.path.join(THEME, "index.theme")).read()
 if "\nInherits=breeze,hicolor\n" not in index:
     bad("index.theme: the Inherits=breeze,hicolor line install.sh edits is gone")
 dirs = re.search(r"^Directories=(.*)$", index, re.M).group(1).split(",")
-for d in ("apps/scalable", "places-color/scalable", "places-small/scalable", "apps-symbolic/scalable"):
+for d in dirs:
+    if not os.path.isdir(os.path.join(THEME, d)):
+        bad(f"index.theme: lists {d}, which does not exist")
+for d in ("places-color/scalable", "places-small/scalable", "apps-symbolic/scalable"):
     if d not in dirs:
         bad(f"index.theme: {d} is not in Directories")
     section = re.search(rf"\[{re.escape(d)}\]\n((?:.+\n?)*)", index)

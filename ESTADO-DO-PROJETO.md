@@ -28,7 +28,7 @@ Flexoki-Rams é um Global Theme para KDE Plasma 6.8 (Fedora 44 e 45), baseado no
 ### Dock, ícones, cursor, login
 - Dock própria, com o `Backend` do gerenciador de tarefas compilado pelo `install.sh`; layout padrão com barra superior e dock flutuante.
 - Dock com placa que segue o esquema de cores (escuro e claro), ponto de app aberto sob o ícone e altura de 72 px. Conferido com o mouse na sessão real em 2026-12-28: silenciar pelo alto-falante, arquivo arrastado sobre a dock escondida, Meta+número e clique num grupo.
-- Ícones de vidro dos apps do KDE, claros (`flexoki-rams`) e escuros (`flexoki-rams-dark`), e pastas azuis Flexoki; ver `src/icons/README.md` e `tests/verificar-icones-de-app.py`. O Kate ainda tem o tile antigo. Apps de marca, como o Firefox, mantêm o ícone próprio.
+- Ícones de vidro dos apps do KDE, claros (`flexoki-rams`) e escuros (`flexoki-rams-dark`), e pastas azuis Flexoki; ver `src/icons/README.md` e `tests/verificar-icones-de-app.py`. Apps de marca, como o Firefox, mantêm o ícone próprio.
 - Ícones simbólicos Lucide (ISC) adaptados ao Flexoki, mais 15 ícones extras; cursor WhiteSur de 24 px (GPL-3.0, licença copiada do upstream).
 - Tela de login SDDM própria, opcional (`sudo scripts/instalar-tela-de-login.sh`).
 
@@ -51,7 +51,6 @@ Nenhum item abaixo afeta clientes, cobrança ou produção.
 | 1 | Rodar o `install.sh` completo num computador de uso diário (no do autor, as partes foram instaladas uma a uma) | Paulo |
 | 2 | Instalar a tela de login real (`sudo scripts/instalar-tela-de-login.sh`) e testar login, botões de energia e reboot | Paulo, com sudo e um boot |
 | 3 | Conferir no mouse: hover dos botões da janela, tooltips, menus e badges da dock | Alguém no mouse |
-| 4 | Desenhar o ícone do Kate, claro e escuro | Sessão dos ícones |
 | 5 | Baixar a memória da dock: com ela o tema fica em média 5,7% acima do Breeze, e o limite é 5%; sem ela, pesa o mesmo (`docs/MEDICAO.md`). Falta comparar o tempo de login | Nada |
 | 6 | Verificar um app Flatpak com o GTK do tema | Máquina de teste |
 | 7 | Testar procedimentos de recuperação; testar um plugin que carrega e quebra por ABI diferente | Máquina de teste |

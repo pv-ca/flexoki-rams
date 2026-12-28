@@ -15,7 +15,7 @@ the ones that start a headless KWin or a private D-Bus session never touch the r
 | `verificar-aviso-de-versao.sh` | the login warning fires when Plasma, Qt or KDecoration changed |
 | `verificar-gtk.sh` | libadwaita takes the scheme's colors through `src/gtk/flexoki-rams.css` |
 | `verificar-instalacao.sh` | install twice, uninstall, in a throwaway HOME: files, backups, settings round trip, no leftovers |
-| `verificar-icones-de-app.py` | every app icon exists in all sizes on the standard plate, in both themes; the folders and Kate's tile keep the 64 px grid, 3:1 contrast and a line icon for small sizes |
+| `verificar-icones-de-app.py` | every app icon exists in all sizes on the standard plate, in both themes; the folders keep the 64 px grid, 3:1 contrast and a line icon for small sizes |
 | `verificar-familia-de-icones.py [folder]` | icons drawn by `scripts/receita_de_icones.py` stay in the family; without a folder it checks itself |
 | `verificar-readme.py` | every link, image, anchor, command path and Global Theme id in the README and docs exists |
 | `verificar-backend-dock.sh` | the dock's native backend loads |

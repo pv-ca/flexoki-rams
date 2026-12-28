@@ -2,7 +2,7 @@
 Name=Flexoki-Rams
 Comment=Flexoki-Rams symbolic icons (Lucide, adapted to Flexoki), over the user's icon theme
 Inherits=breeze,hicolor
-Directories=actions/scalable,categories/scalable,devices/scalable,places/scalable,status/scalable,apps/scalable,places-color/scalable,places-small/scalable,apps-symbolic/scalable,apps/16,apps/22,apps/24,apps/32,apps/40,apps/44,apps/48,apps/52,apps/56,apps/64,apps/72,apps/80,apps/96,apps/128,apps/256
+Directories=actions/scalable,categories/scalable,devices/scalable,places/scalable,status/scalable,places-color/scalable,places-small/scalable,apps-symbolic/scalable,apps/16,apps/22,apps/24,apps/32,apps/40,apps/44,apps/48,apps/52,apps/56,apps/64,apps/72,apps/80,apps/96,apps/128,apps/256
 FollowsColorScheme=true
 
 [actions/scalable]
@@ -38,13 +38,6 @@ Size=22
 MinSize=16
 MaxSize=64
 Context=Status
-Type=Scalable
-
-[apps/scalable]
-Size=64
-MinSize=16
-MaxSize=512
-Context=Applications
 Type=Scalable
 
 [places-color/scalable]

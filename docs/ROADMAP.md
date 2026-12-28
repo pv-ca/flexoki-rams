@@ -79,7 +79,7 @@ Work order decided on 2026-11-13 (Q9 in `DESIGN.md`), revised the same day: the 
 
 ## 7. Icons
 
-- [x] Icon scope (2026-12-28): the KDE applications in the glass family, light and dark, shipped in `src/icons/`; other applications keep the user's icon theme. Still to draw: Kate.
+- [x] Icon scope (2026-12-28): the KDE applications in the glass family, light and dark, shipped in `src/icons/`; other applications keep the user's icon theme.
 - [ ] Consolidate Eden, Waydroid, PCSX2, DuckStation and Settings artwork.
 - [ ] Complete icon aliases, resolution/scale metadata and native lookup checks.
 

@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Draw the Flexoki-Rams folders, the Kate tile and the line twins (the "Eden geometry" of DESIGN.md Q5).
+"""Draw the Flexoki-Rams folders and the line twins (the "Eden geometry" of DESIGN.md Q5).
 
-The other KDE applications have finished pictures in apps/SIZE (src/icons/README.md), which this script only lists in
-index.theme. Kate has none yet: its tile is a rounded square on a 64 px grid, a vertical gradient from the Flexoki 400 to
-the 600 tone of one hue, and one Lucide glyph in paper white. Folders: a flat Flexoki blue folder with the glyph of
+The KDE applications have finished pictures in apps/SIZE (src/icons/README.md), which this script only lists in
+index.theme. Folders: a flat Flexoki blue folder with the glyph of
 its kind from 32 px up, the glyph alone as a line icon below that (sidebars). Brand apps (Firefox and the like) keep their own icons.
 
-Writes into src/icons/flexoki-rams/: apps/scalable/, places-color/scalable/, places-small/scalable/ and the matching sections of
+Writes into src/icons/flexoki-rams/: places-color/scalable/, places-small/scalable/ and the matching sections of
 index.theme (kept idempotent). scripts/gerar-icones.py calls this after it rebuilds the theme, because it
 removes the folder first. Glyphs come from the committed symbolic icons, plus a few Lucide (ISC) paths below
 that the set lacks; the Lucide ones were typed from the upstream icons and checked on a contact sheet only.
@@ -20,7 +19,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 THEME = os.path.join(REPO, "src/icons/flexoki-rams")
 PAPER = "#FFFCF0"
 # Flexoki 400 / 600 tones (https://stephango.com/flexoki).
-HUES = {"green": ("#879A39", "#66800B"), "blue": ("#4385BE", "#205EA6")}
+HUES = {"blue": ("#4385BE", "#205EA6")}
 # Lucide glyphs the committed set lacks, 24 px grid, drawn with stroke-width 2 like upstream.
 LUCIDE = {
     "terminal": '<path d="M12 19h8"/><path d="m4 17 6-6-6-6"/>',
@@ -36,10 +35,8 @@ FROM_SET = {
     "film": "video-mp4", "home": "user-home", "monitor": "computer", "folder": "folder",
     "trash": "user-trash",
 }
-# App tiles: icon names (what the .desktop files ask for) -> (hue, glyph). KIconLoader shortens a missing name to its
-# prefix inside one theme, so a tile named N also answers N-anything that Breeze has and we lack. install.sh links those
-# neighbours beside ours (keep_neighbours); the -symbolic names of the tiles below get a line twin (SYMBOLIC_TWINS).
-APPS = {"org.kde.kate": ("green", "code"), "kate": ("green", "code")}
+# KIconLoader shortens a missing name to its prefix inside one theme, so an icon named N also answers N-anything that
+# Breeze has and we lack. install.sh links those neighbours beside ours (keep_neighbours).
 # Folders: icon name -> glyph on the front.
 FOLDERS = {
     "folder-documents": "book", "folder-download": "download", "folder-music": "music",
@@ -84,15 +81,6 @@ def stroke_group(name, scale, x, y, color, width=2):
             f'stroke-linecap="round" stroke-linejoin="round">{glyph(name)}</g>')
 
 
-def tile(hue, name):
-    top, bottom = HUES[hue]
-    # Tile 56 px on a 64 px grid, corner 13 px (the 22% of Apple's icon grid). Glyph 36 px, centered.
-    return ('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><defs>'
-            + gradient(0, top, bottom) + '</defs><rect x="4" y="4" width="56" height="56" rx="13" fill="url(#g0)"/>'
-            + '<rect x="4.5" y="4.5" width="55" height="55" rx="12.5" fill="none" stroke="#FFFCF0" stroke-opacity=".18"/>'
-            + stroke_group(name, 1.5, 14, 14, PAPER) + '</svg>\n')
-
-
 def folder(name):
     top, bottom = HUES["blue"]
     # Back plate with its tab, then the front panel; the front is lighter so the glyph reads on it.
@@ -117,14 +105,13 @@ def patch_index():
     text = open(path).read()
     text = re.sub(r"\n\[apps/\d+\]\n(?:[^\[\n].*\n?)*", "\n", re.sub(r",apps/\d+(?=,|$)", "", text, flags=re.M))
     sizes = sorted(int(d) for d in os.listdir(os.path.join(THEME, "apps")) if d.isdigit())
-    dirs = ["apps/scalable", "places-color/scalable", "places-small/scalable", "apps-symbolic/scalable"]
+    dirs = ["places-color/scalable", "places-small/scalable", "apps-symbolic/scalable"]
     for d in dirs:  # drop an earlier copy first, so a changed size takes effect
         text = re.sub(rf"\n\[{re.escape(d)}\]\n(?:[^\[\n].*\n?)*", "\n", text)
         text = re.sub(rf",{re.escape(d)}(?=,|$)", "", text, flags=re.M)
     for d in dirs:
         ctx = "Places" if d.startswith("places") else "Applications"
-        size, low, high = {"apps/scalable": (64, 16, 512), "places-color/scalable": (64, 32, 512),
-                           "places-small/scalable": (22, 16, 31), "apps-symbolic/scalable": (22, 16, 64)}[d]
+        size, low, high = {"places-color/scalable": (64, 32, 512), "places-small/scalable": (22, 16, 31), "apps-symbolic/scalable": (22, 16, 64)}[d]
         text = re.sub(r"^(Directories=.*)$", lambda m: m.group(1) + "," + d, text, count=1, flags=re.M)
         text = text.rstrip("\n") + f"\n\n[{d}]\nSize={size}\nMinSize={low}\nMaxSize={high}\nContext={ctx}\nType=Scalable\n"
     text = re.sub(r"^(Directories=.*)$", lambda m: m.group(1) + "".join(f",apps/{n}" for n in sizes), text, count=1, flags=re.M)
@@ -134,16 +121,13 @@ def patch_index():
 
 
 def main():
-    apps = os.path.join(THEME, "apps/scalable")
     places = os.path.join(THEME, "places-color/scalable")
     small = os.path.join(THEME, "places-small/scalable")
     twins = os.path.join(THEME, "apps-symbolic/scalable")
-    for d in (apps, places, small, twins):
+    for d in (places, small, twins):
         os.makedirs(d, exist_ok=True)
         for f in os.listdir(d):
             os.remove(os.path.join(d, f))
-    for name, (hue, g) in APPS.items():
-        open(os.path.join(apps, f"{name}.svg"), "w").write(tile(hue, g))
     for name, g in FOLDERS.items():
         open(os.path.join(places, f"{name}.svg"), "w").write(folder(g))
         open(os.path.join(small, f"{name}.svg"), "w").write(symbolic_twin(g or "folder"))
@@ -153,7 +137,7 @@ def main():
     for name, g in SYMBOLIC_TWINS.items():
         open(os.path.join(twins, f"{name}.svg"), "w").write(symbolic_twin(g))
     patch_index()
-    print(f"wrote {len(APPS)} app tiles, {len(FOLDERS)} folders and {len(SYMBOLIC_TWINS)} symbolic twins")
+    print(f"wrote {len(FOLDERS)} folders and {len(SYMBOLIC_TWINS)} symbolic twins")
 
 
 if __name__ == "__main__":
