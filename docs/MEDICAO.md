@@ -23,7 +23,7 @@ How to check the performance budget in `DESIGN.md` with `scripts/medir-desempenh
 
 `comparar <breeze.json> <tema.json>`: prints `OK` or `FAIL` for each budget line and exits with 1 on any failure. A session file without frame data fails the frames line instead of being skipped.
 
-Results are saved as JSON in `tests/medicoes/AAAA-MM-DD-HHMM-<tipo>-<rotulo>.json`.
+Results are saved as JSON in `tests/medicoes/AAAA-MM-DD-HHMMSS-<tipo>-<rotulo>.json`, which Git ignores: they belong to the machine that measured.
 
 ## Running a comparison
 
@@ -34,6 +34,18 @@ Results are saved as JSON in `tests/medicoes/AAAA-MM-DD-HHMM-<tipo>-<rotulo>.jso
 5. Compare: `scripts/medir-desempenho.py comparar tests/medicoes/<breeze>.json tests/medicoes/<flexoki-rams>.json`.
 
 Don't touch the mouse or keyboard during a run. A `sessao` run takes about 9 minutes.
+
+## Readings so far
+
+One short run on the author's daily desktop, with other applications open (2026-12-28, Fedora 45, Plasma 6.8.4, dark; `--assentar 25 --repouso 60 --hover 20 --quadros 12`). It is not a comparison: Breeze has not been measured, so nothing here says the theme is lighter or heavier than it.
+
+| | `plasmashell` | `kwin_wayland` |
+|---|---|---|
+| Memory at rest | 263 MiB (PSS) | 287 MiB (RSS) |
+| CPU at rest | 0.12% of a core | 0.52% |
+| CPU while sweeping the dock | 10.4% | 8.2% |
+
+Dock frames: 1735, none over 16 ms, the slowest 8 ms. Login: 2.6 s.
 
 ## How to read the numbers
 

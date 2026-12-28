@@ -9,7 +9,7 @@ Work order decided on 2026-11-13 (Q9 in `DESIGN.md`), revised the same day: the 
 - [x] Record the design decisions and performance budget (`DESIGN.md`).
 - [x] Per-file licensing records: KDE Licensing Policy with REUSE (`REUSE.toml`, `LICENSES/`), `reuse lint` passes (2026-11-13).
 - [x] Application tiles and folders in the Flexoki style, generated and tested (`scripts/gerar-icones-de-app.py`, 2026-11-14). The application tiles gave way to finished icons on 2026-12-28 (`src/icons/README.md`).
-- [ ] Select publishable sources and editable artwork (icons, previews over a project-owned wallpaper).
+- [x] Select publishable sources and editable artwork: the KDE app icons without third-party logos, and previews over the project's own wallpapers (2026-12-28).
 - [x] Project-owned wallpapers (`scripts/gerar-fundo.py`, `src/fundos/`), used behind the login screen (2026-11-14).
 - [x] README with real captures of Dolphin in both variants, the palettes and the widget states (`assets/readme/`, 2026-11-14); the full-desktop capture (panel, dock, launcher, lock screen) runs from `tests/verificar-tela.sh --fotos <dir> vitrine` over the project wallpaper, with this machine's disks and mounts hidden (2026-12-27); the desktop is in the README since 2026-12-28, and the launcher picture stays out because it shows this machine's user.
 - [x] Retake the preview images over the project wallpaper (`tests/verificar-tela.sh vitrine`) and drop the Fedora wallpaper credit from `LICENSING.md` (2026-12-28).
@@ -20,6 +20,7 @@ Work order decided on 2026-11-13 (Q9 in `DESIGN.md`), revised the same day: the 
 ## 1. Measurement
 
 - [x] Write the measurement script (`scripts/medir-desempenho.py`, guide in `MEDICAO.md`).
+- [x] First reading of the theme on a daily desktop (2026-12-28, `MEDICAO.md`): no frame over 16 ms on the dock.
 - [ ] Record the Breeze baseline on the `flexoki-test` account. Deferred on 2026-11-13: colors do not change the cost, so the baseline is taken before the Plasma Style and dock are accepted.
 
 ## 2. Color schemes
@@ -45,8 +46,9 @@ Work order decided on 2026-11-13 (Q9 in `DESIGN.md`), revised the same day: the 
 - [x] Build `native/` from `install.sh`, test it (`tests/verificar-backend-dock.sh`) and warn at login after a Plasma upgrade (2026-11-13).
 - [x] Plate that follows the color scheme, running-app dot, 72 px dock (2026-11-14, headless captures in both variants).
 - [x] Dock plate and popups share one material, and the tray icons follow the color scheme (2026-11-19): the dock's `barOpacity` equals the opacity of the Plasma Style popup frame (`tests/verificar-molduras.py` checks it), the audio indicator no longer mutes on a click by default, and the state marks of the tray icons use the scheme's colors (`tests/verificar-icones-estado.py`).
-- [ ] Check context menus, jump lists, badges and hover magnification on screen (needs someone at the mouse).
-- [ ] Verify independent sizing and hover magnification against the budget.
+- [x] On a daily desktop (2026-12-28): muting from the speaker, a file held over the hidden dock, Meta+number and a click on a group all work.
+- [ ] Check context menus, jump lists and badges on screen (needs someone at the mouse).
+- [ ] Verify independent sizing. Hover magnification is within the 60 fps budget on the author's desktop (2026-12-28).
 - [ ] Integrate focused KWin behavior only where needed.
 - [x] Keyboard use of the dock. Meta+number did nothing: the backend announced it and no QML listened (fixed 2026-11-20; `tests/verificar-tela.sh atalhos`). The shortcuts for the previous and next task and for moving a task had the same defect and were removed on 2026-12-28, as was the textual list of a group's windows, whose rows were as tall as the dock. Not run: Enter and Space on the speaker, and a real keyboard.
 - [ ] Dock, panel and popups at scale 1.5 and on a second monitor. On 2026-11-20, with two virtual outputs scaled by `kscreen-doctor` (`kwin_wayland --virtual --scale` only enlarges the mode), the panel, the dock and Kickoff were sharp and whole, and the dock also worked on the second output. Open: real monitors, and a dock that spans the seam between two.
@@ -70,9 +72,9 @@ Work order decided on 2026-11-13 (Q9 in `DESIGN.md`), revised the same day: the 
 - [ ] Measure resource use against Breeze and record results.
 - [ ] Test recovery procedures on the supported Fedora Plasma version.
 - [ ] Resolve licensing and credits, then publish the first usable release.
-- [ ] Continuous integration on GitHub that runs the checks needing no build (`verificar-paleta.py`, `verificar-icones-estado.py`, `verificar-molduras.py`, `verificar-readme.py`, `verificar-contraste.py`) and `reuse lint`. Written 2026-11-20 as `.github/workflows/ci.yml` (a Fedora image job for the frames check, which needs Plasma's default theme); it has not run on GitHub yet, so the item closes with the first green run. Locally `reuse lint` passes (reuse 6.3.0, 929 files, the new tests included), after being reproduced on 2026-11-20 for the first time since 2026-11-13. The checks that need the build (style, decoration, install, dock backend) stay a manual step before each release.
+- [x] Continuous integration on GitHub that runs the checks needing no build (`verificar-paleta.py`, `verificar-icones-estado.py`, `verificar-molduras.py`, `verificar-readme.py`, `verificar-contraste.py`) and `reuse lint`. Written 2026-11-20 as `.github/workflows/ci.yml` (a Fedora image job for the frames check, which needs Plasma's default theme); green on GitHub on every push and on `main` since 2026-12-28. Locally `reuse lint` passes (reuse 6.3.0, 929 files, the new tests included), after being reproduced on 2026-11-20 for the first time since 2026-11-13. The checks that need the build (style, decoration, install, dock backend) stay a manual step before each release.
 - [x] Record the upstream of every part derived from KDE and a script that shows what changed (2026-11-20): the table is in `docs/COMPATIBILITY.md` ("Plasma updates") and `scripts/ver-mudancas-do-upstream.py` regenerates the frames and tray icons from the installed Breeze and lists what differs. It reports no change on Plasma 6.8.3 and, with one frame altered in a copy of Breeze, reports that file. The Breeze fork (6.8.2) is not regenerated, so against 6.8.3 it still needs the by-hand diff its README describes, not done yet.
-- [ ] Release on GitHub only (decided 2026-11-20; the KDE Store is after the first release). Bring the work on `docs/decisoes-de-design` to `main` (needs Paulo's go-ahead), set the version and cut `CHANGELOG.md` from "Unreleased", write a supported-versions table (the README and docs still say Fedora 44 and Plasma 6.8.2; the development machine is Fedora 45 with Plasma 6.8.3) and tag the release. Closes with an install from the release package in a throwaway `HOME`.
+- [ ] Release on GitHub only (decided 2026-11-20; the KDE Store is after the first release). The work is on `main` since 2026-12-28. Left: set the version and cut `CHANGELOG.md` from "Unreleased", write a supported-versions table (the development machine is Fedora 45 with Plasma 6.8.4) and tag the release. Closes with an install from the release package in a throwaway `HOME`.
 
 ## 7. Icons
 
